@@ -31,6 +31,7 @@ Dane konta autora (referencja do testów): typ notatki `Language` (id `175851753
 | W9 | `joined_fields` = pola rozdzielone `" / "`, HTML usunięty, nadmiarowe spacje | Tylko do podglądu; dokładne wartości przez `get-note-info` |
 | W10 | Błąd składni zapytania → HTTP 200 + pole `error` (2) w `SearchResponse` | Sprawdzać pole `error` |
 | W11 | Brak ID po dodaniu (W1 tabeli §1) | Jeśli potrzebne — `search` po dodaniu |
+| W12 | Pełne zapytanie `DuplicateDetector` (`(?is)`, `\b`, `.*`, `\p{M}*`, `[её]`) **zweryfikowane na żywo** 2026-12-19 na `Русский`: słowo, zdanie z `?`, pole `Polish`, wielkie litery (RU i PL) → trafienie; brak słowa i fragment słowa → 0 | Zapytanie działa jak zaprojektowane |
 
 ## 3. Zapytanie do wykrywania duplikatów (MVP)
 
@@ -56,5 +57,4 @@ deck:"<talia>" ("<PoleObce>:re:(?i)<wzorzec>" OR "<PolePolskie>:re:(?i)<wzorzec>
 
 - Czas życia sesji (cookie JWT) — kiedy wraca 403.
 - Zachowanie przy dodaniu z pustym polem wymaganym przez szablon (karta niegenerowana).
-- `(?s)`, `\b`, `\p{M}` i `.*` w zapytaniu `re:` (faza 1 sprawdziła tylko `(?i)wzorzec`) — sprawdzić na żywo przy pierwszym uruchomieniu MVP; błąd składni wróci w polu `error` (W10).
 - Czy wystarcza domyślny User-Agent `URLSession` (teraz: UA przeglądarki z `anki.py`, z którym weryfikowano protokół).
