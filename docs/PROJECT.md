@@ -213,6 +213,14 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
 | 5. Iteracje | Auto-kierunek, inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
 
+### Backlog fazy 5 (z testów v0.1)
+
+| Pozycja | Opis |
+|---|---|
+| Walidacja klucza OpenAI | Przy zapisie klucza wykonać próbne tłumaczenie losowego słowa (np. wylosowane z krótkiej listy) i od razu pokazać „zły klucz” zamiast czekać do pierwszego tłumaczenia. Koszt: 1 tanie zapytanie |
+| Czyszczenie profili przy zmianie konta | Po zalogowaniu na inne konto AnkiWeb stare profile (ID talii/typów z poprzedniego konta) są nieprawidłowe — usuwać je lub pytać użytkownika. **Wrócić do tego później** |
+| Zapis sesji AnkiWeb | Zapisać `AnkiWebSession` w Keychain, żeby uruchomienie nie wymagało automatycznego logowania w tle (2 żądania) |
+
 ## 12. UI (faza 4)
 
 Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logika wspólna: `AnkiCore` (`FieldMapping`, `Language`, protokoły `AnkiNoteService` i `SecretStore`).
