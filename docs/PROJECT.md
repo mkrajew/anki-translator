@@ -1,6 +1,6 @@
 # Anki Translator — dokumentacja projektu
 
-Status: **v0.2** · 2026-12-19 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
+Status: **v0.3** · 2026-12-19 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
 
 ---
 
@@ -136,30 +136,35 @@ AnkiTranslator (app, SwiftUI)
 AnkiCore (Swift Package)
  ├── TranslationService     — OpenAI, prompt, Structured Outputs
  ├── DuplicateDetector      — normalizacja (MVP), fuzzy + LLM (później)
- ├── AnkiWebClient          — login, sesja per host, endpointy z §4.2
- │    └── ProtoWire         — minimalny koder/dekoder protobuf
- └── Storage                — Keychain
+ ├── AnkiWebClient          — login, sesja per host, endpointy z §4.2 (actor)
+ │    ├── ProtoWire         — minimalny koder/dekoder protobuf
+ │    └── AnkiFieldText     — escapowanie HTML pól / tekst z HTML
+ ├── HTTPTransport          — protokół transportu (URLSession / fake w testach)
+ └── KeychainStore          — Keychain (hasło, sesja AnkiWeb, klucz OpenAI)
 ```
 
 ## 6. Kontrakt LLM (tłumaczenie)
 
-- OpenAI ze **Structured Outputs** (JSON Schema, `strict`) → stały format, zero komentarzy.
-- Niska temperatura, krótki prompt systemowy:
+- OpenAI **Responses API** (`POST /v1/responses`) ze **Structured Outputs** (`text.format`: `json_schema`, `strict: true`) → stały format, zero komentarzy.
+- Model konfigurowalny, domyślnie `gpt-6-luna` (najtańszy aktualny, do prostych zadań) z `reasoning.effort: "none"` — zamiast temperatury (dokumentacja GPT-6 nie opisuje `temperature`). `store: false`.
+- Krótki prompt systemowy (`TranslationPrompt`):
   - przetłumacz z `source_lang` na `target_lang` (MVP: kierunek podany),
   - wejście w języku obcym może być zapisane fonetycznie alfabetem języka bazowego → odtwórz oryginalny zapis,
   - zachowaj rejestr (slang ↔ slang), bez wyjaśnień,
   - max 3 alternatywy tylko przy realnej wieloznaczności.
 
-Szkic schematu odpowiedzi (MVP):
+Schemat odpowiedzi (MVP; wszystkie pola wymagane, `additionalProperties: false`):
 
 ```json
 {
-  "source": "priwiet → привет",
   "source_normalized": "привет",
   "translation": "cześć",
   "alternatives": ["…"]
 }
 ```
+
+- `alternatives`: limit 3 egzekwowany po stronie aplikacji (przycięcie, bez pustych i powtórzeń tłumaczenia).
+- Odmowa (`refusal`), `status: incomplete`, 401/429 → osobne błędy `TranslationError`.
 
 ## 7. Wymagania niefunkcjonalne
 
@@ -194,6 +199,8 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D7 | Projekt Xcode | Natywny (kreator Xcode, foldery synchronizowane) + lokalny Swift Package; bez XcodeGen/Tuist |
 | D8 | Klient AnkiWeb | Własny w Swift; referencja `htlin222` (MIT); bez kodu z `ikna` (AGPL) |
 | D9 | Modele Claude | Domyślnie Sonnet; Opus tylko do projektu UI i trudnego debugowania |
+| D10 | UI | Opcja A (natywny iOS: systemowa czcionka, szare tło grupowane, białe karty, systemowy niebieski #0064D2); wynik na tym samym ekranie co tłumacz; [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) |
+| D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model zmienialny w ustawieniach |
 
 ## 11. Roadmapa
 
@@ -201,7 +208,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 |---|---|---|
 | 0. Setup ✅ | Prywatne repo GitHub, projekt Xcode, `AnkiCore`, `CLAUDE.md`, agenci | Pusta aplikacja w symulatorze |
 | 1. Test AnkiWeb ✅ | Login / search / add na `_tmp_test` (skrypt z `htlin222`) | Zweryfikowany protokół, limity |
-| 2. UI/UX (w trakcie) | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
-| 3. Logika | `ProtoWire`, `AnkiWebClient`, `TranslationService`, Keychain + testy | Logika bez UI |
+| 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
+| 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP | UI SwiftUI + integracja | **v0.1 na iPhonie** |
 | 5. Iteracje | Auto-kierunek, inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |

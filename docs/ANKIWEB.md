@@ -40,7 +40,8 @@ deck:"<talia>" ("<PoleObce>:re:(?i)<wzorzec>" OR "<PolePolskie>:re:(?i)<wzorzec>
 
 - `<wzorzec>`: znormalizowany tekst, znaki specjalne regex escapowane, `е`/`ё` → `[её]`.
 - Kandydaci (≤100) → porównanie lokalne po normalizacji (W8).
-- Nazwy talii/pól w cudzysłowie; `"` i `\` w nazwach escapować.
+- Nazwy talii/pól w cudzysłowie; `"` i `\` w nazwach escapować (dodatkowo `*`, `_`, w nazwie pola `:`).
+- Implementacja (`DuplicateDetector`, faza 3): flagi `(?is)`, słowa z granicami `\b`, między słowami `.*`, po każdej literze `\p{M}*` (zapisane akcenty, np. `приве́т`) — np. `\bк\p{M}*а\p{M}*к\p{M}*\b.*\b…`. Celowo luźne (HTML/interpunkcja/nowe linie między słowami); decyduje porównanie lokalne pól z `joined_fields`.
 
 ## 4. Fixtures (`AnkiCore/Tests/AnkiCoreTests/Fixtures/`)
 
@@ -55,3 +56,5 @@ deck:"<talia>" ("<PoleObce>:re:(?i)<wzorzec>" OR "<PolePolskie>:re:(?i)<wzorzec>
 
 - Czas życia sesji (cookie JWT) — kiedy wraca 403.
 - Zachowanie przy dodaniu z pustym polem wymaganym przez szablon (karta niegenerowana).
+- `(?s)`, `\b`, `\p{M}` i `.*` w zapytaniu `re:` (faza 1 sprawdziła tylko `(?i)wzorzec`) — sprawdzić na żywo przy pierwszym uruchomieniu MVP; błąd składni wróci w polu `error` (W10).
+- Czy wystarcza domyślny User-Agent `URLSession` (teraz: UA przeglądarki z `anki.py`, z którym weryfikowano protokół).
