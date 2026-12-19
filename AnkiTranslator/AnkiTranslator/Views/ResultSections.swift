@@ -1,0 +1,161 @@
+import AnkiCore
+import SwiftUI
+
+/// Result on the translator screen: source, translation + alternatives, duplicate status, note preview.
+struct ResultSections: View {
+    @Bindable var viewModel: TranslatorViewModel
+    @State private var isEditing = false
+
+    var body: some View {
+        if let result = viewModel.result {
+            VStack(spacing: 14) {
+                sourceCard(result)
+                translationCard(result)
+                statusBanner(result)
+                noteCard(result)
+            }
+        }
+    }
+
+    private func sourceCard(_ result: TranslatorViewModel.Result) -> some View {
+        let source = result.reversed ? result.profile.language : viewModel.baseLanguage
+        let target = result.reversed ? viewModel.baseLanguage : result.profile.language
+        return Button {
+            viewModel.editInput()
+        } label: {
+            Card {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
+                        Text(result.input)
+                            .font(.title3)
+                            .foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "pencil").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.hasAdded)
+    }
+
+    private func translationCard(_ result: TranslatorViewModel.Result) -> some View {
+        let target = result.reversed ? viewModel.baseLanguage : result.profile.language
+        let alternatives = result.translation.alternatives
+        return Card {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    CardLabel(verbatim: target.localizedName(), tint: .accentColor)
+                    Spacer()
+                    Button("Kopiuj tłumaczenie", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = result.translation.translation
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.small)
+                }
+                Text(result.translation.translation)
+                    .font(.system(size: 32, weight: .semibold))
+                    .textSelection(.enabled)
+                if !alternatives.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Inne znaczenia — dotknij, aby wybrać")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        FlowLayout {
+                            ForEach(Array(alternatives.enumerated()), id: \.offset) { index, alternative in
+                                Button(alternative) {
+                                    Task { await viewModel.selectAlternative(at: index) }
+                                }
+                                .buttonStyle(.bordered)
+                                .buttonBorderShape(.capsule)
+                                .tint(.primary)
+                                .disabled(viewModel.hasAdded)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func statusBanner(_ result: TranslatorViewModel.Result) -> some View {
+        let deck = result.profile.deckName
+        if viewModel.hasAdded {
+            Banner(systemImage: "checkmark.circle.fill", tint: .accentColor) {
+                Text("Dodano do talii **\(deck)**. Zsynchronizuj Anki na komputerze, aby zobaczyć nowe karty.")
+            }
+        } else {
+            switch viewModel.duplicateStatus {
+            case .checking:
+                Banner(systemImage: "magnifyingglass", tint: .secondary) {
+                    Text("Sprawdzam, czy jest już w talii **\(deck)**…")
+                }
+            case .new:
+                Banner(systemImage: "checkmark.circle.fill", tint: .green) {
+                    Text("Nowe — nie ma tego jeszcze w talii **\(deck)**.")
+                }
+            case .duplicate(let hits):
+                Banner(systemImage: "exclamationmark.triangle.fill", tint: .orange) {
+                    Text("Już masz to w talii \(deck)").fontWeight(.semibold)
+                    ForEach(hits.prefix(3)) { hit in
+                        Text(hit.fields.joined(separator: " — ")).foregroundStyle(.secondary)
+                    }
+                }
+            case .unavailable(let message):
+                Banner(systemImage: "questionmark.circle.fill", tint: .orange) {
+                    Text("Nie sprawdzono duplikatów").fontWeight(.semibold)
+                    Text(message).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func noteCard(_ result: TranslatorViewModel.Result) -> some View {
+        let mapping = result.profile.mapping
+        let rows: [(name: String, value: Binding<String>)] = mapping.fieldNames.compactMap { name in
+            if name == mapping.foreignField { return (name, $viewModel.foreignText) }
+            if name == mapping.translationField { return (name, $viewModel.baseText) }
+            return nil
+        }
+        return Card {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    CardLabel(verbatim: String(localized: "Notatka") + " · " + result.profile.notetypeName)
+                    Spacer()
+                    if !viewModel.hasAdded {
+                        Button(isEditing ? "Gotowe" : "Edytuj") {
+                            if isEditing {
+                                isEditing = false
+                                Task { await viewModel.commitEdits() }
+                            } else {
+                                isEditing = true
+                            }
+                        }
+                        .font(.subheadline)
+                    }
+                }
+                .frame(minHeight: 36)
+                ForEach(rows, id: \.name) { row in
+                    Divider()
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(row.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 80, alignment: .leading)
+                        if isEditing && !viewModel.hasAdded {
+                            TextField(row.name, text: row.value, axis: .vertical)
+                        } else {
+                            Text(row.value.wrappedValue)
+                        }
+                    }
+                    .padding(.vertical, 10)
+                }
+            }
+        }
+    }
+}

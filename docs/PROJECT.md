@@ -210,5 +210,31 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 1. Test AnkiWeb ✅ | Login / search / add na `_tmp_test` (skrypt z `htlin222`) | Zweryfikowany protokół, limity |
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
-| 4. MVP | UI SwiftUI + integracja | **v0.1 na iPhonie** |
+| 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
 | 5. Iteracje | Auto-kierunek, inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
+
+## 12. UI (faza 4)
+
+Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logika wspólna: `AnkiCore` (`FieldMapping`, `Language`, protokoły `AnkiNoteService` i `SecretStore`).
+
+| Element | Realizacja |
+|---|---|
+| Routing startowy | `RootView`: brak konta AnkiWeb → login; brak klucza OpenAI → klucz; brak profili (przy pierwszym uruchomieniu) → pierwszy profil; w przeciwnym razie tłumacz. Stan wynika z Keychain i SwiftData, nie z osobnego „kroku” |
+| Dane | Profile: SwiftData (`ProfileRecord` → wartość `LanguageProfile`); sekrety: Keychain; ustawienia (język bazowy, model, wybrany profil): `UserDefaults` (`AppSettings`) |
+| View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
+| Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią tłumaczenie z alternatywami, status duplikatu, podgląd notatki (edytowalny) |
+| Alternatywy | Wybór zamienia miejscami z głównym tłumaczeniem (można wrócić) i ponawia sprawdzenie duplikatu |
+| Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
+| Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
+| Błędy | `ErrorMessage` — polskie komunikaty (brak sieci, zły login, zły klucz, 429 AnkiWeb/OpenAI, błąd tłumaczenia) |
+| Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
+| Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
+
+### Ograniczenia v0.1
+
+- Typ cloze rozpoznawany po nazwie (`Cloze`) — AnkiWeb nie podaje rodzaju typu.
+- Zmiana pól typu notatki na AnkiWeb po zapisaniu profilu → edytuj profil (lista pól to migawka).
+- Sesja AnkiWeb nie jest zapisywana — przy każdym uruchomieniu jedno logowanie (2 żądania).
+- Logowanie na inne konto AnkiWeb nie czyści profili (ID talii/typów są per konto) — usuń profile ręcznie.
+- Klucz OpenAI nie jest sprawdzany przy zapisie — zły klucz wychodzi przy pierwszym tłumaczeniu.
+- Przejście UI w symulatorze nie zostało wykonane przez agenta (brak zgody użytkownika na dostęp do symulatora); pokrycie: testy view-modeli + test na żywo logiki (`AnkiCore`) na talii `_tmp_test`.

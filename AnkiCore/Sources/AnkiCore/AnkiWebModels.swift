@@ -37,6 +37,20 @@ public struct AddingInfo: Sendable, Equatable {
     public var currentDeckID: Int64?
     public var currentNotetypeID: Int64?
     public var currentFields: [String]
+
+    public init(
+        notetypes: [AnkiNotetype],
+        decks: [AnkiDeck],
+        currentDeckID: Int64? = nil,
+        currentNotetypeID: Int64? = nil,
+        currentFields: [String] = []
+    ) {
+        self.notetypes = notetypes
+        self.decks = decks
+        self.currentDeckID = currentDeckID
+        self.currentNotetypeID = currentNotetypeID
+        self.currentFields = currentFields
+    }
 }
 
 /// One `search` result. `joinedFields`: fields separated by `" / "`, HTML stripped (preview only).
