@@ -1,0 +1,57 @@
+# AnkiWeb — wyniki weryfikacji protokołu (faza 1)
+
+Data: 2026-12-19 · narzędzie: `tools/ankiweb/probe.py` · konto autora · zapis tylko na talii `_tmp_test` (usunięta)
+
+## 1. Co działa
+
+| Operacja | Wynik |
+|---|---|
+| Login (2 kroki, 2 hosty) | ✅ |
+| `get-info-for-adding` | ✅ talie, typy notatek, bieżąca talia/typ |
+| `get-notetype-fields` | ✅ nazwy pól w kolejności |
+| `add-or-update` (tryb add) | ✅ odpowiedź **pusta** — brak ID nowej notatki |
+| `search` | ✅ z limitem (§2) |
+| `get-note-info` | ✅ surowe wartości pól (z HTML) |
+| `create-deck` / `remove-deck` | ✅ |
+
+Dane konta autora (referencja do testów): typ notatki `Language` (id `1758517532785`), pola `Foreign`, `Polish`; talie `Русский`, `English`.
+
+## 2. Ustalenia, które wpływają na implementację
+
+| # | Ustalenie | Konsekwencja |
+|---|---|---|
+| W1 | **`search` zwraca max 100 notatek**, brak paginacji w żądaniu | Nie da się pobrać całej talii jednym zapytaniem → wykrywanie duplikatów zapytaniami celowanymi |
+| W2 | **AnkiWeb przyjmuje dokładne duplikaty bez ostrzeżenia** | Sprawdzanie duplikatów w całości po stronie aplikacji |
+| W3 | **Wyszukiwanie zwykłe rozróżnia wielkość liter poza ASCII** (`ЁЛКА`, `KIBICOWAĆ`, `привет*` → 0) | Nie używać zwykłego wyszukiwania tekstu do duplikatów |
+| W4 | `"Pole:re:(?i)wzorzec"` — **case-insensitive, działa dla cyrylicy i PL** | Podstawowe zapytanie do duplikatów |
+| W5 | `re:(?i)…` bez nazwy pola → 0 wyników | Zawsze podawać pole |
+| W6 | `"Pole:tekst"` = dopasowanie **całego** pola (białe znaki/HTML psują) | Używać `*tekst*` lub regex |
+| W7 | `nc:елка` znajduje `ёлка`, zwykłe `елка` nie | `ё/е`: w regex zamieniać na `[её]` |
+| W8 | Wartości pól zawierają **HTML** (`<div>…</div>`, `&nbsp;`) | Normalizacja: usuwanie HTML przed porównaniem; przy dodawaniu escapować `& < >` |
+| W9 | `joined_fields` = pola rozdzielone `" / "`, HTML usunięty, nadmiarowe spacje | Tylko do podglądu; dokładne wartości przez `get-note-info` |
+| W10 | Błąd składni zapytania → HTTP 200 + pole `error` (2) w `SearchResponse` | Sprawdzać pole `error` |
+| W11 | Brak ID po dodaniu (W1 tabeli §1) | Jeśli potrzebne — `search` po dodaniu |
+
+## 3. Zapytanie do wykrywania duplikatów (MVP)
+
+```
+deck:"<talia>" ("<PoleObce>:re:(?i)<wzorzec>" OR "<PolePolskie>:re:(?i)<wzorzec>")
+```
+
+- `<wzorzec>`: znormalizowany tekst, znaki specjalne regex escapowane, `е`/`ё` → `[её]`.
+- Kandydaci (≤100) → porównanie lokalne po normalizacji (W8).
+- Nazwy talii/pól w cudzysłowie; `"` i `\` w nazwach escapować.
+
+## 4. Fixtures (`AnkiCore/Tests/AnkiCoreTests/Fixtures/`)
+
+| Plik | Zawartość |
+|---|---|
+| `get-info-for-adding.bin` | Odpowiedź z kontem autora (3 talie, 10 typów notatek) |
+| `get-notetype-fields.bin` | Pola typu `Language` |
+| `search-tmp-deck.bin` | 3 notatki z `_tmp_test` (`ёлка`×2, zdanie RU/PL) |
+| `add-or-update-response.bin` | Pusta odpowiedź (0 B) |
+
+## 5. Do weryfikacji później
+
+- Czas życia sesji (cookie JWT) — kiedy wraca 403.
+- Zachowanie przy dodaniu z pustym polem wymaganym przez szablon (karta niegenerowana).

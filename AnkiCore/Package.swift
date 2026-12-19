@@ -12,6 +12,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "AnkiCore"),
-        .testTarget(name: "AnkiCoreTests", dependencies: ["AnkiCore"]),
+        .testTarget(
+            name: "AnkiCoreTests",
+            dependencies: ["AnkiCore"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )

@@ -43,7 +43,8 @@ Never print unfiltered `xcodebuild` output.
   - target: `"package-product-members": [ { "package": "AnkiCore", "product-name": "AnkiCore", "build-phase": { "build-phase": "frameworks" } } ]`
 
 ## AnkiWeb (unofficial API)
-- Protocol summary: `docs/PROJECT.md` §4.2. Reverse-engineered, can change anytime — keep it isolated in `AnkiWebClient`.
+- Protocol summary: `docs/PROJECT.md` §4.2; **verified behaviour and gotchas** (100-result search cap, case-sensitive non-ASCII search, duplicates accepted, HTML in fields): `docs/ANKIWEB.md`. Reverse-engineered, can change anytime — keep it isolated in `AnkiWebClient`.
+- Live probing: `tools/ankiweb/probe.py` (credentials in `tools/ankiweb/.env`, created by the user). Recorded responses: `AnkiCore/Tests/AnkiCoreTests/Fixtures/`.
 - Reference implementation: `htlin222/ankiweb-add-card` (MIT, OK to port). `mohammadamin16/ikna` is **AGPL — read only, never copy code**.
 - No note-delete endpoint. Mutating tests only on a throwaway deck `_tmp_test`, removed afterwards. **Never add test notes to real decks.**
 - Prefer fixtures (recorded protobuf bytes) for unit tests over live calls.

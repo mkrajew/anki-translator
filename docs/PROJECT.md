@@ -41,12 +41,12 @@ Profil = `język obcy + talia + typ notatki + mapowanie pól`:
 | Talia, typ notatki | lista pobrana z AnkiWeb (`get-info-for-adding`) |
 | Pole „tekst obcy”, pole „tłumaczenie” | pola typu notatki (`get-notetype-fields`) |
 
-- Automatyczna podpowiedź mapowania po nazwach pól (`Front/Back`, `Przód/Tył`, `Word/Translation`); użytkownik potwierdza.
+- Automatyczna podpowiedź mapowania po nazwach pól (`Front/Back`, `Foreign/Polish`, `Przód/Tył`, `Word/Translation`); użytkownik potwierdza.
 - Pozostałe pola typu notatki — puste.
 - Poza zakresem MVP: typy cloze.
 
 ### F3. Wykrywanie duplikatów
-- **MVP:** normalizacja (lowercase, bez HTML, interpunkcji, akcentów, `ё→е`) + wyszukiwanie w talii profilu (`search`, m.in. `nc:`) → dopasowanie znormalizowane.
+- **MVP:** normalizacja (lowercase, bez HTML, interpunkcji, akcentów, `ё→е`) + zapytanie regex per pole (`"Pole:re:(?i)…"`, szczegóły: `docs/ANKIWEB.md` §3) → dopasowanie znormalizowane.
 - **Później** (porównanie „inteligentne”):
   1. Fuzzy lokalnie (Levenshtein / trigramy) → top-N kandydatów.
   2. Dopasowanie po formie bazowej (lemma) z LLM.
@@ -101,7 +101,7 @@ Wszystkie trzy korzystają z tego samego **nieoficjalnego, zreverse-engineerowan
 |---|---|
 | API nieoficjalne — może się zmienić | Izolacja w module `AnkiWebClient`; testy na fixture'ach |
 | Brak endpointu usuwania notatek | Testy tylko na tymczasowej talii `_tmp_test`, usuwanej w całości |
-| Nieznany limit wyników `search`, separator `joined_fields` | Weryfikacja w fazie 1; zapytania celowane zamiast pobierania całej talii |
+| `search` zwraca max 100 notatek; AnkiWeb przyjmuje duplikaty | Zweryfikowane w fazie 1 (`docs/ANKIWEB.md`); zapytania celowane, duplikaty sprawdza aplikacja |
 | Konflikt sync (zmiany na AnkiWeb i niezsynchronizowane na komputerze) | Normalny sync scala obie strony; przy *full sync* wybrać kierunek świadomie |
 | Regulamin AnkiWeb | Tylko własne konta, niski wolumen zapytań |
 
@@ -200,7 +200,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | Faza | Zakres | Wynik |
 |---|---|---|
 | 0. Setup ✅ | Prywatne repo GitHub, projekt Xcode, `AnkiCore`, `CLAUDE.md`, agenci | Pusta aplikacja w symulatorze |
-| 1. Test AnkiWeb | Login / search / add na `_tmp_test` (skrypt z `htlin222`) | Zweryfikowany protokół, limity |
+| 1. Test AnkiWeb ✅ | Login / search / add na `_tmp_test` (skrypt z `htlin222`) | Zweryfikowany protokół, limity |
 | 2. UI/UX | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie | Zaakceptowany wygląd |
 | 3. Logika | `ProtoWire`, `AnkiWebClient`, `TranslationService`, Keychain + testy | Logika bez UI |
 | 4. MVP | UI SwiftUI + integracja | **v0.1 na iPhonie** |
