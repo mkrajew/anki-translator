@@ -184,6 +184,12 @@ struct AnkiWebClientTests {
         await #expect(throws: AnkiWebError.sessionExpired) { try await client.search("x") }
     }
 
+    @Test func rateLimitIsReported() async {
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { _ in HTTPResponse(statusCode: 429) })
+        let client = AnkiWebClient(credentials: credentials, transport: transport)
+        await #expect(throws: AnkiWebError.rateLimited) { try await client.search("x") }
+    }
+
     @Test func otherHTTPErrorsAreReported() async {
         let transport = FakeTransport(handler: FakeAnkiWeb.handler { _ in HTTPResponse(statusCode: 500) })
         let client = AnkiWebClient(credentials: credentials, transport: transport)

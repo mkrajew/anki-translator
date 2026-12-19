@@ -219,6 +219,7 @@ public actor AnkiWebClient {
             response = try await post(host, path, body: body)
             if response.statusCode == 403 { throw AnkiWebError.sessionExpired }
         }
+        if response.statusCode == 429 { throw AnkiWebError.rateLimited }
         guard response.statusCode == 200 else {
             throw AnkiWebError.http(status: response.statusCode, path: path)
         }

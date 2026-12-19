@@ -82,6 +82,8 @@ public enum AnkiWebError: Error, Equatable, Sendable {
     case loginFailed(status: UInt64)
     case missingSessionCookie
     case sessionExpired
+    /// HTTP 429: AnkiWeb throttles bursts (~17 searches/min in a live test).
+    case rateLimited
     case http(status: Int, path: String)
     case searchFailed(String)
     case noteNotFound(Int64)

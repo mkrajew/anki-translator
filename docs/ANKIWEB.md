@@ -32,6 +32,8 @@ Dane konta autora (referencja do testów): typ notatki `Language` (id `175851753
 | W10 | Błąd składni zapytania → HTTP 200 + pole `error` (2) w `SearchResponse` | Sprawdzać pole `error` |
 | W11 | Brak ID po dodaniu (W1 tabeli §1) | Jeśli potrzebne — `search` po dodaniu |
 | W12 | Pełne zapytanie `DuplicateDetector` (`(?is)`, `\b`, `.*`, `\p{M}*`, `[её]`) **zweryfikowane na żywo** 2026-12-19 na `Русский`: słowo, zdanie z `?`, pole `Polish`, wielkie litery (RU i PL) → trafienie; brak słowa i fragment słowa → 0 | Zapytanie działa jak zaprojektowane |
+| W13 | **Limit zapytań: HTTP 429** po ~17 wyszukiwaniach w ~1 min (test na żywo, faza 3; równolegle mogła pytać inna sesja) | 1 zapytanie na sprawdzenie duplikatu; `AnkiWebError.rateLimited` → komunikat „spróbuj za chwilę” |
+| W14 | Pola mogą mieć **spacje na brzegach** (`" путешествие "`) | Normalizacja przycina — porównanie działa |
 
 ## 3. Zapytanie do wykrywania duplikatów (MVP)
 
