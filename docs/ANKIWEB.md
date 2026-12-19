@@ -20,7 +20,7 @@ Dane konta autora (referencja do testów): typ notatki `Language` (id `175851753
 
 | # | Ustalenie | Konsekwencja |
 |---|---|---|
-| W1 | **`search` zwraca max 100 notatek**, brak paginacji w żądaniu | Nie da się pobrać całej talii jednym zapytaniem → wykrywanie duplikatów zapytaniami celowanymi |
+| W1 | **`search` zwraca max 100 notatek**, brak paginacji w żądaniu. Limit dotyczy liczby *wyników*, nie zakresu przeszukiwania — serwer przeszukuje całą talię. Zweryfikowane: talia `Русский` ma 155 notatek; notatki spoza pierwszej setki są znajdowane zapytaniem regex (3/3) | Duplikaty: zapytania celowane (zwracają 0–kilka wyników). Pełne pobranie talii (gdyby było potrzebne): kolejne zapytania z `-nid:<już pobrane id>` |
 | W2 | **AnkiWeb przyjmuje dokładne duplikaty bez ostrzeżenia** | Sprawdzanie duplikatów w całości po stronie aplikacji |
 | W3 | **Wyszukiwanie zwykłe rozróżnia wielkość liter poza ASCII** (`ЁЛКА`, `KIBICOWAĆ`, `привет*` → 0) | Nie używać zwykłego wyszukiwania tekstu do duplikatów |
 | W4 | `"Pole:re:(?i)wzorzec"` — **case-insensitive, działa dla cyrylicy i PL** | Podstawowe zapytanie do duplikatów |

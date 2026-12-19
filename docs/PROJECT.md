@@ -201,7 +201,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 |---|---|---|
 | 0. Setup ✅ | Prywatne repo GitHub, projekt Xcode, `AnkiCore`, `CLAUDE.md`, agenci | Pusta aplikacja w symulatorze |
 | 1. Test AnkiWeb ✅ | Login / search / add na `_tmp_test` (skrypt z `htlin222`) | Zweryfikowany protokół, limity |
-| 2. UI/UX | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie | Zaakceptowany wygląd |
+| 2. UI/UX (w trakcie) | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika | `ProtoWire`, `AnkiWebClient`, `TranslationService`, Keychain + testy | Logika bez UI |
 | 4. MVP | UI SwiftUI + integracja | **v0.1 na iPhonie** |
 | 5. Iteracje | Auto-kierunek, inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
