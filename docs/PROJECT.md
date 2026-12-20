@@ -1,6 +1,6 @@
 # Anki Translator — dokumentacja projektu
 
-Status: **v0.3** · 2026-12-19 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
+Status: **v0.3.5** · 2026-12-20 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
 
 ---
 
@@ -266,7 +266,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
-| 5. Iteracje | v0.2–v0.6 (plan niżej), potem: inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
+| 5. Iteracje | v0.2–v0.6 (plan niżej; v0.2, v0.3.x i ikona ✅), potem: inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje ([wydania](#wydania)) |
 
 ### Plan fazy 5 (uzgodniony 2026-12-20)
 
@@ -274,15 +274,30 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 
 | Wersja | Zakres | Uwagi autora |
 |---|---|---|
-| v0.2 | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
-| v0.3 | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming | U5, U6, U10 (U9) |
+| v0.2 ✅ | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
+| v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.5 | U5, U6, U10 (U9) |
 | v0.4 | Dowolny język docelowy, automatyczny kierunek | U3, U4 |
-| v0.5 | Ikona aplikacji | U1 |
+| v0.5 ✅ | Ikona aplikacji — wydana w v0.3.1 (powstała przed v0.4, numer „v0.5” zostaje tylko jako nazwa zadania) | U1 |
 | v0.6 | Nowa talia z aplikacji, czyszczenie profili po zmianie konta | U2 + backlog |
+
+### Wydania
+
+Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator/releases) (bez binariów — instalacja przez Xcode, [INSTALL.md](INSTALL.md)). Numeracja: `v0.N.P`; ikona weszła do linii v0.3.x, więc plan v0.4 i v0.6 bez zmian.
+
+| Tag | Commit | Zawartość |
+|---|---|---|
+| v0.1.0 | `90e18bc` | MVP (faza 4) |
+| v0.2.0 | `2d3c275` | Sesja AnkiWeb, walidacja klucza, ✕ |
+| v0.3.0 | `411c31f` | Kontrakt v2, streaming, nowy ekran wyniku, prompt v2.1 |
+| v0.3.1 | `11d85c3` | Odpowiedź jak z czatu, ikona „Stos” |
+| v0.3.2 | `24273b4` | Źródło karty per opcja, wybór modelu i rozumowania |
+| v0.3.3 | `638e7b7` | Precyzyjny tekst źródłowy opcji, tytuły inline |
+| v0.3.4 | `e10a53b` | Glosa po przecinku zamiast nawiasów |
+| v0.3.5 | `9acdd22` | Stabilna lista opcji, wybór rozwija w miejscu |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
-#### v0.2 — poprawki z testów
+#### v0.2 — poprawki z testów ✅
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
@@ -295,7 +310,7 @@ Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już 
 
 Wynik: **v0.2 na iPhonie**.
 
-#### v0.3 — nowa odpowiedź modelu
+#### v0.3 — nowa odpowiedź modelu ✅
 
 Zmienia F1 → decyzja D12. Kontrakt v2, reguły i przykłady referencyjne: **§6.1** (zaakceptowane 2026-12-20).
 
@@ -317,7 +332,7 @@ Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas
 | 4.2 | Automatyczny kierunek (U4) | Pole schematu `input_language: "base" \| "target"`. Pismo wejścia inne niż języka bazowego (np. cyrylica) → kierunek pewny; to samo pismo → decyduje model (zapis fonetyczny: `dom` = „dom” czy `дом`). Wykryty kierunek widoczny; dotknięcie = odwróć i przetłumacz ponownie. Ręczna zamiana zostaje | Testy heurystyki pisma (`AnkiCore`); ręcznie: `dom`, `priwiet`, `привет`, `cześć` |
 | 4.3 | Dokumentacja | F1, D5, D3 | — |
 
-#### v0.5 — ikona
+#### v0.5 — ikona ✅ (wydana w v0.3.1)
 
 | # | Zadanie | Szczegóły |
 |---|---|---|

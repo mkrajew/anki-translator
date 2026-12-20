@@ -1,0 +1,102 @@
+<p align="center">
+  <img src="docs/assets/icon.png" width="128" alt="Ikona Anki Translator">
+</p>
+
+<h1 align="center">Anki Translator</h1>
+
+<p align="center">
+  Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
+</p>
+
+Status: **v0.3.5** (działa na iPhonie, instalacja przez Xcode). Następne w planie: v0.4 (dowolny język, automatyczny kierunek) i v0.6 (talie i profile).
+
+## Co robi
+
+Wpisujesz słowo, zwrot lub zdanie (opcjonalnie z kontekstem, np. „zamek w bluzie”). Aplikacja pokazuje tłumaczenie i opis w stylu odpowiedzi z czatu, sprawdza, czy już masz taką kartę, i jednym tapnięciem dodaje notatkę do wybranej talii. Po synchronizacji Anki na komputerze karty są gotowe do nauki.
+
+## Funkcje
+
+| Funkcja | Opis |
+|---|---|
+| Tłumaczenie z kontekstem | Kontekst w wejściu pomaga wybrać znaczenie; nie trafia na kartę |
+| Opcje i przykłady | Lista możliwych tłumaczeń z opisem znaczenia, przykłady użycia, swobodne uwagi modelu. Wybór opcji zmienia tekst na karcie |
+| Rejestr i slang | Tłumaczenie dopasowane do rejestru wejścia (slang → slang); zapis fonetyczny (`priwiet`) rozpoznawany i zamieniany na oryginalny alfabet |
+| Streaming | Pola karty pojawiają się pierwsze, reszta opisu dopisuje się w trakcie odpowiedzi (Responses API, SSE) |
+| Wykrywanie duplikatów | Normalizacja (wielkość liter, HTML, interpunkcja, akcenty) + zapytanie do AnkiWeb przed dodaniem; dodanie duplikatu możliwe po potwierdzeniu |
+| Profile pól | Profil = język obcy + talia + typ notatki + mapowanie pól; aplikacja dopasowuje się do istniejących typów notatek (podpowiedź mapowania po nazwach pól) |
+| Wybór modelu | Modele i poziom rozumowania OpenAI z listy w ustawieniach |
+| Sekrety | Hasło AnkiWeb, sesja i klucz OpenAI tylko w Keychain; własny klucz każdego użytkownika, brak serwera, brak analityki |
+
+## Stack
+
+| Obszar | Wybór |
+|---|---|
+| Platforma | iOS 27, Xcode 27 (bez wsparcia starszych systemów) |
+| UI | SwiftUI, `@Observable`, `NavigationStack` |
+| Język | Swift 6, strict concurrency, async/await |
+| Dane | SwiftData (profile, ustawienia), Keychain (sekrety) |
+| Testy | Swift Testing |
+| Zależności zewnętrzne | brak |
+
+## Struktura repozytorium
+
+| Ścieżka | Zawartość |
+|---|---|
+| `AnkiTranslator/` | Projekt Xcode: aplikacja, testy i testy UI |
+| `AnkiCore/` | Lokalny Swift Package z całą logiką bez UI: klient AnkiWeb, tłumaczenie (OpenAI), duplikaty, Keychain |
+| `docs/PROJECT.md` | Specyfikacja, decyzje, roadmapa |
+| `docs/ANKIWEB.md` | Zweryfikowane zachowanie API AnkiWeb |
+| `docs/INSTALL.md` | Instalacja na iPhonie |
+| `docs/design/` | Makiety i projekt ikony |
+| `tools/ankiweb/` | Skrypt do sprawdzania API AnkiWeb na żywo (narzędzie deweloperskie) |
+
+## Budowanie i instalacja
+
+Wymagane: Mac z Xcode 27, iPhone z iOS 27 i (darmowe) Apple ID. Aplikacja nie jest dystrybuowana jako binarka — instalacja przez Xcode na własnym urządzeniu.
+
+```bash
+git clone https://github.com/mkrajew/anki-translator.git
+open anki-translator/AnkiTranslator/AnkiTranslator.xcodeproj
+```
+
+Dalej: podpisanie projektu własnym Apple ID i uruchomienie na iPhonie — pełna instrukcja w [`docs/INSTALL.md`](docs/INSTALL.md). Przy darmowym Apple ID aplikację trzeba reinstalować co 7 dni.
+
+Do działania potrzebne są: konto AnkiWeb oraz własny klucz API OpenAI.
+
+## Testy
+
+Logika (bez symulatora, na macOS):
+
+```bash
+cd AnkiCore && swift test
+```
+
+Testy aplikacji (view-modele z atrapami usług) — w Xcode (⌘U) lub:
+
+```bash
+cd AnkiTranslator && xcodebuild test -project AnkiTranslator.xcodeproj -scheme AnkiTranslator \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -only-testing:AnkiTranslatorTests
+```
+
+Tryb `-FakeServices` (tylko Debug) uruchamia aplikację z atrapami AnkiWeb i OpenAI, bez kont i kluczy.
+
+## Uwaga: nieoficjalne API AnkiWeb
+
+AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest napisany na podstawie reverse engineeringu protokołu strony i **może przestać działać bez ostrzeżenia**. Szczegóły i zweryfikowane ograniczenia (limit 100 wyników wyszukiwania, wielkość liter w wyszukiwaniu znaków nie-ASCII, HTML w polach): [`docs/ANKIWEB.md`](docs/ANKIWEB.md). Używasz na własną odpowiedzialność, na własnym koncie.
+
+## Roadmapa
+
+| Wersja | Zakres | Stan |
+|---|---|---|
+| v0.1 | MVP: logowanie, profile, tłumaczenie, duplikaty, dodanie do Anki | ✅ |
+| v0.2 | ✕ „Nowe tłumaczenie”, zapis sesji AnkiWeb, walidacja klucza OpenAI | ✅ |
+| v0.3.x | Odpowiedź jak z czatu (opcje, przykłady, uwagi), streaming, wybór modelu, ikona „Stos” | ✅ |
+| v0.4 | Dowolny język docelowy, automatyczny kierunek | planowana |
+| v0.6 | Nowa talia z aplikacji, profile per konto | planowana |
+| Później | Inteligentne duplikaty, historia, Share Extension, TestFlight, TTS | pomysły |
+
+Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
+
+## Licencja
+
+Projekt prywatny, wszelkie prawa zastrzeżone. Brak pliku `LICENSE`.
