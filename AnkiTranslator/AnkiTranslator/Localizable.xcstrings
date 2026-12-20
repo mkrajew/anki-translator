@@ -131,6 +131,9 @@
     "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com." : {
 
     },
+    "Co się stanie z profilami?" : {
+
+    },
     "Coś poszło nie tak. Spróbuj ponownie." : {
       "localizations" : {
         "pl" : {
@@ -420,6 +423,9 @@
         }
       }
     },
+    "Nie udało się usunąć profili, więc nie wylogowano. Spróbuj ponownie." : {
+
+    },
     "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb." : {
 
     },
@@ -639,6 +645,9 @@
         }
       }
     },
+    "Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć." : {
+
+    },
     "Profile" : {
       "localizations" : {
         "pl" : {
@@ -648,6 +657,9 @@
           }
         }
       }
+    },
+    "Profile (%lld) to tylko ustawienia na tym iPhonie — fiszki w AnkiWeb zostają nietknięte." : {
+
     },
     "Przetłumacz" : {
       "localizations" : {
@@ -919,7 +931,11 @@
         }
       }
     },
+    "Wylogowanie usuwa dane logowania z pęku kluczy oraz profile (%lld)." : {
+
+    },
     "Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają." : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -938,6 +954,9 @@
           }
         }
       }
+    },
+    "Wyloguj i usuń profile" : {
+
     },
     "z" : {
       "localizations" : {

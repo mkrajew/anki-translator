@@ -153,6 +153,9 @@ private struct ProfileRow: View {
 struct AnkiAccountView: View {
     @Environment(AppEnvironment.self) private var env
     @State private var confirmSignOut = false
+    @State private var signOutError = false
+    @Environment(\.modelContext) private var modelContext
+    @Query private var profiles: [ProfileRecord]
 
     var body: some View {
         Form {
@@ -160,15 +163,36 @@ struct AnkiAccountView: View {
                 LabeledContent("E-mail", value: env.ankiUsername ?? "—")
             }
             Section {
+                DisclosureGroup("Co się stanie z profilami?") {
+                    Text("Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 Button("Wyloguj", role: .destructive) { confirmSignOut = true }
+                if signOutError {
+                    Label("Nie udało się usunąć profili, więc nie wylogowano. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                }
             } footer: {
-                Text("Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają.")
+                Text("Wylogowanie usuwa dane logowania z pęku kluczy oraz profile (\(profiles.count)).")
             }
         }
         .navigationTitle("AnkiWeb")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Wylogować z AnkiWeb?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Wyloguj", role: .destructive) { env.signOutOfAnki() }
+            Button("Wyloguj i usuń profile", role: .destructive) {
+                // Sign out only after the profiles are gone: otherwise the old account's IDs would stay active.
+                do {
+                    try modelContext.delete(model: ProfileRecord.self)
+                    try modelContext.save()
+                    env.signOutOfAnki()
+                } catch {
+                    modelContext.rollback()
+                    signOutError = true
+                }
+            }
+        } message: {
+            Text("Profile (\(profiles.count)) to tylko ustawienia na tym iPhonie — fiszki w AnkiWeb zostają nietknięte.")
         }
     }
 }

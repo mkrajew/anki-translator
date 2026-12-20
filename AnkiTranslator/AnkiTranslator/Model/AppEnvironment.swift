@@ -162,7 +162,11 @@ final class AppEnvironment: AppServices {
 
     // MARK: Settings actions
 
+    /// Signing out also forgets the profile choice: profiles hold the account's deck and note type IDs and are
+    /// deleted with the sign-out (`AnkiAccountView` removes the records); the next sign-in starts with a new one.
     func signOutOfAnki() {
+        settings.selectedProfileID = ""
+        settings.onboardingCompleted = false
         for account in [
             KeychainStore.Account.ankiWebUsername,
             KeychainStore.Account.ankiWebPassword,

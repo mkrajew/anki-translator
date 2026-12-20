@@ -1,5 +1,6 @@
 import AnkiCore
 import Foundation
+import SwiftData
 import Testing
 @testable import AnkiTranslator
 
@@ -273,6 +274,30 @@ struct AppEnvironmentTests {
         #expect(!env.isSignedInToAnki)
         #expect(try secrets.string(for: "ankiweb.password") == nil)
         #expect(throws: AppError.notSignedIn) { try env.ankiService() }
+    }
+
+    @Test func signOutForgetsProfileChoiceSoOnboardingStartsAgain() async throws {
+        let env = makeEnvironment(secrets: try signedInSecrets())
+        env.settings.selectedProfileID = UUID().uuidString
+        env.settings.onboardingCompleted = true
+        env.signOutOfAnki()
+        #expect(env.settings.selectedProfileID.isEmpty)
+        #expect(!env.settings.onboardingCompleted)
+        #expect(!env.isSignedInToAnki)
+    }
+
+    @Test func deletingAllProfileRecordsEmptiesTheStore() throws {
+        let container = try ModelContainer(for: ProfileRecord.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = ModelContext(container)
+        context.insert(ProfileRecord(.russian))
+        var other = LanguageProfile.russian
+        other.id = UUID()
+        context.insert(ProfileRecord(other))
+        try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<ProfileRecord>()) == 2)
+        try context.delete(model: ProfileRecord.self)
+        try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<ProfileRecord>()) == 0)
     }
 
     @Test func failedLoginStoresNothing() async {
