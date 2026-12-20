@@ -96,10 +96,10 @@ enum DebugFakes {
                 return Translation(
                     sourceNormalized: request.text,
                     translation: "привет",
-                    meaning: "Nieformalne powitanie",
+                    meaning: "potocznie: cześć, hej",
                     alternatives: [
                         Alternative(text: "здравствуйте", meaning: "formalnie: dzień dobry"),
-                        Alternative(text: "салют", meaning: "potocznie: cześć, hej"),
+                        Alternative(text: "салют", meaning: "potocznie, z dawnego „salut”: cześć"),
                     ],
                     examples: [Example(text: "Привет, как дела?", translation: "Cześć, jak się masz?")],
                     notes: [TranslationNote(label: "Rejestr", text: "Do osób, z którymi jesteś na „ty”.")]

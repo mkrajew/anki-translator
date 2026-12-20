@@ -96,7 +96,7 @@ struct ResultSections: View {
     /// Tapping a row swaps it with the main translation (and its meaning).
     private func alternativesList(_ alternatives: [Alternative]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Inne znaczenia — dotknij, aby wybrać")
+            Text("Inne opcje — dotknij, aby wybrać")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4)

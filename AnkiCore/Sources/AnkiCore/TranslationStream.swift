@@ -31,11 +31,17 @@ extension Translation {
     /// (`TranslationPrompt.maxAlternatives`, `maxExamples`, `maxNotes`).
     func cleaned() -> Translation {
         func trimmed(_ value: String) -> String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let translation = trimmed(translation)
+        /// Stress marks (combining acute) are not wanted in terms. Composed first, so "ś", "ć" or "ó" typed as
+        /// letter + combining mark are not stripped to plain letters.
+        func term(_ value: String) -> String {
+            let composed = value.precomposedStringWithCanonicalMapping
+            return trimmed(String(String.UnicodeScalarView(composed.unicodeScalars.filter { $0.value != 0x0301 })))
+        }
+        let translation = term(translation)
         var seen: Set<String> = [translation.lowercased()]
         var alternatives: [Alternative] = []
         for alternative in self.alternatives {
-            let text = trimmed(alternative.text)
+            let text = term(alternative.text)
             guard !text.isEmpty, seen.insert(text.lowercased()).inserted else { continue }
             alternatives.append(Alternative(text: text, meaning: trimmed(alternative.meaning)))
         }
@@ -48,7 +54,7 @@ extension Translation {
             return text.isEmpty ? nil : TranslationNote(label: trimmed(note.label), text: text)
         }
         return Translation(
-            sourceNormalized: trimmed(sourceNormalized),
+            sourceNormalized: term(sourceNormalized),
             translation: translation,
             meaning: trimmed(meaning),
             alternatives: Array(alternatives.prefix(TranslationPrompt.maxAlternatives)),

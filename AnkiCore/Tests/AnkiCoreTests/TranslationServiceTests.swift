@@ -103,45 +103,62 @@ struct TranslationServiceTests {
 
     @Test func promptStatesDirectionAndPhoneticRule() {
         let foreignToBase = TranslationPrompt.system(for: ruToPl)
-        #expect(foreignToBase.contains("from Russian to Polish"))
-        #expect(foreignToBase.contains("phonetically in the Polish alphabet"))
-        // Examples are in the foreign language in both directions, descriptions in the base language.
+        #expect(foreignToBase.contains("how to say a word, phrase or sentence in Polish; the input is Russian"))
+        #expect(foreignToBase.contains("phonetically in Polish letters"))
+        // Examples are in the foreign language in both directions, explanations in the base language.
         #expect(foreignToBase.contains("text in Russian, translation in Polish"))
 
         let baseToForeign = TranslationPrompt.system(for: plToRu)
-        #expect(baseToForeign.contains("from Polish to Russian"))
+        #expect(baseToForeign.contains("in Russian; the input is Polish"))
         #expect(!baseToForeign.contains("phonetically"))
         #expect(baseToForeign.contains("text in Russian, translation in Polish"))
     }
 
-    @Test func promptCarriesContractV2Rules() {
+    @Test func promptOrdersSensesLikeAChatAnswer() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        #expect(prompt.contains("leave it out of source_normalized and translation"))
-        #expect(prompt.contains("keep it literally, translate each element, keep the same separator"))
-        #expect(prompt.contains("No stress marks except inside notes"))
-        // Notes are free-form: categories are only suggestions, an empty list is fine.
-        #expect(prompt.contains("suggestions, not a fixed list"))
-        #expect(prompt.contains("[] is a fine answer"))
-        #expect(prompt.contains("up to 3 free-form remarks"))
+        // Bare ambiguous input: senses from the most to the least likely; a named sense gives only that sense.
+        #expect(prompt.contains("start with the most likely sense, then the other senses"))
+        #expect(prompt.contains("the cash desk in a shop first, then money"))
+        #expect(prompt.contains("only that sense; leave the context words out of source_normalized and translation"))
+        // Then registers; colloquial input starts with the colloquial word.
+        #expect(prompt.contains("neutral, colloquial, slang, formal"))
+        #expect(prompt.contains("the first option is the matching colloquial or slang word, never the neutral one"))
+        #expect(prompt.contains("no false friends"))
+        #expect(prompt.contains("List every common colloquial or slang word people really use"))
+        // Options carry a plain explanation; examples use different options.
+        #expect(prompt.contains("up to 6 further options"))
+        #expect(prompt.contains("as many short example sentences as are useful"))
+        #expect(prompt.contains("use different options from the list"))
     }
 
-    @Test func promptKeepsRegisterAndWritesExplanationsInBaseLanguage() {
+    @Test func promptCarriesContractRules() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        #expect(prompt.contains("colloquial or slang input gets the colloquial or slang Russian equivalent"))
-        #expect(prompt.contains("Write every explanation"))
-        #expect(prompt.contains("in Polish only, never in any other language"))
-        #expect(prompt.contains("dictionary-style gloss in Polish"))
-        #expect(prompt.contains("one note comparing them and saying when to use which"))
-        #expect(prompt.contains("how it differs from translation"))
+        #expect(prompt.contains("keep it literally, translate each element, keep the same separator"))
+        #expect(prompt.contains("Every explanation is in Polish only"))
+        #expect(prompt.contains("No stress marks"))
+        // Notes stay free-form and rare.
+        #expect(prompt.contains("remarks (at most 5), only when really useful"))
+        #expect(prompt.contains("Usually []"))
+    }
+
+    @Test func baseLanguageTermsGetASenseGlossOnTheCardOnly() {
+        // Base → foreign: the card's base-language side is ambiguous ("kasa"), so a gloss is allowed.
+        let toForeign = TranslationPrompt.system(for: plToRu)
+        #expect(toForeign.contains("\"zamek (w ubraniu)\""))
+        #expect(!toForeign.contains("without any context words and without glosses"))
+        // Foreign → base: source_normalized is the searched field, so it stays a clean term.
+        let toBase = TranslationPrompt.system(for: ruToPl)
+        #expect(toBase.contains("without any context words and without glosses"))
+        #expect(!toBase.contains("zamek (w ubraniu)"))
     }
 
     @Test func closeEquivalentsAreAllowedOnlyTowardTheBaseLanguage() {
         // Foreign → base: the base-side field may list equivalents ("świetnie, fajnie, super").
-        #expect(TranslationPrompt.system(for: ruToPl).contains("up to 3 close equivalents separated by commas"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("2–3 close Polish equivalents separated by commas"))
         // Base → foreign: the translation goes into the searched field, so it stays a single term.
         let toForeign = TranslationPrompt.system(for: plToRu)
         #expect(!toForeign.contains("separated by commas"))
-        #expect(toForeign.contains("the single best Russian translation"))
+        #expect(toForeign.contains("A single Russian word or phrase"))
     }
 
     // MARK: Final answer
@@ -157,17 +174,17 @@ struct TranslationServiceTests {
         let json = """
         {"source_normalized":" привет ","translation":" cześć ","meaning":" Powitanie ",\
         "alternatives":[{"text":"hej","meaning":"a"},{"text":"Cześć","meaning":"b"},{"text":"","meaning":"c"},\
-        {"text":"HEJ","meaning":"d"},{"text":"siema","meaning":"e"},{"text":"elo","meaning":"f"},{"text":"witaj","meaning":"g"}],\
-        "examples":[{"text":"","translation":"x"},{"text":"Привет!","translation":"Cześć!"},{"text":"Привет, Анна!","translation":"Cześć, Anno!"},{"text":"Третий","translation":"Trzeci"}],\
+        {"text":"HEJ","meaning":"d"},{"text":"siema","meaning":"e"},{"text":"elo","meaning":"f"},{"text":"witaj","meaning":"g"},{"text":"yo","meaning":"h"},{"text":"ahoj","meaning":"i"}],\
+        "examples":[{"text":"","translation":"x"},{"text":"Привет!","translation":"Cześć!"},{"text":"Привет, Анна!","translation":"Cześć, Anno!"},{"text":"Третий","translation":"Trzeci"},{"text":"Четвёртый","translation":"Czwarty"}],\
         "notes":[{"label":"A","text":"1"},{"label":"B","text":""},{"label":"C","text":"3"},{"label":"D","text":"4"},{"label":"E","text":"5"}]}
         """
         let result = try await service(SSE.stream(json)).translate(ruToPl)
         #expect(result.sourceNormalized == "привет")
         #expect(result.translation == "cześć")
         #expect(result.meaning == "Powitanie")
-        #expect(result.alternatives.map(\.text) == ["hej", "siema", "elo"])
-        #expect(result.examples.map(\.text) == ["Привет!", "Привет, Анна!"])
-        #expect(result.notes.map(\.label) == ["A", "C", "D"])
+        #expect(result.alternatives.map(\.text) == ["hej", "siema", "elo", "witaj", "yo", "ahoj"])
+        #expect(result.examples.map(\.text) == ["Привет!", "Привет, Анна!", "Третий", "Четвёртый"])
+        #expect(result.notes.map(\.label) == ["A", "C", "D", "E"])
     }
 
     @Test func sentenceWithEmptySectionsIsAccepted() async throws {
@@ -347,5 +364,40 @@ struct TranslationServiceTests {
     @Test func recordedStreamCutOffBeforeCompletionIsMalformed() async throws {
         let lines = try Fixture.sseLines("sse-zamek-w-bluzie").filter { !$0.contains("response.completed") }
         await #expect(throws: TranslationError.malformedResponse) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func safetyCapsOnlyCutVeryLongLists() {
+        let long = Translation(
+            sourceNormalized: "a", translation: "b",
+            alternatives: (1...9).map { Alternative(text: "alt\($0)") },
+            examples: (1...9).map { Example(text: "ex\($0)") },
+            notes: (1...9).map { TranslationNote(label: "l", text: "n\($0)") }
+        ).cleaned()
+        #expect(long.alternatives.count == 6)
+        #expect(long.examples.count == 6)
+        #expect(long.notes.count == 5)
+    }
+
+    @Test func stressMarksAreStrippedFromTerms() {
+        let cleaned = Translation(
+            sourceNormalized: "замо\u{301}к", translation: "замо\u{301}к",
+            alternatives: [
+                Alternative(text: "замо\u{301}к", meaning: "duplicate with a stress mark"),
+                Alternative(text: "бабло", meaning: "kasa"),
+            ]
+        ).cleaned()
+        #expect(cleaned.sourceNormalized == "замок")
+        #expect(cleaned.translation == "замок")
+        #expect(cleaned.alternatives == [Alternative(text: "бабло", meaning: "kasa")])
+    }
+
+    @Test func decomposedPolishLettersSurviveStressStripping() {
+        // "cześć" typed as letters + combining acute (NFD) must stay "cześć", not become "czesc".
+        let decomposed = "cze\u{0073}\u{0301}c\u{0301}"
+        let cleaned = Translation(sourceNormalized: "привет", translation: decomposed,
+                                  alternatives: [Alternative(text: decomposed, meaning: "x")]).cleaned()
+        #expect(cleaned.translation == "cześć")
+        // Same word as the translation, so it is not repeated as an alternative.
+        #expect(cleaned.alternatives.isEmpty)
     }
 }

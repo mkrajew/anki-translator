@@ -16,7 +16,7 @@ public struct TranslationRequest: Sendable, Equatable {
     }
 }
 
-/// Alternative translation with a short description (in the base language).
+/// Another way to say it: the word and a short gloss (base-language equivalents, sense, register).
 public struct Alternative: Sendable, Equatable, Codable {
     public var text: String
     public var meaning: String
@@ -49,7 +49,7 @@ public struct TranslationNote: Sendable, Equatable, Codable {
     }
 }
 
-/// Model answer (contract v2, `docs/PROJECT.md` §6.1). Only `sourceNormalized` and `translation` go on the card.
+/// Model answer (contract v2, chat-style refinement, `docs/PROJECT.md` §6.1). Only `sourceNormalized` and `translation` go on the card.
 ///
 /// While streaming, the same type carries partial answers: a field that has not arrived (or is not closed yet)
 /// is `""` / `[]`, and `isComplete` is `false`. Lists hold only fully received items.
@@ -57,9 +57,9 @@ public struct Translation: Sendable, Equatable, Codable {
     /// The term in correct source spelling, without context (phonetic spelling converted, typos fixed).
     public var sourceNormalized: String
     public var translation: String
-    /// Short meaning in the base language; empty for a sentence.
+    /// Short gloss in the base language (equivalents, sense, register); empty for a sentence.
     public var meaning: String
-    /// At most `TranslationPrompt.maxAlternatives`, only for real ambiguity.
+    /// The other ways to say it, in order (other senses first, then registers); at most `TranslationPrompt.maxAlternatives`.
     public var alternatives: [Alternative]
     public var examples: [Example]
     public var notes: [TranslationNote]
@@ -133,9 +133,10 @@ extension TranslationService {
 
 /// System prompt and response schema (`docs/PROJECT.md` §6, §6.1).
 public enum TranslationPrompt {
-    public static let maxAlternatives = 3
-    public static let maxExamples = 2
-    public static let maxNotes = 3
+    public static let maxAlternatives = 6
+    /// Safety cap only: the prompt does not fix the number, the model decides.
+    public static let maxExamples = 6
+    public static let maxNotes = 5
 
     public static func system(for request: TranslationRequest) -> String {
         let source = request.sourceLanguage
@@ -144,46 +145,52 @@ public enum TranslationPrompt {
         // Examples are always in the foreign (non-base) language.
         let foreign = source.caseInsensitiveCompare(base) == .orderedSame ? target : source
         var lines = [
-            "You are a translation engine for language-learning flashcards. The learner's base language is \(base).",
-            "Translate the user's text from \(source) to \(target).",
+            "You are a tutor for a \(base)-speaking learner. The user asks how to say a word, phrase or sentence in \(target); the input is \(source).",
+            "Answer the way a good tutor would in a chat: list the ways to say it, each with a plain \(base) explanation, then examples.",
         ]
         if source.caseInsensitiveCompare(base) != .orderedSame {
             lines.append(
-                "The input may be written phonetically in the \(base) alphabet instead of the "
-                    + "\(source) script (for example Russian \"привет\" typed in Polish letters as \"priwiet\"). "
-                    + "If so, reconstruct the correct \(source) spelling first."
+                "The input may be written phonetically in \(base) letters instead of the \(source) script "
+                    + "(Russian \"привет\" typed as \"priwiet\"). If so, reconstruct the correct \(source) spelling first."
             )
         }
         lines += [
-            "Fill the JSON fields in this order:",
-            "- source_normalized: the term in correct \(source) spelling (typos fixed, phonetic spelling converted), without any context words.",
-            "- translation: " + translationRule(source: source, target: target, base: base),
-            "- meaning: a short dictionary-style gloss in \(base), max 15 words, using plain \(base) equivalents or a brief paraphrase of the sense. "
-                + "Do not describe the word itself (not \"a colloquial word that…\"). \"\" for a full sentence.",
-            "- alternatives: up to \(maxAlternatives) other common \(target) translations of the term (a broader or neighbouring word counts), only when they are genuinely different and useful; never repeating translation. text in \(target); meaning in \(base): how it differs from translation (register, nuance, when to use it). [] when there are none and for a sentence.",
-            "- examples: for a single word or phrase give 1–\(maxExamples) short example sentences (text in \(foreign), translation in \(base)). [] only for a list or pair of terms and for a sentence.",
-            "- notes: up to \(maxNotes) free-form remarks. You decide what is most interesting or useful for a learner of this particular input; "
-                + "for example stress, register, a false friend, origin, collocations, aspect, grammar, a curiosity (suggestions, not a fixed list). "
-                + "When there are several variants or registers (neutral, colloquial, slang, vulgar), prefer one note comparing them and saying when to use which. "
-                + "label: a short heading in \(base) that you choose. text: 1–2 sentences in \(base). Skip anything that adds nothing; [] is a fine answer.",
+            "Options, in this order:",
+            "1. Input with several senses and no sense named: start with the most likely sense, then the other senses, each sense with its own words "
+                + "(Polish \"kasa\": the cash desk in a shop first, then money). Input that names a sense (\"kasa w sensie pieniądze\", \"zamek w bluzie\"): only that sense; leave the context words out of source_normalized and translation.",
+            "2. Within a sense: if the input word is colloquial or slang, the first option is the matching colloquial or slang word, never the neutral one (money, colloquial \"kasa\": first бабки); "
+                + "then the neutral word and the other registers (neutral, colloquial, slang, formal). List every common colloquial or slang word people really use, not just one of them.",
+            "3. Only real translations of the input, no false friends (mention those in notes).",
+            "JSON fields, in this order:",
+            "- source_normalized: " + sourceRule(source: source, base: base),
+            "- translation: the first option. " + translationRule(source: source, target: target, base: base),
+            "- meaning: the \(base) explanation of translation in a few words: \(base) equivalents, the sense, and the register if not neutral (e.g. \"kasa sklepowa, fiskalna\", \"potocznie: kasa, hajs\"). \"\" for a full sentence.",
+            "- alternatives: up to \(maxAlternatives) further options in the order above, each {text in \(target), meaning as above}. Never repeat translation. [] for a simple word with no real alternatives and for a sentence.",
+            "- examples: for a single word or phrase, as many short example sentences as are useful (usually 2–4; text in \(foreign), translation in \(base)) that use different options from the list. [] for a list or pair of terms and for a sentence.",
+            "- notes: remarks (at most \(maxNotes)), only when really useful for this input (a false friend, grammar, a curiosity); label: short heading in \(base), text: 1–2 sentences in \(base). Usually [].",
             "Rules:",
-            "- The input may include context that selects the meaning (e.g. \"lock in a jacket\", \"departures, as in an airport\"). Use it to pick the meaning, but leave it out of source_normalized and translation.",
             "- A list or pair of terms with a separator (\"a / b\"): keep it literally, translate each element, keep the same separator.",
-            "- Match the register of the input: colloquial or slang input gets the colloquial or slang \(target) equivalent as translation, never the neutral word; put the neutral word in alternatives and explain the difference. "
-                + "Keep the form too (a word stays a word, a phrase a phrase, a sentence a sentence).",
-            "- Write every explanation (meaning, alternatives' meaning, example translations, note labels and texts) in \(base) only, never in any other language. Words of other languages appear only as the terms being discussed, in quotes.",
-            "- No stress marks except inside notes.",
-            "- Never pad notes: if nothing is worth saying, notes is [].",
+            "- Keep the form: a word stays a word, a phrase a phrase, a sentence a sentence.",
+            "- Every explanation is in \(base) only; words of other languages appear only as the terms being discussed. No stress marks.",
         ]
         return lines.joined(separator: "\n")
+    }
+
+    /// A base-language term may be ambiguous on the card ("kasa"), so it gets a short sense gloss.
+    private static func sourceRule(source: String, base: String) -> String {
+        if source.caseInsensitiveCompare(base) == .orderedSame {
+            return "the term in correct \(source) spelling (typos fixed), without the context words of the input. "
+                + "If the term has several unrelated senses (or the input gave a context that picked one), append a 1–3 word gloss of the chosen sense in parentheses, e.g. \"zamek (w ubraniu)\", \"pilot (urządzenie)\"; no gloss for an unambiguous term, a sentence or a list."
+        }
+        return "the term in correct \(source) spelling (typos fixed, phonetic spelling converted), without any context words and without glosses."
     }
 
     /// Foreign → base: the card's base-language side may list close equivalents (it is not searched for duplicates).
     private static func translationRule(source: String, target: String, base: String) -> String {
         if target.caseInsensitiveCompare(base) == .orderedSame, source.caseInsensitiveCompare(base) != .orderedSame {
-            return "the best \(target) rendering of that term. If no single word covers the sense, give up to 3 close equivalents separated by commas (e.g. \"świetnie, fajnie, super\"); an exact one-to-one match is not required."
+            return "Give 2–3 close \(target) equivalents separated by commas when the term has near-synonyms (e.g. \"świetnie, fajnie, super\"); exact one-to-one is not required, a single word only if there is really just one."
         }
-        return "the single best \(target) translation of that term."
+        return "A single \(target) word or phrase."
     }
 
     /// JSON Schema for Structured Outputs (`strict`: all properties required, no extra properties).

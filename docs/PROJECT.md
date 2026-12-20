@@ -167,15 +167,15 @@ Schemat odpowiedzi v1 (MVP, do v0.2; wszystkie pola wymagane, `additionalPropert
 - `alternatives`: limit 3 egzekwowany po stronie aplikacji (przycięcie, bez pustych i powtórzeń tłumaczenia).
 - Odmowa (`refusal`), `status: incomplete`, 401/429 → osobne błędy `TranslationError`.
 
-### 6.1 Kontrakt v2 (v0.3, zaakceptowany 2026-12-20)
+### 6.1 Kontrakt v2 (v0.3, zaakceptowany 2026-12-20; v0.3.1 — styl „odpowiedź jak z czatu”)
 
-Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejność pól = kolejność generowania → przy streamingu pola karty są gotowe pierwsze.
+Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z prostym wyjaśnieniem po polsku, pod spodem przykłady (wzorzec: odpowiedzi czatu na „jak powiedzieć kasa po rosyjsku”). Karta: **tylko termin + tłumaczenie** (D12). Kolejność pól = kolejność generowania → przy streamingu pola karty są gotowe pierwsze.
 
 ```json
 {
   "source_normalized": "zamek",
   "translation": "молния",
-  "meaning": "Zamek błyskawiczny (w ubraniu, torbie)",
+  "meaning": "zamek błyskawiczny (w ubraniu, torbie)",
   "alternatives": [{ "text": "застёжка", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
   "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
   "notes": [{ "label": "Uwaga", "text": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок" }]
@@ -184,35 +184,32 @@ Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejnoś
 
 | Pole | Na kartę | Zawartość | Puste, gdy |
 |---|---|---|---|
-| `source_normalized` | ✅ | Termin źródłowy **bez kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis | — |
-| `translation` | ✅ | Tłumaczenie w języku docelowym, bez akcentów | — |
-| `meaning` | — | Krótkie znaczenie w języku bazowym, ≤ ~15 słów | wejście to zdanie |
-| `alternatives` | — | ≤ 3 × `{text, meaning}`: `text` w języku docelowym, `meaning` w bazowym | brak realnej wieloznaczności; zdanie |
-| `examples` | — | 0–2 × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie | para/lista terminów; zdanie |
-| `notes` | — | 0–3 × `{label, text}` — **model sam decyduje**, co warto powiedzieć o tym konkretnym wejściu. `label`: krótki nagłówek w języku bazowym, wybrany przez model (np. „Akcent”, „Rejestr”, „Fałszywy przyjaciel”, „Pochodzenie”, „Kolokacje”, „Aspekt”, „Gramatyka”, „Ciekawostka” — lista otwarta). `text`: 1–2 zdania w języku bazowym | nic wartego uwagi |
+| `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa w nawiasie, np. `kasa (pieniądze)`, `zamek (w ubraniu)` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów | — |
+| `translation` | ✅ | **Pierwsza opcja**: tłumaczenie w języku docelowym, bez akcentów. Dla gołego, wieloznacznego wejścia — najbardziej prawdopodobny sens („kasa” → `касса`), dla wejścia potocznego — odpowiednik potoczny („kasa w sensie pieniądze” → `бабки`) | — |
+| `meaning` | — | Proste wyjaśnienie po polsku, kilka słów: odpowiedniki + sens + rejestr, gdy nie neutralny („kasa sklepowa, fiskalna”, „potocznie: kasa, hajs”) | wejście to zdanie |
+| `alternatives` | — | ≤ 6 × `{text, meaning}` (limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
+| `examples` | — | tyle, ile zaproponuje model (zwykle 2–4; limit bezpieczeństwa 6) × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie; używają różnych opcji z listy | para/lista terminów; zdanie |
+| `notes` | — | 0–5 × `{label, text}` (tyle, ile zaproponuje model) — **model sam decyduje**, czy jest coś naprawdę wartego uwagi (fałszywy przyjaciel, gramatyka, ciekawostka; lista otwarta). `label`: krótki nagłówek po polsku, `text`: 1–2 zdania. Zwykle puste — porównanie opcji niosą opisy `meaning` | nic wartego uwagi |
 
-Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`, także w obiektach list); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji: alternatywy 3, przykłady 2, uwagi 3; puste elementy i powtórzenia tłumaczenia odpadają.
+Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`, także w obiektach list); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji: alternatywy 6, przykłady 6, uwagi 5 — dwa ostatnie to tylko limity bezpieczeństwa, liczbę wybiera model; puste elementy i powtórzenia tłumaczenia odpadają.
 
 Implementacja (v0.3):
 - **Kolejność właściwości schematu = kolejność generowania.** Ciało żądania jest budowane ręcznie (`JSONOut`), bo `JSONSerialization` z `.sortedKeys` ustawiłby pola alfabetycznie i pola karty przestałyby być pierwsze. Test pilnuje kolejności w surowym ciele.
 - **Streaming:** `stream: true` → zdarzenia SSE; czytane tylko linie `data:` (każda ma własny `type`; `URLSession.AsyncBytes.lines` gubi puste linie, więc na nich nic nie polega). `response.output_text.delta` → bufor → `PartialJSON` zwraca tylko to, co dotarło w całości (zamknięte stringi, kompletne elementy list). Stan częściowy to ten sam typ `Translation` z `isComplete == false`, brak = `""` / `[]`; `cardFieldsReady` = `source_normalized` i `translation` zamknięte. Ostatni stan pochodzi ze ścisłego dekodowania `response.completed`.
 - Błędy: `response.refusal.done` / refusal w `completed` → `refused`; `response.incomplete` → `incomplete`; `response.failed` i zdarzenie `error` → `rateLimited` / `invalidAPIKey` / `api(500)`; HTTP 401/429 przed strumieniem; strumień bez zdarzenia końcowego → `malformedResponse`; zerwane połączenie → `URLError` (wcześniejsze stany zostają dostarczone).
 - Fixtures: `Tests/AnkiCoreTests/Fixtures/sse-*.sse` — prawdziwe odpowiedzi `gpt-6-luna` (2 zapytania, 2026-12-20), z podmienionymi identyfikatorami; nagrywa `RecordSSEFixture` (wyłączony domyślnie, klucz z env).
-- **Obserwacja z nagrania:** przy pierwszym wariancie promptu model zwrócił dla „zamek w bluzie” puste `alternatives` i `examples` (kontrakt oczekuje 2 przykładów i wariantu `застёжка`) — za mocno trzymał się „nie wypełniaj na siłę”. Prompt poprawiony (przykłady zawsze dla pojedynczego słowa/zwrotu, wariant także szerszy/sąsiedni; „nie dopisuj na siłę” tylko dla `notes`) — **poprawka niezweryfikowana na żywym API**, do sprawdzenia na iPhonie.
-- Koszt: ~500 tokenów wejścia + ~70–100 wyjścia na zapytanie.
+- **Obserwacje z testów na żywo (2026-12-20):** pierwszy prompt v0.3 (zbyt ostrożny, „nie wypełniaj na siłę”) dawał puste `alternatives` i `examples`; prompt v0.3.1 (styl czatu) wypisuje 3–5 opcji, ale dla gołego, wieloznacznego wejścia („kasa”) kolejność sensów zależy od losowania modelu (`gpt-6-luna`, `reasoning: none`, temperatury nie da się ustawić). Fixtures pochodzą z pierwszego promptu — służą testom parsera i strumienia, nie jakości odpowiedzi.
+- Koszt (pierwszy prompt v2): ~500 tokenów wejścia + ~70–100 wyjścia na zapytanie; po rozszerzeniu zakresu opcji (v0.3.1: kilka opcji z wyjaśnieniem, kilka przykładów) wyjście rośnie do kilkuset tokenów — nadal grosze.
 
-Reguły promptu (dodatkowe względem v1):
-- Wejście może zawierać kontekst („zamek w bluzie”, „odloty w sensie lotniska”) → kontekst wybiera znaczenie, ale **nie trafia** do `source_normalized` ani `translation`.
-- Wejście bez kontekstu typu lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator.
-- Pola karty bez akcentów; akcent może się pojawić tylko w `notes`.
-- `notes`: swobodne — prompt podaje przykładowe kategorie, ale nie zamyka listy; model wybiera to, co dla danego słowa najciekawsze lub najbardziej przydatne dla uczącego się, i nic nie dopisuje na siłę. UI wyświetla `label` + `text` bez założeń co do kategorii.
-- Pomijaj sekcje, które nic nie wnoszą; nie wypełniaj na siłę (dotyczy `notes`; `examples` są zawsze dla pojedynczego słowa/zwrotu).
-- Rejestr wejścia = rejestr `translation` (potoczne/slang → odpowiednik potoczny/slangowy, np. „kasa” → `бабки`, nie `деньги`); neutralny odpowiednik trafia do `alternatives` z opisem różnicy.
-- Wszystkie objaśnienia (`meaning`, opisy wariantów, tłumaczenia przykładów, `label` i `text` uwag) wyłącznie w języku bazowym; słowa obce tylko jako omawiane terminy. `meaning` to hasło słownikowe (równoważniki / krótka parafraza), nie opis słowa („potoczne, wieloznaczne słowo…”).
-- Gdy jest kilka wariantów lub rejestrów — jedna uwaga porównująca je i mówiąca, kiedy którego użyć.
-- Kierunek obcy → bazowy: `translation` (pole języka bazowego, nie jest szukane przy duplikatach) może zawierać do 3 bliskich równoważników po przecinku („świetnie, fajnie, super”), bez wymogu 1:1. W kierunku bazowy → obcy zostaje jeden termin (pole obce służy do wykrywania duplikatów).
+Reguły promptu (v0.3.1, krótki prompt w roli „tutora”: *jak powiedzieć X po …*, potem pola):
+- **Kolejność opcji:** (1) wejście o kilku sensach, bez kontekstu → sensy od najbardziej do najmniej prawdopodobnego („kasa”: kasa w sklepie, potem pieniądze); wejście z nazwanym sensem („kasa w sensie pieniądze”, „zamek w bluzie”) → tylko ten sens, słowa kontekstu poza `source_normalized` i `translation`. (2) W obrębie sensu: neutralnie, potocznie, slang, formalnie; wejście potoczne zaczyna od odpowiednika potocznego.
+- Lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator. Forma zostaje (słowo → słowo, zdanie → zdanie).
+- Wszystkie objaśnienia wyłącznie po polsku (język bazowy), słowa obce tylko jako omawiane terminy; bez akcentów (aplikacja usuwa też znaki akcentu z terminów). Bez wymowy / transkrypcji (autor jej nie potrzebuje).
+- Kierunek obcy → bazowy: `translation` (pole bazowe, nie jest szukane przy duplikatach) może mieć do 3 bliskich równoważników po przecinku („świetnie, fajnie, super”). Bazowy → obcy: jeden termin (pole obce służy do duplikatów).
+- `source_normalized` dla języka bazowego z wieloznacznym terminem: dopisek w nawiasie (`kasa (pieniądze)`); dla obcego — czysty termin.
+- `notes`: tylko gdy naprawdę przydatne (zwykle puste, limit 5); swobodne etykiety.
 
-Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI):
+Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI). Kolumna „Karta”: strona bazowa dostaje od v0.3.1 dopisek sensu, np. `zamek (w ubraniu)`, `zamek (budowla)`, `odloty (lotnisko)`; kolumna „Ekran” to szkic z v0.3 — zakres opcji i przykładów wg reguł wyżej:
 
 | Wejście | Kierunek | Karta | Ekran (skrót) |
 |---|---|---|---|
@@ -349,7 +346,7 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
 | Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
 | Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
-| Alternatywy | Wybór zamienia miejscami z głównym tłumaczeniem razem z opisem (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
+| Alternatywy | Lista „Inne opcje” (słowo, wyjaśnienie); wybór zamienia miejscami z głównym tłumaczeniem razem z opisem (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
 | Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |
