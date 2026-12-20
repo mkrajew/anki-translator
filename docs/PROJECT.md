@@ -178,7 +178,7 @@ Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejnoś
   "meaning": "Zamek błyskawiczny (w ubraniu, torbie)",
   "alternatives": [{ "text": "застёжка", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
   "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
-  "note": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок"
+  "notes": [{ "label": "Uwaga", "text": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок" }]
 }
 ```
 
@@ -189,26 +189,27 @@ Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejnoś
 | `meaning` | — | Krótkie znaczenie w języku bazowym, ≤ ~15 słów | wejście to zdanie |
 | `alternatives` | — | ≤ 3 × `{text, meaning}`: `text` w języku docelowym, `meaning` w bazowym | brak realnej wieloznaczności; zdanie |
 | `examples` | — | 0–2 × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie | para/lista terminów; zdanie |
-| `note` | — | 1 zdanie w języku bazowym: fałszywi przyjaciele, rejestr, akcent, częsty błąd, gramatyka (zdanie) | nic wartego uwagi |
+| `notes` | — | 0–3 × `{label, text}` — **model sam decyduje**, co warto powiedzieć o tym konkretnym wejściu. `label`: krótki nagłówek w języku bazowym, wybrany przez model (np. „Akcent”, „Rejestr”, „Fałszywy przyjaciel”, „Pochodzenie”, „Kolokacje”, „Aspekt”, „Gramatyka”, „Ciekawostka” — lista otwarta). `text`: 1–2 zdania w języku bazowym | nic wartego uwagi |
 
 Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji (jak w v1).
 
 Reguły promptu (dodatkowe względem v1):
 - Wejście może zawierać kontekst („zamek w bluzie”, „odloty w sensie lotniska”) → kontekst wybiera znaczenie, ale **nie trafia** do `source_normalized` ani `translation`.
 - Wejście bez kontekstu typu lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator.
-- Pola karty bez akcentów; akcent może się pojawić tylko w `note`.
+- Pola karty bez akcentów; akcent może się pojawić tylko w `notes`.
+- `notes`: swobodne — prompt podaje przykładowe kategorie, ale nie zamyka listy; model wybiera to, co dla danego słowa najciekawsze lub najbardziej przydatne dla uczącego się, i nic nie dopisuje na siłę. UI wyświetla `label` + `text` bez założeń co do kategorii.
 - Pomijaj sekcje, które nic nie wnoszą; nie wypełniaj na siłę.
 
 Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI):
 
 | Wejście | Kierunek | Karta | Ekran (skrót) |
 |---|---|---|---|
-| `zamek w bluzie` | PL → RU | `молния` · `zamek` | znaczenie, 2 przykłady, wariant `застёжка`, note: `замок` to inne słowo |
-| `zamek` | PL → RU | `замок` · `zamek` | znaczenie „do drzwi albo budowla”, warianty `молния`, `крепость`, note: zАмок / замОк |
-| `priwiet` | RU → PL | `привет` · `cześć` | `priwiet → привет`, znaczenie „nieformalne powitanie”, wariant `hej`, note: formalnie `здравствуйте` |
-| `odloty w sensie lotniska` | PL → RU | `вылеты` · `odloty` | znaczenie, 1 przykład, note: na tablicach `Вылет / Прилёт` |
+| `zamek w bluzie` | PL → RU | `молния` · `zamek` | znaczenie, 2 przykłady, wariant `застёжка`, uwaga: `замок` to inne słowo |
+| `zamek` | PL → RU | `замок` · `zamek` | znaczenie „do drzwi albo budowla”, warianty `молния`, `крепость`, uwaga: zАмок / замОк |
+| `priwiet` | RU → PL | `привет` · `cześć` | `priwiet → привет`, znaczenie „nieformalne powitanie”, wariant `hej`, uwaga: formalnie `здравствуйте` |
+| `odloty w sensie lotniska` | PL → RU | `вылеты` · `odloty` | znaczenie, 1 przykład, uwaga: na tablicach `Вылет / Прилёт` |
 | `przyloty / odloty` | PL → RU | `прилёты / вылеты` · `przyloty / odloty` | znaczenie, bez przykładów, note j.w. |
-| `Gdzie jest najbliższa apteka?` | PL → RU | `Где ближайшая аптека?` · zdanie PL | tylko tłumaczenie + note: pomijanie „быть” w czasie teraźniejszym |
+| `Gdzie jest najbliższa apteka?` | PL → RU | `Где ближайшая аптека?` · zdanie PL | tylko tłumaczenie + uwaga: pomijanie „быть” w czasie teraźniejszym |
 
 ## 7. Wymagania niefunkcjonalne
 
@@ -245,7 +246,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D9 | Modele Claude | Domyślnie Sonnet; Opus tylko do projektu UI i trudnego debugowania |
 | D10 | UI | Opcja A (natywny iOS: systemowa czcionka, szare tło grupowane, białe karty, systemowy niebieski #0064D2); wynik na tym samym ekranie co tłumacz; [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) |
 | D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model zmienialny w ustawieniach |
-| D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, uwaga (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
+| D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, swobodne uwagi — model sam wybiera, co warto powiedzieć (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
 
 ## 11. Roadmapa
 
@@ -294,7 +295,7 @@ Zmienia F1 → decyzja D12. Kontrakt v2, reguły i przykłady referencyjne: **§
 | 3.1 ✅ | Kontrakt v2 | §6.1 | Zaakceptowany przez autora 2026-12-20 |
 | 3.2 | `AnkiCore`: model i parser v2 | `Translation` + `Alternative {text, meaning}`, `Example`; przycięcie list jak dziś | Testy dekodowania na zapisanych odpowiedziach (fixtures) |
 | 3.3 | `AnkiCore`: streaming | Responses API `stream: true` (SSE) → `AsyncThrowingStream` częściowych wyników; parser niekompletnego JSON. Nagranie prawdziwej odpowiedzi SSE do fixture — 1 zapytanie kluczem autora, **za zgodą** | Testy na fixture SSE: kolejne stany częściowe, błąd w trakcie, `incomplete` |
-| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `note`. Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: przykłady referencyjne z §6.1 |
+| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `notes` (nagłówek od modelu + tekst). Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: przykłady referencyjne z §6.1 |
 | 3.5 | Dokumentacja | §6.1 (zmiany po implementacji), §12 | — |
 
 Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas do pełnego opisu — łagodzi streaming.
