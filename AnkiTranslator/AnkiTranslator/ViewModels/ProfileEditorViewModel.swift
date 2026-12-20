@@ -15,6 +15,7 @@ final class ProfileEditorViewModel {
     private(set) var isAutoMatched = false
     private(set) var isLoading = false
     private(set) var isLoadingFields = false
+    private(set) var isCreatingDeck = false
     var errorMessage: String?
 
     private let services: any AppServices
@@ -79,6 +80,27 @@ final class ProfileEditorViewModel {
             }
         } catch {
             errorMessage = ErrorMessage.text(for: error)
+        }
+    }
+
+    /// Creates a deck on AnkiWeb and selects it. Returns `false` (with `errorMessage`) on failure.
+    @discardableResult
+    func createDeck(named name: String) async -> Bool {
+        guard !isCreatingDeck else { return false }
+        isCreatingDeck = true
+        errorMessage = nil
+        defer { isCreatingDeck = false }
+        do {
+            let deck = try await services.ankiService().createDeck(name: name)
+            if !decks.contains(where: { $0.id == deck.id }) {
+                decks.append(deck)
+                decks.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            }
+            selectedDeckID = deck.id
+            return true
+        } catch {
+            errorMessage = ErrorMessage.text(for: error)
+            return false
         }
     }
 

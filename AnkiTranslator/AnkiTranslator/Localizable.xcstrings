@@ -394,6 +394,9 @@
         }
       }
     },
+    "Nazwa talii" : {
+
+    },
     "Nie sprawdzono duplikatów" : {
       "localizations" : {
         "pl" : {
@@ -416,6 +419,9 @@
           }
         }
       }
+    },
+    "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb." : {
+
     },
     "Nie udało się zapisać danych w pęku kluczy." : {
       "localizations" : {
@@ -489,6 +495,12 @@
           }
         }
       }
+    },
+    "Nowa talia" : {
+
+    },
+    "Nowa talia…" : {
+
     },
     "Nowe — nie ma tego jeszcze w talii **%@**." : {
       "localizations" : {
@@ -736,6 +748,9 @@
         }
       }
     },
+    "Talia powstanie na AnkiWeb. „::” tworzy podtalię, np. Języki::Niemiecki." : {
+
+    },
     "Tekst obcy" : {
       "localizations" : {
         "pl" : {
@@ -853,6 +868,9 @@
 
     },
     "Utwórz profil" : {
+
+    },
+    "Wpisz nazwę talii." : {
 
     },
     "Wpisz słowo, zwrot lub zdanie…" : {

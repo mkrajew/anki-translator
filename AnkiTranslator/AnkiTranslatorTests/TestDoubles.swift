@@ -29,6 +29,16 @@ final class FakeAnki: AnkiNoteService, @unchecked Sendable {
         if let addError { throw addError }
         added.append(note)
     }
+    var createDeckError: (any Error)?
+    private(set) var createdDecks: [String] = []
+    func createDeck(name: String) async throws -> AnkiDeck {
+        if let createDeckError { throw createDeckError }
+        createdDecks.append(name)
+        if let existing = info.decks.first(where: { $0.name == name }) { return existing }
+        let deck = AnkiDeck(id: Int64(100 + createdDecks.count), name: name)
+        info.decks.append(deck)
+        return deck
+    }
 }
 
 final class FakeTranslator: TranslationService, @unchecked Sendable {

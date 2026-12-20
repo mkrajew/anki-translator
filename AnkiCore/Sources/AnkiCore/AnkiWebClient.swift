@@ -184,6 +184,21 @@ public actor AnkiWebClient {
         _ = try await call(.user, "/svc/editor/add-or-update", body: body.data)
     }
 
+    /// Creates a deck (`create-deck` on ankiweb.net; `::` nests it). The response is empty, so the new deck's ID
+    /// comes from the deck list afterwards. An existing name returns that deck.
+    public func createDeck(name: String) async throws -> AnkiDeck {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw AnkiWebError.invalidDeckName }
+        var body = ProtoWriter()
+        body.string(1, name)
+        _ = try await call(.web, "/svc/decks/create-deck", body: body.data)
+        let decks = try await getInfoForAdding().decks
+        guard let deck = decks.first(where: { $0.name == name }) ?? decks.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+            throw AnkiWebError.deckNotCreated(name)
+        }
+        return deck
+    }
+
     /// Anki search syntax query. Returns at most 100 notes (`docs/ANKIWEB.md` W1).
     public func search(_ query: String) async throws -> [SearchHit] {
         let path = "/svc/search/search"

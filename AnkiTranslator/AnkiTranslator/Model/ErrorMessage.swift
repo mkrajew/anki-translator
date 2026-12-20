@@ -32,6 +32,10 @@ enum ErrorMessage {
             String(localized: "Nie znaleziono notatki w AnkiWeb.")
         case .emptyNote:
             String(localized: "Notatka jest pusta — uzupełnij pola.")
+        case .invalidDeckName:
+            String(localized: "Wpisz nazwę talii.")
+        case .deckNotCreated:
+            String(localized: "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb.")
         }
     }
 

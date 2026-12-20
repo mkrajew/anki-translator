@@ -43,6 +43,10 @@ enum DebugFakes {
         func addNote(_ note: NewNote) async throws {
             try await Task.sleep(for: .milliseconds(400))
         }
+        func createDeck(name: String) async throws -> AnkiDeck {
+            try await Task.sleep(for: .milliseconds(300))
+            return AnkiDeck(id: 99, name: name)
+        }
     }
 
     /// Streams the answer in stages (card fields first), like the real service.

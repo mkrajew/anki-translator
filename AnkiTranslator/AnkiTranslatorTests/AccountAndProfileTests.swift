@@ -104,6 +104,41 @@ struct ProfileEditorViewModelTests {
         #expect(profile?.languageCode == "ru")
     }
 
+    @Test func newDeckIsCreatedSortedAndSelected() async {
+        let services = FakeServices()
+        let viewModel = ProfileEditorViewModel(services: services)
+        await viewModel.load()
+        let created = await viewModel.createDeck(named: "Niemiecki")
+        #expect(created)
+        #expect(services.anki.createdDecks == ["Niemiecki"])
+        let deck = viewModel.decks.first { $0.name == "Niemiecki" }
+        #expect(deck != nil)
+        #expect(viewModel.selectedDeckID == deck?.id)
+        #expect(viewModel.decks.map(\.name) == ["English", "Niemiecki", "Русский"])
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func existingDeckNameJustSelectsIt() async {
+        let services = FakeServices()
+        let viewModel = ProfileEditorViewModel(services: services)
+        await viewModel.load()
+        await viewModel.createDeck(named: "English")
+        #expect(viewModel.decks.count == 2)
+        #expect(viewModel.selectedDeckID == 11)
+    }
+
+    @Test func deckCreationFailureShowsMessageAndKeepsSelection() async {
+        let services = FakeServices()
+        services.anki.createDeckError = AnkiWebError.invalidDeckName
+        let viewModel = ProfileEditorViewModel(services: services)
+        await viewModel.load()
+        let before = viewModel.selectedDeckID
+        let created = await viewModel.createDeck(named: "  ")
+        #expect(!created)
+        #expect(viewModel.errorMessage == "Wpisz nazwę talii.")
+        #expect(viewModel.selectedDeckID == before)
+    }
+
     @Test func clozeTypeBlocksSaving() async {
         let viewModel = ProfileEditorViewModel(services: services)
         await viewModel.load()

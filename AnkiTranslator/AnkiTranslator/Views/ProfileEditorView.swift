@@ -16,6 +16,8 @@ struct ProfileEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ProfileEditorViewModel
     @State private var confirmDelete = false
+    @State private var showNewDeck = false
+    @State private var newDeckName = ""
 
     /// `language` presets the language of a new profile (shortcut from the translator).
     init(mode: Mode, services: any AppServices, language: Language? = nil) {
@@ -53,6 +55,16 @@ struct ProfileEditorView: View {
                     Text("Wybierz…").tag(Int64?.none)
                     ForEach(viewModel.decks) { deck in Text(deck.name).tag(Int64?.some(deck.id)) }
                 }
+                Button {
+                    newDeckName = ""
+                    showNewDeck = true
+                } label: {
+                    HStack {
+                        Label("Nowa talia…", systemImage: "plus.rectangle.on.folder")
+                        if viewModel.isCreatingDeck { Spacer(); ProgressView() }
+                    }
+                }
+                .disabled(viewModel.isLoading || viewModel.isCreatingDeck)
                 Picker("Typ notatki", selection: Binding(
                     get: { viewModel.selectedNotetypeID },
                     set: { id in Task { await viewModel.selectNotetype(id) } }
@@ -100,6 +112,16 @@ struct ProfileEditorView: View {
             }
         }
         .task { await viewModel.load() }
+        .alert("Nowa talia", isPresented: $showNewDeck) {
+            TextField("Nazwa talii", text: $newDeckName)
+            Button("Anuluj", role: .cancel) {}
+            Button("Utwórz") {
+                let name = newDeckName
+                Task { await viewModel.createDeck(named: name) }
+            }
+        } message: {
+            Text("Talia powstanie na AnkiWeb. „::” tworzy podtalię, np. Języki::Niemiecki.")
+        }
     }
 
     @ViewBuilder

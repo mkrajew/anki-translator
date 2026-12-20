@@ -8,6 +8,8 @@ public protocol AnkiNoteService: Sendable {
     func notetypeFields(notetypeID: Int64) async throws -> [String]
     func findDuplicates(of text: String, deck: String, fields: [String]) async throws -> [SearchHit]
     func addNote(_ note: NewNote) async throws
+    /// Creates a deck (an existing name returns that deck).
+    func createDeck(name: String) async throws -> AnkiDeck
 }
 
 extension AnkiWebClient: AnkiNoteService {}

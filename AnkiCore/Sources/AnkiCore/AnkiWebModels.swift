@@ -102,6 +102,10 @@ public enum AnkiWebError: Error, Equatable, Sendable {
     case searchFailed(String)
     case noteNotFound(Int64)
     case emptyNote
+    /// Empty or whitespace-only deck name.
+    case invalidDeckName
+    /// `create-deck` answered, but the deck is not in the list afterwards.
+    case deckNotCreated(String)
     case malformedResponse(String)
 }
 

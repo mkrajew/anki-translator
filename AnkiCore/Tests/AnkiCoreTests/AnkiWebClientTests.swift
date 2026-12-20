@@ -103,6 +103,39 @@ struct AnkiWebClientTests {
         #expect(body.fields[4] == nil) // add mode, not edit
     }
 
+    @Test func createDeckPostsNameToWebHostAndResolvesIDFromTheList() async throws {
+        let info = try Fixture.data("get-info-for-adding")
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { request in
+            request.url.path().hasSuffix("create-deck") ? .ok() : .ok(info)
+        })
+        let client = AnkiWebClient(credentials: credentials, transport: transport)
+        let existing = try await client.getInfoForAdding().decks[0]
+        let deck = try await client.createDeck(name: "  \(existing.name) ")
+        #expect(deck == existing)
+        let create = try #require(await transport.requests.first { $0.url.path.hasSuffix("create-deck") })
+        #expect(create.url.absoluteString == "https://ankiweb.net/svc/decks/create-deck")
+        #expect(try ProtoMessage(decoding: try #require(create.body)).string(1) == existing.name)
+    }
+
+    @Test func createDeckMissingFromListIsReported() async throws {
+        let info = try Fixture.data("get-info-for-adding")
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { request in
+            request.url.path().hasSuffix("create-deck") ? .ok() : .ok(info)
+        })
+        let client = AnkiWebClient(credentials: credentials, transport: transport)
+        await #expect(throws: AnkiWebError.deckNotCreated("Nieistniejąca")) {
+            try await client.createDeck(name: "Nieistniejąca")
+        }
+    }
+
+    @Test func createDeckRejectsEmptyName() async {
+        let transport = FakeTransport { _, _ in Issue.record("no request expected"); return .ok() }
+        let client = AnkiWebClient(credentials: credentials, transport: transport)
+        await #expect(throws: AnkiWebError.invalidDeckName) {
+            try await client.createDeck(name: "  ")
+        }
+    }
+
     @Test func addNoteRejectsEmptyNote() async {
         let transport = FakeTransport { _, _ in Issue.record("no request expected"); return .ok() }
         let client = AnkiWebClient(credentials: credentials, transport: transport)
