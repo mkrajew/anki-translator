@@ -27,7 +27,8 @@ Aplikacja iOS do szybkiego tłumaczenia słów, zwrotów i zdań przez LLM i dod
 - Wejście: słowo, zwrot lub 1–2 zdania. Na kartę trafia dokładnie to, co przetłumaczono.
 - **MVP:** kierunek wybierany ręcznie — para języków z przyciskiem zamiany (PL ⇄ RU).
 - Zapis fonetyczny w kierunku obcy → bazowy (np. `priwiet` → `привет` → `cześć`) — reguła w prompcie, działa od MVP.
-- Odpowiedź: **tylko tłumaczenie**, bez komentarzy. Slang, mowa potoczna i kontekst obsługiwane przez LLM.
+- Odpowiedź: do v0.2 **tylko tłumaczenie**; od v0.3 na ekranie także znaczenie, przykłady, opisane warianty i uwaga, a na kartę trafia nadal tylko termin + tłumaczenie (D12, §6.1). Slang, mowa potoczna i kontekst obsługiwane przez LLM.
+- Od v0.3 wejście może zawierać kontekst („zamek w bluzie”) — nie trafia na kartę.
 - Bez akcentów (np. ударение w RU).
 - **Później:** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny).
 
@@ -153,7 +154,7 @@ AnkiCore (Swift Package)
   - zachowaj rejestr (slang ↔ slang), bez wyjaśnień,
   - max 3 alternatywy tylko przy realnej wieloznaczności.
 
-Schemat odpowiedzi (MVP; wszystkie pola wymagane, `additionalProperties: false`):
+Schemat odpowiedzi v1 (MVP, do v0.2; wszystkie pola wymagane, `additionalProperties: false`):
 
 ```json
 {
@@ -165,6 +166,49 @@ Schemat odpowiedzi (MVP; wszystkie pola wymagane, `additionalProperties: false`)
 
 - `alternatives`: limit 3 egzekwowany po stronie aplikacji (przycięcie, bez pustych i powtórzeń tłumaczenia).
 - Odmowa (`refusal`), `status: incomplete`, 401/429 → osobne błędy `TranslationError`.
+
+### 6.1 Kontrakt v2 (v0.3, zaakceptowany 2026-12-20)
+
+Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejność pól = kolejność generowania → przy streamingu pola karty są gotowe pierwsze.
+
+```json
+{
+  "source_normalized": "zamek",
+  "translation": "молния",
+  "meaning": "Zamek błyskawiczny (w ubraniu, torbie)",
+  "alternatives": [{ "text": "застёжка", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
+  "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
+  "note": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок"
+}
+```
+
+| Pole | Na kartę | Zawartość | Puste, gdy |
+|---|---|---|---|
+| `source_normalized` | ✅ | Termin źródłowy **bez kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis | — |
+| `translation` | ✅ | Tłumaczenie w języku docelowym, bez akcentów | — |
+| `meaning` | — | Krótkie znaczenie w języku bazowym, ≤ ~15 słów | wejście to zdanie |
+| `alternatives` | — | ≤ 3 × `{text, meaning}`: `text` w języku docelowym, `meaning` w bazowym | brak realnej wieloznaczności; zdanie |
+| `examples` | — | 0–2 × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie | para/lista terminów; zdanie |
+| `note` | — | 1 zdanie w języku bazowym: fałszywi przyjaciele, rejestr, akcent, częsty błąd, gramatyka (zdanie) | nic wartego uwagi |
+
+Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji (jak w v1).
+
+Reguły promptu (dodatkowe względem v1):
+- Wejście może zawierać kontekst („zamek w bluzie”, „odloty w sensie lotniska”) → kontekst wybiera znaczenie, ale **nie trafia** do `source_normalized` ani `translation`.
+- Wejście bez kontekstu typu lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator.
+- Pola karty bez akcentów; akcent może się pojawić tylko w `note`.
+- Pomijaj sekcje, które nic nie wnoszą; nie wypełniaj na siłę.
+
+Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI):
+
+| Wejście | Kierunek | Karta | Ekran (skrót) |
+|---|---|---|---|
+| `zamek w bluzie` | PL → RU | `молния` · `zamek` | znaczenie, 2 przykłady, wariant `застёжка`, note: `замок` to inne słowo |
+| `zamek` | PL → RU | `замок` · `zamek` | znaczenie „do drzwi albo budowla”, warianty `молния`, `крепость`, note: zАмок / замОк |
+| `priwiet` | RU → PL | `привет` · `cześć` | `priwiet → привет`, znaczenie „nieformalne powitanie”, wariant `hej`, note: formalnie `здравствуйте` |
+| `odloty w sensie lotniska` | PL → RU | `вылеты` · `odloty` | znaczenie, 1 przykład, note: na tablicach `Вылет / Прилёт` |
+| `przyloty / odloty` | PL → RU | `прилёты / вылеты` · `przyloty / odloty` | znaczenie, bez przykładów, note j.w. |
+| `Gdzie jest najbliższa apteka?` | PL → RU | `Где ближайшая аптека?` · zdanie PL | tylko tłumaczenie + note: pomijanie „быть” w czasie teraźniejszym |
 
 ## 7. Wymagania niefunkcjonalne
 
@@ -201,6 +245,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D9 | Modele Claude | Domyślnie Sonnet; Opus tylko do projektu UI i trudnego debugowania |
 | D10 | UI | Opcja A (natywny iOS: systemowa czcionka, szare tło grupowane, białe karty, systemowy niebieski #0064D2); wynik na tym samym ekranie co tłumacz; [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) |
 | D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model zmienialny w ustawieniach |
+| D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, uwaga (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
 
 ## 11. Roadmapa
 
@@ -242,28 +287,15 @@ Wynik: **v0.2 na iPhonie**.
 
 #### v0.3 — nowa odpowiedź modelu
 
-Zmienia F1 („tylko tłumaczenie, bez komentarzy”) → nowa decyzja D12: **ekran: rozbudowany opis; karta: tylko termin + tłumaczenie**.
-
-Kontrakt v2 (kolejność pól = kolejność generowania → przy streamingu karta jest gotowa pierwsza):
-
-```json
-{
-  "source_normalized": "zamek",
-  "translation": "молния",
-  "meaning": "zamek błyskawiczny (w ubraniu, torbie)",
-  "alternatives": [{ "text": "замок", "meaning": "zamek do drzwi; budowla" }],
-  "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
-  "note": "„замок” i „молния” to fałszywi przyjaciele przy tłumaczeniu z PL"
-}
-```
+Zmienia F1 → decyzja D12. Kontrakt v2, reguły i przykłady referencyjne: **§6.1** (zaakceptowane 2026-12-20).
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
-| 3.1 | Kontrakt v2 w §6 | Schemat j.w.; reguły promptu: kontekst w wejściu („zamek w bluzie”, „odloty w sensie lotniska”) wpływa na tłumaczenie, ale **nie trafia** do `source_normalized`; wejście typu „przyloty / odloty” zostaje dosłownie; opisy w języku bazowym; 1–2 przykłady; `note` puste, gdy nic ciekawego; limity długości | Akceptacja autora przed kodem |
+| 3.1 ✅ | Kontrakt v2 | §6.1 | Zaakceptowany przez autora 2026-12-20 |
 | 3.2 | `AnkiCore`: model i parser v2 | `Translation` + `Alternative {text, meaning}`, `Example`; przycięcie list jak dziś | Testy dekodowania na zapisanych odpowiedziach (fixtures) |
 | 3.3 | `AnkiCore`: streaming | Responses API `stream: true` (SSE) → `AsyncThrowingStream` częściowych wyników; parser niekompletnego JSON. Nagranie prawdziwej odpowiedzi SSE do fixture — 1 zapytanie kluczem autora, **za zgodą** | Testy na fixture SSE: kolejne stany częściowe, błąd w trakcie, `incomplete` |
-| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `note`. Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: „zamek w bluzie”, „odloty w sensie lotniska”, „przyloty / odloty”, zdanie |
-| 3.5 | Dokumentacja | F1, §6, D12, §12 | — |
+| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `note`. Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: przykłady referencyjne z §6.1 |
+| 3.5 | Dokumentacja | §6.1 (zmiany po implementacji), §12 | — |
 
 Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas do pełnego opisu — łagodzi streaming.
 
