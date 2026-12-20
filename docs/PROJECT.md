@@ -306,15 +306,15 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Alternatywy | Wybór zamienia miejscami z głównym tłumaczeniem (można wrócić) i ponawia sprawdzenie duplikatu |
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
+| Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |
+| Klucz OpenAI | Zapis poprzedzony próbnym tłumaczeniem (losowe słowo z krótkiej listy): 401 → „Nieprawidłowy klucz”, nie zapisuje; brak sieci / 429 / inny błąd → zapis + „nie udało się sprawdzić”; 400/404 → zapis + informacja o odrzuconym modelu |
 | Błędy | `ErrorMessage` — polskie komunikaty (brak sieci, zły login, zły klucz, 429 AnkiWeb/OpenAI, błąd tłumaczenia) |
 | Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
-### Ograniczenia v0.1
+### Ograniczenia (stan v0.2)
 
 - Typ cloze rozpoznawany po nazwie (`Cloze`) — AnkiWeb nie podaje rodzaju typu.
 - Zmiana pól typu notatki na AnkiWeb po zapisaniu profilu → edytuj profil (lista pól to migawka).
-- Sesja AnkiWeb nie jest zapisywana — przy każdym uruchomieniu jedno logowanie (2 żądania).
 - Logowanie na inne konto AnkiWeb nie czyści profili (ID talii/typów są per konto) — usuń profile ręcznie.
-- Klucz OpenAI nie jest sprawdzany przy zapisie — zły klucz wychodzi przy pierwszym tłumaczeniu.
 - Przejście UI w symulatorze nie zostało wykonane przez agenta (brak zgody użytkownika na dostęp do symulatora); pokrycie: testy view-modeli + test na żywo logiki (`AnkiCore`) na talii `_tmp_test`.

@@ -112,7 +112,7 @@ struct OpenAIKeyStep: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.go)
-                    .onSubmit { viewModel.saveKey() }
+                    .onSubmit { Task { await viewModel.saveKey() } }
             } footer: {
                 Label("Klucz zostaje w pęku kluczy (Keychain) na tym iPhonie i jest wysyłany tylko do OpenAI.", systemImage: "lock")
             }
@@ -122,8 +122,15 @@ struct OpenAIKeyStep: View {
                 }
             }
             Section {
-                Button { viewModel.saveKey() } label: {
-                    Text("Zapisz i przejdź dalej").frame(maxWidth: .infinity)
+                Button { Task { await viewModel.saveKey() } } label: {
+                    Group {
+                        if viewModel.isBusy {
+                            ProgressView()
+                        } else {
+                            Text("Zapisz i przejdź dalej")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!viewModel.canSaveKey)

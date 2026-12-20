@@ -26,7 +26,7 @@ struct TranslatorView: View {
                         deckMenu(current: profile)
                     }
                     if viewModel.result != nil {
-                        ResultSections(viewModel: viewModel)
+                        ResultSections(viewModel: viewModel, onNewTranslation: startNewTranslation)
                     } else {
                         inputSections
                     }
@@ -189,10 +189,7 @@ struct TranslatorView: View {
             .buttonStyle(.borderedProminent)
             .disabled(!viewModel.canTranslate(with: profile))
         } else if viewModel.hasAdded {
-            Button {
-                viewModel.startNewTranslation()
-                inputFocused = true
-            } label: {
+            Button(action: startNewTranslation) {
                 Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -219,6 +216,12 @@ struct TranslatorView: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Clears input and result, then focuses the input (after the field has appeared).
+    private func startNewTranslation() {
+        viewModel.startNewTranslation()
+        Task { inputFocused = true }
     }
 
     private func translate() {

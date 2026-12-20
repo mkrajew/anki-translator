@@ -178,6 +178,67 @@ struct AnkiWebClientTests {
         ])
     }
 
+    @Test func savedSessionSkipsLoginAndDoesNotNotify() async throws {
+        let fixture = try Fixture.data("search-tmp-deck")
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { request in
+            #expect(request.headers["Cookie"] == "ankiweb=saved-web")
+            return .ok(fixture)
+        })
+        let recorder = SessionRecorder()
+        let client = AnkiWebClient(
+            credentials: credentials,
+            session: .fake(web: "saved-web", user: "saved-user"),
+            transport: transport,
+            onSessionChange: { recorder.record($0) }
+        )
+        #expect(await client.hasSession)
+        _ = try await client.search("deck:x")
+        #expect(await transport.paths() == ["ankiweb.net/svc/search/search"])
+        #expect(recorder.sessions.isEmpty)
+    }
+
+    @Test func loginNotifiesWithNewSession() async throws {
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { _ in .ok() })
+        let recorder = SessionRecorder()
+        let client = AnkiWebClient(credentials: credentials, transport: transport, onSessionChange: { recorder.record($0) })
+        try await client.login()
+        #expect(recorder.sessions == [.fake(web: "web-jwt", user: "user-jwt")])
+        #expect(recorder.sessions.first == (await client.session))
+    }
+
+    @Test func expiredSessionLogsInAgainAndNotifiesOnce() async throws {
+        let fixture = try Fixture.data("search-tmp-deck")
+        let ankiWeb = FakeAnkiWeb.handler { _ in .ok(fixture) }
+        let transport = FakeTransport { request, index in
+            request.headers["Cookie"] == "ankiweb=old" ? HTTPResponse(statusCode: 403) : try ankiWeb(request, index)
+        }
+        let recorder = SessionRecorder()
+        let client = AnkiWebClient(
+            credentials: credentials,
+            session: .fake(web: "old", user: "old"),
+            transport: transport,
+            onSessionChange: { recorder.record($0) }
+        )
+        _ = try await client.search("deck:x")
+        #expect(await transport.paths().filter { $0.hasSuffix("/svc/account/login") }.count == 1)
+        #expect(recorder.sessions == [.fake(web: "web-jwt", user: "user-jwt")])
+    }
+
+    @Test func refreshedCookieOnCallNotifies() async throws {
+        let transport = FakeTransport(handler: FakeAnkiWeb.handler { _ in
+            .ok(Data(), cookies: [HTTPCookieValue(name: "ankiweb", value: "refreshed", domain: "ankiweb.net")])
+        })
+        let recorder = SessionRecorder()
+        let client = AnkiWebClient(
+            credentials: credentials,
+            session: .fake(web: "web", user: "user"),
+            transport: transport,
+            onSessionChange: { recorder.record($0) }
+        )
+        _ = try await client.search("x")
+        #expect(recorder.sessions == [.fake(web: "refreshed", user: "user")])
+    }
+
     @Test func second403IsSessionExpired() async {
         let transport = FakeTransport(handler: FakeAnkiWeb.handler { _ in HTTPResponse(statusCode: 403) })
         let client = AnkiWebClient(credentials: credentials, transport: transport)

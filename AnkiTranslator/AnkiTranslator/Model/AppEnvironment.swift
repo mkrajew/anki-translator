@@ -9,7 +9,19 @@ protocol AppServices: AnyObject {
     func ankiService() throws -> any AnkiNoteService
     /// Logs in; on success stores the credentials in the Keychain.
     func signIn(_ credentials: AnkiWebCredentials) async throws
-    func saveAPIKey(_ key: String) throws
+    /// Checks the key with a trial translation, then stores it. An invalid key (401) is not stored.
+    @discardableResult
+    func saveAPIKey(_ key: String) async throws -> APIKeyCheck
+}
+
+/// Outcome of saving an OpenAI key (the key is stored in every case; an invalid key throws instead).
+enum APIKeyCheck: Equatable {
+    /// The trial translation succeeded.
+    case verified
+    /// No network, rate limit or another transient error — the key may still be fine.
+    case notChecked
+    /// The key was accepted but the model name was rejected (HTTP 400/404).
+    case modelRejected(String)
 }
 
 /// Accounts and service wiring. Secrets only in the Keychain.
@@ -17,9 +29,12 @@ protocol AppServices: AnyObject {
 final class AppEnvironment: AppServices {
     let settings: AppSettings
     private let secrets: any SecretStore
-    private let makeAnkiService: @Sendable (AnkiWebCredentials) -> any AnkiNoteService
+    /// (credentials, saved session, session-change callback) → service.
+    private let makeAnkiService: @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService
     private let makeTranslationService: @Sendable (String, String) -> any TranslationService
     private var cachedAnki: (any AnkiNoteService)?
+    /// Session writer of the current `cachedAnki`; deactivated when that client is replaced or signed out.
+    private var activeSessionSink: SessionSink?
 
     private(set) var ankiUsername: String?
     private(set) var apiKey: String?
@@ -27,7 +42,9 @@ final class AppEnvironment: AppServices {
     init(
         settings: AppSettings = AppSettings(),
         secrets: any SecretStore = KeychainStore(),
-        makeAnkiService: @escaping @Sendable (AnkiWebCredentials) -> any AnkiNoteService = { AnkiWebClient(credentials: $0) },
+        makeAnkiService: @escaping @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService = {
+            AnkiWebClient(credentials: $0, session: $1 ?? AnkiWebSession(), onSessionChange: $2)
+        },
         makeTranslationService: @escaping @Sendable (String, String) -> any TranslationService = { key, model in
             OpenAITranslationService(
                 apiKey: key,
@@ -60,8 +77,26 @@ final class AppEnvironment: AppServices {
 
     func makeTranslator() throws -> any TranslationService {
         guard let apiKey, !apiKey.isEmpty else { throw TranslationError.missingAPIKey }
+        return makeTranslationService(apiKey, effectiveModel)
+    }
+
+    private var effectiveModel: String {
         let model = settings.model.trimmingCharacters(in: .whitespacesAndNewlines)
-        return makeTranslationService(apiKey, model.isEmpty ? OpenAITranslationService.defaultModel : model)
+        return model.isEmpty ? OpenAITranslationService.defaultModel : model
+    }
+
+    // MARK: AnkiWeb session
+
+    /// Saved cookies; an unreadable entry is ignored (a normal login follows).
+    private func savedSession() -> AnkiWebSession? {
+        guard let json = try? secrets.string(for: KeychainStore.Account.ankiWebSession) else { return nil }
+        return try? JSONDecoder().decode(AnkiWebSession.self, from: Data(json.utf8))
+    }
+
+    private func activate(_ service: any AnkiNoteService, sink: SessionSink) {
+        activeSessionSink?.deactivate()
+        activeSessionSink = sink
+        cachedAnki = service
     }
 
     func ankiService() throws -> any AnkiNoteService {
@@ -70,26 +105,54 @@ final class AppEnvironment: AppServices {
             let username = try secrets.string(for: KeychainStore.Account.ankiWebUsername),
             let password = try secrets.string(for: KeychainStore.Account.ankiWebPassword)
         else { throw AppError.notSignedIn }
-        let service = makeAnkiService(AnkiWebCredentials(username: username, password: password))
-        cachedAnki = service
+        let sink = SessionSink(secrets: secrets)
+        let service = makeAnkiService(
+            AnkiWebCredentials(username: username, password: password),
+            savedSession(),
+            sink.save
+        )
+        activate(service, sink: sink)
         return service
     }
 
     func signIn(_ credentials: AnkiWebCredentials) async throws {
-        let service = makeAnkiService(credentials)
+        // No saved session: signing in always performs a fresh login (the callback stores its cookies).
+        let sink = SessionSink(secrets: secrets)
+        let service = makeAnkiService(credentials, nil, sink.save)
         try await service.login()
         // Password first: the username marks the account as signed in.
         try secrets.setString(credentials.password, for: KeychainStore.Account.ankiWebPassword)
         try secrets.setString(credentials.username, for: KeychainStore.Account.ankiWebUsername)
-        cachedAnki = service
+        activate(service, sink: sink)
         ankiUsername = credentials.username
     }
 
-    func saveAPIKey(_ key: String) throws {
+    @discardableResult
+    func saveAPIKey(_ key: String) async throws -> APIKeyCheck {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw TranslationError.missingAPIKey }
+        let model = effectiveModel
+        let check = try await Self.check(makeTranslationService(trimmed, model), model: model)
         try secrets.setString(trimmed, for: KeychainStore.Account.openAIAPIKey)
         apiKey = trimmed
+        return check
+    }
+
+    /// Trial translation of a word from a short list. Throws `invalidAPIKey` on 401; other failures are not fatal.
+    private static func check(_ service: any TranslationService, model: String) async throws -> APIKeyCheck {
+        let word = ["dom", "kot", "woda", "chleb"].randomElement() ?? "dom"
+        do {
+            _ = try await service.translate(TranslationRequest(
+                text: word, sourceLanguage: "Polish", targetLanguage: "English", baseLanguage: "Polish"
+            ))
+            return .verified
+        } catch TranslationError.invalidAPIKey {
+            throw TranslationError.invalidAPIKey
+        } catch TranslationError.api(let status, _) where status == 400 || status == 404 {
+            return .modelRejected(model)
+        } catch {
+            return .notChecked
+        }
     }
 
     // MARK: Settings actions
@@ -102,6 +165,8 @@ final class AppEnvironment: AppServices {
         ] {
             try? secrets.remove(account)
         }
+        activeSessionSink?.deactivate()
+        activeSessionSink = nil
         cachedAnki = nil
         ankiUsername = nil
     }
@@ -109,5 +174,28 @@ final class AppEnvironment: AppServices {
     func removeAPIKey() {
         try? secrets.remove(KeychainStore.Account.openAIAPIKey)
         apiKey = nil
+    }
+}
+
+/// Writes a client's session to the Keychain (never logged) until deactivated, so a late callback
+/// of a replaced or signed-out client cannot overwrite the current account's session.
+nonisolated private final class SessionSink: @unchecked Sendable {
+    private let lock = NSLock()
+    private let secrets: any SecretStore
+    private var isActive = true
+
+    init(secrets: any SecretStore) {
+        self.secrets = secrets
+    }
+
+    func deactivate() {
+        lock.withLock { isActive = false }
+    }
+
+    func save(_ session: AnkiWebSession) {
+        guard let data = try? JSONEncoder().encode(session), let json = String(data: data, encoding: .utf8) else { return }
+        lock.withLock {
+            if isActive { try? secrets.setString(json, for: KeychainStore.Account.ankiWebSession) }
+        }
     }
 }

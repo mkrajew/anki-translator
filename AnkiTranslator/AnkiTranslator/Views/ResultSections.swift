@@ -4,6 +4,8 @@ import SwiftUI
 /// Result on the translator screen: source, translation + alternatives, duplicate status, note preview.
 struct ResultSections: View {
     @Bindable var viewModel: TranslatorViewModel
+    /// ✕ on the source card: clears input and result and focuses the input field (done by the parent).
+    var onNewTranslation: () -> Void
     @State private var isEditing = false
 
     var body: some View {
@@ -20,25 +22,34 @@ struct ResultSections: View {
     private func sourceCard(_ result: TranslatorViewModel.Result) -> some View {
         let source = result.reversed ? result.profile.language : viewModel.baseLanguage
         let target = result.reversed ? viewModel.baseLanguage : result.profile.language
-        return Button {
-            viewModel.editInput()
-        } label: {
-            Card {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
-                        Text(result.input)
-                            .font(.title3)
-                            .foregroundStyle(.primary)
-                            .multilineTextAlignment(.leading)
+        return Card {
+            HStack(spacing: 12) {
+                Button {
+                    viewModel.editInput()
+                } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
+                            Text(result.input)
+                                .font(.title3)
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "pencil").foregroundStyle(.secondary)
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "pencil").foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .disabled(viewModel.hasAdded)
+                Button("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: onNewTranslation)
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .buttonStyle(.plain)
+                    .disabled(viewModel.isAdding)
             }
         }
-        .buttonStyle(.plain)
-        .disabled(viewModel.hasAdded)
     }
 
     private func translationCard(_ result: TranslatorViewModel.Result) -> some View {

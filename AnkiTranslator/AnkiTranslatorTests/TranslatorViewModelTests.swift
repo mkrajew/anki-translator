@@ -152,6 +152,18 @@ struct TranslatorViewModelTests {
         #expect(viewModel.errorMessage == "Brak klucza OpenAI. Dodaj go w Ustawieniach.")
     }
 
+    @Test func startNewTranslationWorksBeforeAdding() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result != nil)
+        viewModel.startNewTranslation()
+        #expect(viewModel.result == nil)
+        #expect(viewModel.input.isEmpty)
+        #expect(!viewModel.hasAdded)
+        #expect(viewModel.errorMessage == nil)
+        #expect(services.anki.added.isEmpty)
+    }
+
     @Test func staleDuplicateCheckIsDiscardedAfterReset() async {
         viewModel.input = "lotnisko"
         await viewModel.translate(using: .russian)

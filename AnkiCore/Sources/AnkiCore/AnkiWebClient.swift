@@ -23,18 +23,25 @@ public actor AnkiWebClient {
     private let transport: any HTTPTransport
     private var credentials: AnkiWebCredentials
     private var currentSession: AnkiWebSession
+    private let onSessionChange: (@Sendable (AnkiWebSession) -> Void)?
     private var loginTask: Task<Void, any Error>?
     /// Bumped on credential changes; a login started with older credentials is discarded.
     private var credentialsGeneration = 0
 
+    /// - Parameters:
+    ///   - session: A previously persisted session; with cookies for both hosts no login request is made.
+    ///   - onSessionChange: Called with the new cookies after every login and every cookie change
+    ///     (the caller persists them; this module knows nothing about the Keychain).
     public init(
         credentials: AnkiWebCredentials,
         session: AnkiWebSession = AnkiWebSession(),
-        transport: any HTTPTransport = URLSessionTransport()
+        transport: any HTTPTransport = URLSessionTransport(),
+        onSessionChange: (@Sendable (AnkiWebSession) -> Void)? = nil
     ) {
         self.credentials = credentials
         self.currentSession = session
         self.transport = transport
+        self.onSessionChange = onSessionChange
     }
 
     /// Current cookies; persist after calls to reuse the session across launches.
@@ -131,6 +138,7 @@ public actor AnkiWebClient {
         }
         guard generation == credentialsGeneration else { throw CancellationError() }
         currentSession = newSession
+        onSessionChange?(newSession)
     }
 
     // MARK: - Endpoints
@@ -234,7 +242,11 @@ public actor AnkiWebClient {
             headers: Self.headers(host: host, referer: "/", session: currentSession, url: url),
             body: body
         ))
+        let before = currentSession
         currentSession.store(response.cookies, from: url)
+        if currentSession != before {
+            onSessionChange?(currentSession)
+        }
         return response
     }
 

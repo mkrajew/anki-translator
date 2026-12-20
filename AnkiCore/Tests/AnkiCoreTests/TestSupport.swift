@@ -76,3 +76,23 @@ struct FakeAnkiWeb {
         }
     }
 }
+
+/// Collects `onSessionChange` notifications.
+final class SessionRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [AnkiWebSession] = []
+
+    var sessions: [AnkiWebSession] { lock.withLock { recorded } }
+    func record(_ session: AnkiWebSession) { lock.withLock { recorded.append(session) } }
+}
+
+extension AnkiWebSession {
+    /// A session with an `ankiweb` cookie on both hosts.
+    static func fake(web: String, user: String) -> AnkiWebSession {
+        var session = AnkiWebSession()
+        session.store([HTTPCookieValue(name: "ankiweb", value: web, domain: "ankiweb.net"),
+                       HTTPCookieValue(name: "ankiweb", value: user, domain: "ankiuser.net")],
+                      from: URL(string: "https://ankiweb.net")!)
+        return session
+    }
+}

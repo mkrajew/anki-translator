@@ -36,15 +36,52 @@ struct AccountViewModelTests {
         #expect(!viewModel.canSignIn)
     }
 
-    @Test func savesKeyAndRejectsEmpty() {
+    @Test func savesKeyAndRejectsEmpty() async {
         let viewModel = AccountViewModel(services: services)
         viewModel.apiKey = "  "
         #expect(!viewModel.canSaveKey)
-        #expect(!viewModel.saveKey())
-        #expect(viewModel.errorMessage == "Brak klucza OpenAI. Dodaj go w Ustawieniach.")
+        #expect(await !viewModel.saveKey())
         viewModel.apiKey = "sk-123"
-        #expect(viewModel.saveKey())
+        #expect(await viewModel.saveKey())
         #expect(services.savedKeys == ["sk-123"])
+        #expect(viewModel.apiKey.isEmpty)
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.noticeMessage == nil)
+    }
+
+    @Test func invalidKeyShowsErrorAndKeepsInput() async {
+        services.saveKeyError = TranslationError.invalidAPIKey
+        let viewModel = AccountViewModel(services: services)
+        viewModel.apiKey = "sk-bad"
+        #expect(await !viewModel.saveKey())
+        #expect(viewModel.errorMessage == "Nieprawidłowy klucz. Sprawdź, czy został wklejony w całości.")
+        #expect(viewModel.apiKey == "sk-bad")
+        #expect(services.savedKeys.isEmpty)
+    }
+
+    @Test func unverifiedKeyIsSavedWithNotice() async {
+        services.keyCheck = .notChecked
+        let viewModel = AccountViewModel(services: services)
+        viewModel.apiKey = "sk-123"
+        #expect(await viewModel.saveKey())
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.noticeMessage == "Klucz zapisany, ale nie udało się go sprawdzić. Pierwsze tłumaczenie pokaże, czy działa.")
+    }
+
+    @Test func rejectedModelIsSavedWithNotice() async {
+        services.keyCheck = .modelRejected("gpt-x")
+        let viewModel = AccountViewModel(services: services)
+        viewModel.apiKey = "sk-123"
+        #expect(await viewModel.saveKey())
+        #expect(viewModel.noticeMessage?.contains("gpt-x") == true)
+    }
+
+    @Test func otherSaveErrorsUseGenericMessages() async {
+        services.saveKeyError = KeychainError.unexpectedStatus(-1)
+        let viewModel = AccountViewModel(services: services)
+        viewModel.apiKey = "sk-123"
+        #expect(await !viewModel.saveKey())
+        #expect(viewModel.errorMessage == "Nie udało się zapisać danych w pęku kluczy.")
     }
 }
 
@@ -139,18 +176,53 @@ final class FailingServices: AppServices {
     func makeTranslator() throws -> any TranslationService { throw TranslationError.missingAPIKey }
     func ankiService() throws -> any AnkiNoteService { throw AppError.notSignedIn }
     func signIn(_ credentials: AnkiWebCredentials) async throws {}
-    func saveAPIKey(_ key: String) throws {}
+    func saveAPIKey(_ key: String) async throws -> APIKeyCheck { .verified }
 }
 
 @MainActor
 struct AppEnvironmentTests {
-    func makeEnvironment(secrets: InMemorySecrets = InMemorySecrets(), anki: FakeAnki = FakeAnki()) -> AppEnvironment {
+    /// Records what the environment hands to the AnkiWeb service factory.
+    final class AnkiFactory: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _sessions: [AnkiWebSession?] = []
+        private var _callbacks: [@Sendable (AnkiWebSession) -> Void] = []
+        var sessions: [AnkiWebSession?] { lock.withLock { _sessions } }
+        var lastCallback: (@Sendable (AnkiWebSession) -> Void)? { lock.withLock { _callbacks.last } }
+        func record(_ session: AnkiWebSession?, _ callback: @escaping @Sendable (AnkiWebSession) -> Void) {
+            lock.withLock { _sessions.append(session); _callbacks.append(callback) }
+        }
+    }
+
+    func makeEnvironment(
+        secrets: InMemorySecrets = InMemorySecrets(),
+        anki: FakeAnki = FakeAnki(),
+        translator: FakeTranslator = FakeTranslator(),
+        factory: AnkiFactory = AnkiFactory()
+    ) -> AppEnvironment {
         AppEnvironment(
             settings: AppSettings(defaults: UserDefaults(suiteName: "AppEnvironmentTests-\(UUID())")!),
             secrets: secrets,
-            makeAnkiService: { _ in anki },
-            makeTranslationService: { _, _ in FakeTranslator() }
+            makeAnkiService: { _, session, callback in
+                factory.record(session, callback)
+                return anki
+            },
+            makeTranslationService: { _, _ in translator }
         )
+    }
+
+    /// `AnkiWebSession.store` is internal to AnkiCore, so tests build sessions from JSON.
+    static let sessionJSON = #"{"cookies":{"ankiweb.net":{"ankiweb":"web"}}}"#
+
+    static func decodedSession() throws -> AnkiWebSession {
+        try JSONDecoder().decode(AnkiWebSession.self, from: Data(sessionJSON.utf8))
+    }
+
+    func signedInSecrets(session: String? = nil) throws -> InMemorySecrets {
+        let secrets = InMemorySecrets()
+        try secrets.setString("a@b.pl", for: KeychainStore.Account.ankiWebUsername)
+        try secrets.setString("pw", for: KeychainStore.Account.ankiWebPassword)
+        if let session { try secrets.setString(session, for: KeychainStore.Account.ankiWebSession) }
+        return secrets
     }
 
     @Test func signInStoresCredentialsAndSignOutRemovesThem() async throws {
@@ -180,13 +252,119 @@ struct AppEnvironmentTests {
         #expect((try? secrets.string(for: "ankiweb.username")) == nil)
     }
 
-    @Test func apiKeyIsTrimmedMaskedAndRemovable() throws {
+    @Test func apiKeyIsTrimmedMaskedAndRemovable() async throws {
         let env = makeEnvironment()
         #expect(throws: TranslationError.missingAPIKey) { try env.makeTranslator() }
-        try env.saveAPIKey("  sk-abc3f9a \n")
+        try await env.saveAPIKey("  sk-abc3f9a \n")
         #expect(env.maskedAPIKey == "•••• 3f9a")
         _ = try env.makeTranslator()
         env.removeAPIKey()
         #expect(!env.hasAPIKey)
+    }
+
+    // MARK: AnkiWeb session
+
+    @Test func savedSessionIsPassedToTheService() throws {
+        let factory = AnkiFactory()
+        let env = makeEnvironment(secrets: try signedInSecrets(session: Self.sessionJSON), factory: factory)
+        _ = try env.ankiService()
+        #expect(factory.sessions.count == 1)
+        #expect(factory.sessions[0] == (try Self.decodedSession()))
+    }
+
+    @Test func missingOrUnreadableSessionIsIgnored() throws {
+        let factory = AnkiFactory()
+        _ = try makeEnvironment(secrets: try signedInSecrets(), factory: factory).ankiService()
+        _ = try makeEnvironment(secrets: try signedInSecrets(session: "{not json"), factory: factory).ankiService()
+        #expect(factory.sessions.count == 2)
+        #expect(factory.sessions.allSatisfy { $0 == nil })
+    }
+
+    @Test func sessionChangesArePersistedAndRemovedOnSignOut() async throws {
+        let secrets = try signedInSecrets()
+        let factory = AnkiFactory()
+        let env = makeEnvironment(secrets: secrets, factory: factory)
+        _ = try env.ankiService()
+        let callback = try #require(factory.lastCallback)
+        callback(try Self.decodedSession())
+        let stored = try #require(try secrets.string(for: KeychainStore.Account.ankiWebSession))
+        #expect(try JSONDecoder().decode(AnkiWebSession.self, from: Data(stored.utf8)) == Self.decodedSession())
+        env.signOutOfAnki()
+        #expect(try secrets.string(for: KeychainStore.Account.ankiWebSession) == nil)
+        // A late callback of the signed-out client must not bring the session back.
+        callback(try Self.decodedSession())
+        #expect(try secrets.string(for: KeychainStore.Account.ankiWebSession) == nil)
+    }
+
+    @Test func signInServiceStartsWithoutSessionAndStoresItsCookies() async throws {
+        let secrets = InMemorySecrets()
+        let factory = AnkiFactory()
+        let env = makeEnvironment(secrets: secrets, factory: factory)
+        try await env.signIn(AnkiWebCredentials(username: "a@b.pl", password: "pw"))
+        #expect(factory.sessions == [nil])
+        let callback = try #require(factory.lastCallback)
+        callback(AnkiWebSession())
+        #expect(try secrets.string(for: KeychainStore.Account.ankiWebSession) != nil)
+        // The service created by signIn is reused: no second factory call.
+        _ = try env.ankiService()
+        #expect(factory.sessions.count == 1)
+    }
+
+    // MARK: OpenAI key validation
+
+    @Test func verifiedKeyIsStored() async throws {
+        let translator = FakeTranslator()
+        let env = makeEnvironment(translator: translator)
+        let check = try await env.saveAPIKey(" sk-abc3f9a ")
+        #expect(check == .verified)
+        #expect(env.maskedAPIKey == "•••• 3f9a")
+        #expect(translator.requests.count == 1)
+        #expect(["dom", "kot", "woda", "chleb"].contains(translator.requests[0].text))
+    }
+
+    @Test func invalidKeyIsNotStored() async throws {
+        let translator = FakeTranslator()
+        translator.error = TranslationError.invalidAPIKey
+        let env = makeEnvironment(translator: translator)
+        await #expect(throws: TranslationError.invalidAPIKey) { try await env.saveAPIKey("sk-bad") }
+        #expect(!env.hasAPIKey)
+    }
+
+    @Test func emptyKeyIsRejectedWithoutRequest() async {
+        let translator = FakeTranslator()
+        let env = makeEnvironment(translator: translator)
+        await #expect(throws: TranslationError.missingAPIKey) { try await env.saveAPIKey("  ") }
+        #expect(translator.requests.isEmpty)
+    }
+
+    @Test(arguments: [
+        TranslationError.rateLimited,
+        TranslationError.api(status: 500, message: nil),
+        TranslationError.malformedResponse,
+    ])
+    func transientTranslationErrorsStoreKeyUnchecked(error: TranslationError) async throws {
+        let translator = FakeTranslator()
+        translator.error = error
+        let env = makeEnvironment(translator: translator)
+        #expect(try await env.saveAPIKey("sk-123") == .notChecked)
+        #expect(env.hasAPIKey)
+    }
+
+    @Test func noNetworkStoresKeyUnchecked() async throws {
+        let translator = FakeTranslator()
+        translator.error = URLError(.notConnectedToInternet)
+        let env = makeEnvironment(translator: translator)
+        #expect(try await env.saveAPIKey("sk-123") == .notChecked)
+        #expect(env.hasAPIKey)
+    }
+
+    @Test(arguments: [400, 404])
+    func rejectedModelStoresKeyAndReportsModel(status: Int) async throws {
+        let translator = FakeTranslator()
+        translator.error = TranslationError.api(status: status, message: "model_not_found")
+        let env = makeEnvironment(translator: translator)
+        let check = try await env.saveAPIKey("sk-123")
+        #expect(check == .modelRejected(OpenAITranslationService.defaultModel))
+        #expect(env.hasAPIKey)
     }
 }

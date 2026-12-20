@@ -159,9 +159,21 @@ private struct OpenAIKeyForm: View {
             if let message = viewModel.errorMessage {
                 Section { Label(message, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red) }
             }
+            if let notice = viewModel.noticeMessage {
+                Section { Label(notice, systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange) }
+            }
             Section {
-                Button("Zapisz klucz") {
-                    if viewModel.saveKey() { dismiss() }
+                Button {
+                    Task {
+                        // A notice ("not verified") stays visible instead of closing the screen.
+                        if await viewModel.saveKey(), viewModel.noticeMessage == nil { dismiss() }
+                    }
+                } label: {
+                    if viewModel.isBusy {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else {
+                        Text("Zapisz klucz")
+                    }
                 }
                 .disabled(!viewModel.canSaveKey)
             }

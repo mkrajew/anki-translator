@@ -10,6 +10,8 @@ final class AccountViewModel {
     var apiKey = ""
     private(set) var isBusy = false
     var errorMessage: String?
+    /// Non-fatal outcome of saving the key (stored, but not verified).
+    private(set) var noticeMessage: String?
 
     private let services: any AppServices
 
@@ -22,7 +24,7 @@ final class AccountViewModel {
     }
 
     var canSaveKey: Bool {
-        !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isBusy
     }
 
     /// Returns whether the login succeeded.
@@ -45,13 +47,29 @@ final class AccountViewModel {
         }
     }
 
+    /// Verifies the key with a trial translation, then stores it. Returns whether it was stored.
     @discardableResult
-    func saveKey() -> Bool {
+    func saveKey() async -> Bool {
+        guard canSaveKey else { return false }
+        isBusy = true
         errorMessage = nil
+        noticeMessage = nil
+        defer { isBusy = false }
         do {
-            try services.saveAPIKey(apiKey)
+            let check = try await services.saveAPIKey(apiKey)
             apiKey = ""
+            switch check {
+            case .verified:
+                break
+            case .notChecked:
+                noticeMessage = String(localized: "Klucz zapisany, ale nie udało się go sprawdzić. Pierwsze tłumaczenie pokaże, czy działa.")
+            case .modelRejected(let model):
+                noticeMessage = String(localized: "Klucz zapisany, ale OpenAI nie przyjęło modelu „\(model)”. Sprawdź nazwę modelu w Ustawieniach.")
+            }
             return true
+        } catch TranslationError.invalidAPIKey {
+            errorMessage = String(localized: "Nieprawidłowy klucz. Sprawdź, czy został wklejony w całości.")
+            return false
         } catch {
             errorMessage = ErrorMessage.text(for: error)
             return false

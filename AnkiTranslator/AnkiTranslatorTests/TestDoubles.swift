@@ -69,9 +69,13 @@ final class FakeServices: AppServices {
         try await anki.login()
         signedIn.append(credentials)
     }
-    func saveAPIKey(_ key: String) throws {
+    var keyCheck: APIKeyCheck = .verified
+    var saveKeyError: (any Error)?
+    func saveAPIKey(_ key: String) async throws -> APIKeyCheck {
         guard !key.trimmingCharacters(in: .whitespaces).isEmpty else { throw TranslationError.missingAPIKey }
+        if let saveKeyError { throw saveKeyError }
         savedKeys.append(key)
+        return keyCheck
     }
 }
 
