@@ -131,7 +131,7 @@
     "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com." : {
 
     },
-    "Co się stanie z profilami?" : {
+    "Co to są profile?" : {
 
     },
     "Coś poszło nie tak. Spróbuj ponownie." : {
@@ -143,6 +143,9 @@
           }
         }
       }
+    },
+    "Czy na pewno chcesz się wylogować? Twoje profile (%lld) zostaną usunięte." : {
+
     },
     "Dane logowania zostają w pęku kluczy (Keychain) na tym iPhonie i są wysyłane tylko do AnkiWeb." : {
       "localizations" : {
@@ -658,9 +661,6 @@
         }
       }
     },
-    "Profile (%lld) to tylko ustawienia na tym iPhonie — fiszki w AnkiWeb zostają nietknięte." : {
-
-    },
     "Przetłumacz" : {
       "localizations" : {
         "pl" : {
@@ -922,6 +922,7 @@
       }
     },
     "Wylogować z AnkiWeb?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -931,7 +932,10 @@
         }
       }
     },
-    "Wylogowanie usuwa dane logowania z pęku kluczy oraz profile (%lld)." : {
+    "Wylogować?" : {
+
+    },
+    "Wylogowanie usuwa dane logowania z pęku kluczy." : {
 
     },
     "Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają." : {

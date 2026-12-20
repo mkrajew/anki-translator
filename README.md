@@ -8,7 +8,7 @@
   Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
 </p>
 
-Status: **v0.4.1** (działa na iPhonie, instalacja przez Xcode). Następne w planie: v0.6 (profile per konto); automatyczny kierunek odłożony.
+Status: **v0.4.2** (działa na iPhonie, instalacja przez Xcode). Następne w planie: inteligentne duplikaty, historia, Share Extension; automatyczny kierunek odłożony.
 
 ## Co robi
 
@@ -93,7 +93,7 @@ AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest na
 | v0.3.x | Odpowiedź jak z czatu (opcje, przykłady, uwagi), streaming, wybór modelu, ikona „Stos” | ✅ |
 | v0.4 | Dowolny język docelowy (lista wszystkich języków, profil dobierany po języku, tłumaczenie bez profilu); automatyczny kierunek odłożony | ✅ |
 | v0.4.1 | Nowa talia z aplikacji (edytor profilu → „Nowa talia…”) | ✅ |
-| v0.6 | Profile per konto, czyszczenie profili po zmianie konta | planowana |
+| v0.4.2 | Wylogowanie usuwa profile (profile są związane z kontem AnkiWeb) | ✅ |
 | Później | Inteligentne duplikaty, historia, Share Extension, TestFlight, TTS | pomysły |
 
 Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
