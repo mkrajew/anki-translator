@@ -47,10 +47,44 @@ public struct HTTPResponse: Sendable {
     }
 }
 
+/// A response whose body is read line by line while it arrives (server-sent events).
+public struct HTTPStreamResponse: Sendable {
+    public var statusCode: Int
+    public var headers: [String: String]
+    public var lines: AsyncThrowingStream<String, any Error>
+
+    public init(statusCode: Int, headers: [String: String] = [:], lines: AsyncThrowingStream<String, any Error>) {
+        self.statusCode = statusCode
+        self.headers = headers
+        self.lines = lines
+    }
+
+    /// A stream over lines that are already known (tests, buffered transports).
+    public init(statusCode: Int, headers: [String: String] = [:], lines: [String]) {
+        self.init(statusCode: statusCode, headers: headers, lines: AsyncThrowingStream { continuation in
+            for line in lines { continuation.yield(line) }
+            continuation.finish()
+        })
+    }
+}
+
 /// HTTP abstraction injected into the clients so tests run without network.
 /// Implementations must **not** follow redirects or manage cookies: callers do both.
 public protocol HTTPTransport: Sendable {
     func send(_ request: HTTPRequest) async throws -> HTTPResponse
+    /// Like `send`, but the body arrives as lines while the server is still writing.
+    /// The default buffers the whole response (enough for tests and non-streaming transports).
+    func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse
+}
+
+extension HTTPTransport {
+    public func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse {
+        let response = try await send(request)
+        let lines = String(decoding: response.body, as: UTF8.self)
+            .split(whereSeparator: \.isNewline)
+            .map(String.init)
+        return HTTPStreamResponse(statusCode: response.statusCode, headers: response.headers, lines: lines)
+    }
 }
 
 /// Production transport: ephemeral `URLSession`, no cookie storage, no automatic redirects.
@@ -67,19 +101,48 @@ public struct URLSessionTransport: HTTPTransport {
         session = URLSession(configuration: configuration)
     }
 
-    public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+    private static func urlRequest(for request: HTTPRequest) -> URLRequest {
         var urlRequest = URLRequest(url: request.url)
         urlRequest.httpMethod = request.method
         urlRequest.httpBody = request.body
         for (name, value) in request.headers {
             urlRequest.setValue(value, forHTTPHeaderField: name)
         }
-        let (data, response) = try await session.data(for: urlRequest, delegate: NoRedirectDelegate.shared)
-        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return urlRequest
+    }
+
+    private static func headers(of response: HTTPURLResponse) -> [String: String] {
         var headers: [String: String] = [:]
-        for (key, value) in http.allHeaderFields {
+        for (key, value) in response.allHeaderFields {
             if let key = key as? String, let value = value as? String { headers[key] = value }
         }
+        return headers
+    }
+
+    /// Lines arrive as the server writes them. `AsyncBytes.lines` skips empty lines — fine for SSE, whose
+    /// events are self-contained `data:` lines.
+    public func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse {
+        let (bytes, response) = try await session.bytes(for: Self.urlRequest(for: request), delegate: NoRedirectDelegate.shared)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let lines = AsyncThrowingStream<String, any Error> { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines { continuation.yield(line) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+        return HTTPStreamResponse(statusCode: http.statusCode, headers: Self.headers(of: http), lines: lines)
+    }
+
+    public func send(_ request: HTTPRequest) async throws -> HTTPResponse {
+        let urlRequest = Self.urlRequest(for: request)
+        let (data, response) = try await session.data(for: urlRequest, delegate: NoRedirectDelegate.shared)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        let headers = Self.headers(of: http)
         let now = Date.now
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: request.url).map { cookie in
             // An expired cookie is a deletion: report it with an empty value.

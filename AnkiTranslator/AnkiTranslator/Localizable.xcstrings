@@ -397,6 +397,9 @@
         }
       }
     },
+    "Nie udało się pobrać pełnego opisu." : {
+
+    },
     "Nie udało się przetłumaczyć. Spróbuj ponownie." : {
       "localizations" : {
         "pl" : {
@@ -540,6 +543,9 @@
         }
       }
     },
+    "Pobieram opis" : {
+
+    },
     "Pobieram pola…" : {
       "localizations" : {
         "pl" : {
@@ -629,6 +635,9 @@
           }
         }
       }
+    },
+    "Przykłady" : {
+
     },
     "Sesja AnkiWeb wygasła. Zaloguj się ponownie w Ustawieniach." : {
       "localizations" : {

@@ -3,6 +3,8 @@ import Foundation
 import Observation
 
 /// Translator screen: input → translation → duplicate status → add to Anki (all on one screen).
+/// The answer streams in: the result appears as soon as the card fields (`source_normalized`, `translation`)
+/// are complete and the duplicate check starts then; the description and the rest fill in later.
 @Observable
 final class TranslatorViewModel {
     static let maxInputLength = 300
@@ -40,6 +42,10 @@ final class TranslatorViewModel {
     var errorMessage: String?
 
     private let services: any AppServices
+    /// Bumped by every new request and every reset: older streams stop touching the state.
+    private var requestGeneration = 0
+    private var streamTask: Task<Void, Never>?
+    private var duplicateTask: Task<Void, Never>?
     private var checkGeneration = 0
     private var checkedForeignText = ""
 
@@ -80,38 +86,86 @@ final class TranslatorViewModel {
         guard let profile, canTranslate(with: profile) else { return }
         isTranslating = true
         errorMessage = nil
-        defer { isTranslating = false }
         let source = sourceLanguage(for: profile)
         let target = targetLanguage(for: profile)
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         // The direction and the profile are fixed for this request; a reset meanwhile discards the answer.
         let direction = reversed
+        requestGeneration += 1
+        let generation = requestGeneration
         checkGeneration += 1
-        let generation = checkGeneration
-        do {
-            let translation = try await services.makeTranslator().translate(TranslationRequest(
-                text: text,
-                sourceLanguage: source.englishName,
-                targetLanguage: target.englishName,
-                baseLanguage: baseLanguage.englishName
-            ))
-            guard generation == checkGeneration else { return }
-            result = Result(profile: profile, reversed: direction, input: text, translation: translation)
-            hasAdded = false
-            applyTranslationToFields()
-        } catch {
-            errorMessage = ErrorMessage.text(for: error)
-            return
+        duplicateTask = nil
+        defer { if generation == requestGeneration { isTranslating = false } }
+        let request = TranslationRequest(
+            text: text,
+            sourceLanguage: source.englishName,
+            targetLanguage: target.englishName,
+            baseLanguage: baseLanguage.englishName
+        )
+        // The stream is read in its own task so a reset can cancel it (and with it the HTTP request) at once.
+        let reader = Task {
+            await readStream(request, profile: profile, direction: direction, input: text, generation: generation)
         }
-        await checkDuplicates()
+        streamTask = reader
+        await reader.value
+        guard generation == requestGeneration else { return }
+        isTranslating = false
+        await duplicateTask?.value
     }
 
-    /// Makes `alternatives[index]` the translation (the previous one takes its place in the list).
+    /// Reads the answer stream: the result appears with the card fields and the duplicate check starts then.
+    private func readStream(
+        _ request: TranslationRequest,
+        profile: LanguageProfile,
+        direction: Bool,
+        input: String,
+        generation: Int
+    ) async {
+        var hasCardFields = false
+        var isComplete = false
+        do {
+            for try await update in try services.makeTranslator().translateStream(request) {
+                guard generation == requestGeneration else { return }
+                isComplete = update.isComplete
+                if hasCardFields {
+                    result?.translation = update
+                } else if update.cardFieldsReady {
+                    hasCardFields = true
+                    result = Result(profile: profile, reversed: direction, input: input, translation: update)
+                    hasAdded = false
+                    applyTranslationToFields()
+                    // Do not wait for the description: the check needs only the card fields.
+                    duplicateTask = Task { await checkDuplicates() }
+                }
+            }
+            // A cancelled iteration ends silently, and so does a service that stops early.
+            guard generation == requestGeneration, !Task.isCancelled else { return }
+            if !isComplete { reportFailure(TranslationError.malformedResponse, hasCardFields: hasCardFields) }
+        } catch {
+            guard generation == requestGeneration, !Task.isCancelled, !(error is CancellationError) else { return }
+            reportFailure(error, hasCardFields: hasCardFields)
+        }
+    }
+
+    /// With the card fields already shown the result stays: only the description is missing.
+    private func reportFailure(_ error: any Error, hasCardFields: Bool) {
+        errorMessage = hasCardFields
+            ? String(localized: "Nie udało się pobrać pełnego opisu.")
+            : ErrorMessage.text(for: error)
+    }
+
+    /// Makes `alternatives[index]` the translation; the previous translation (with its meaning) takes its place.
+    /// Not while the answer is still streaming: the list is still growing.
     func selectAlternative(at index: Int) async {
-        guard var current = result, !hasAdded, current.translation.alternatives.indices.contains(index) else { return }
+        guard var current = result, !hasAdded, !isTranslating, current.translation.isComplete,
+              current.translation.alternatives.indices.contains(index) else { return }
         let chosen = current.translation.alternatives[index]
-        current.translation.alternatives[index] = current.translation.translation
-        current.translation.translation = chosen
+        current.translation.alternatives[index] = Alternative(
+            text: current.translation.translation,
+            meaning: current.translation.meaning
+        )
+        current.translation.translation = chosen.text
+        current.translation.meaning = chosen.meaning
         result = current
         applyTranslationToFields()
         await checkDuplicates()
@@ -134,6 +188,9 @@ final class TranslatorViewModel {
     }
 
     func resetResult() {
+        requestGeneration += 1
+        streamTask?.cancel()
+        isTranslating = false
         checkGeneration += 1
         result = nil
         hasAdded = false

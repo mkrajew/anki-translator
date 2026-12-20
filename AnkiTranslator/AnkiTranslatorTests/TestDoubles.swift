@@ -32,14 +32,62 @@ final class FakeAnki: AnkiNoteService, @unchecked Sendable {
 }
 
 final class FakeTranslator: TranslationService, @unchecked Sendable {
-    var response = Translation(sourceNormalized: "lotnisko", translation: "аэропорт", alternatives: ["аэродром"])
+    var response = Translation(
+        sourceNormalized: "lotnisko",
+        translation: "аэропорт",
+        meaning: "Miejsce startów i lądowań samolotów",
+        alternatives: [Alternative(text: "аэродром", meaning: "teren do lotów, mniejszy")],
+        examples: [Example(text: "Я еду в аэропорт.", translation: "Jadę na lotnisko.")],
+        notes: [TranslationNote(label: "Akcent", text: "аэропОрт")]
+    )
     var error: (any Error)?
+    /// When set, `translateStream` yields these states (the last one gets `isComplete`) instead of `response`.
+    var states: [Translation]?
+    /// Error thrown by the stream after `states`.
+    var streamError: (any Error)?
+    /// The stream ends without an `isComplete` update (a misbehaving service).
+    var leavesIncomplete = false
+    /// `true`: the stream stays open until the test drives `continuation`.
+    var isControlled = false
+    private(set) var continuation: AsyncThrowingStream<Translation, any Error>.Continuation?
     private(set) var requests: [TranslationRequest] = []
 
     func translate(_ request: TranslationRequest) async throws -> Translation {
         requests.append(request)
         if let error { throw error }
         return response
+    }
+
+    func translateStream(_ request: TranslationRequest) -> AsyncThrowingStream<Translation, any Error> {
+        if isControlled {
+            requests.append(request)
+            return AsyncThrowingStream { continuation = $0 }
+        }
+        guard states != nil || streamError != nil else {
+            return AsyncThrowingStream { continuation in
+                let task = Task {
+                    do {
+                        var result = try await translate(request)
+                        result.isComplete = true
+                        continuation.yield(result)
+                        continuation.finish()
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
+        requests.append(request)
+        let states = states ?? [], streamError = streamError
+        return AsyncThrowingStream { continuation in
+            for (index, state) in states.enumerated() {
+                var state = state
+                state.isComplete = streamError == nil && !leavesIncomplete && index == states.count - 1
+                continuation.yield(state)
+            }
+            continuation.finish(throwing: streamError)
+        }
     }
 }
 

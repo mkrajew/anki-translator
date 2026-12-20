@@ -3,9 +3,14 @@ import Testing
 @testable import AnkiCore
 
 enum Fixture {
-    static func data(_ name: String) throws -> Data {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "bin", subdirectory: "Fixtures"))
+    static func data(_ name: String, extension ext: String = "bin") throws -> Data {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
         return try Data(contentsOf: url)
+    }
+
+    /// A recorded event stream, as `URLSession` delivers it (no blank lines).
+    static func sseLines(_ name: String) throws -> [String] {
+        String(decoding: try data(name, extension: "sse"), as: UTF8.self).split(separator: "\n").map(String.init)
     }
 }
 
@@ -94,5 +99,59 @@ extension AnkiWebSession {
                        HTTPCookieValue(name: "ankiweb", value: user, domain: "ankiuser.net")],
                       from: URL(string: "https://ankiweb.net")!)
         return session
+    }
+}
+
+/// Builds Responses API server-sent events (shape as recorded from the API) for stream tests.
+enum SSE {
+    static func event(_ type: String, _ fields: [String: Any] = [:]) -> [String] {
+        var object = fields
+        object["type"] = type
+        let data = try! JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        return ["event: \(type)", "data: \(String(decoding: data, as: UTF8.self))", ""]
+    }
+
+    static func delta(_ text: String) -> [String] {
+        event("response.output_text.delta", ["delta": text, "item_id": "msg_x", "output_index": 0, "content_index": 0])
+    }
+
+    static func completed(_ text: String, status: String = "completed") -> [String] {
+        event("response.completed", ["response": [
+            "id": "resp_x", "status": status,
+            "output": [["type": "message", "content": [["type": "output_text", "text": text]]]],
+        ]])
+    }
+
+    /// created → deltas of `size` characters → done → completed.
+    static func stream(_ json: String, chunk size: Int = 6) -> [String] {
+        var lines = event("response.created", ["response": ["id": "resp_x", "status": "in_progress"]])
+        var rest = Substring(json)
+        while !rest.isEmpty {
+            lines += delta(String(rest.prefix(size)))
+            rest = rest.dropFirst(size)
+        }
+        lines += event("response.output_text.done", ["text": json])
+        lines += completed(json)
+        return lines
+    }
+
+    static func body(_ lines: [String]) -> Data {
+        Data(lines.joined(separator: "\n").utf8)
+    }
+}
+
+/// Streams `lines`, then fails (connection lost mid-stream).
+struct DroppingTransport: HTTPTransport {
+    var lines: [String]
+    var error: URLError
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse { throw error }
+
+    func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse {
+        let lines = lines, error = error
+        return HTTPStreamResponse(statusCode: 200, lines: AsyncThrowingStream { continuation in
+            for line in lines { continuation.yield(line) }
+            continuation.finish(throwing: error)
+        })
     }
 }

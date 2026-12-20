@@ -27,8 +27,37 @@ public struct OpenAITranslationService: TranslationService {
     }
 
     public func translate(_ request: TranslationRequest) async throws -> Translation {
-        let response = try await transport.send(try makeRequest(request))
-        return try Self.parse(response)
+        var last: Translation?
+        for try await update in translateStream(request) { last = update }
+        guard let last, last.isComplete else { throw TranslationError.malformedResponse }
+        return last
+    }
+
+    /// Streams the answer (`stream: true`, SSE): every update holds what has fully arrived so far;
+    /// the last one is the validated, complete answer. Dropping the stream cancels the request.
+    public func translateStream(_ request: TranslationRequest) -> AsyncThrowingStream<Translation, any Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let response = try await transport.stream(try makeRequest(request))
+                    guard (200..<300).contains(response.statusCode) else {
+                        var body = ""
+                        for try await line in response.lines { body += line + "\n" }
+                        throw Self.httpError(status: response.statusCode, body: Data(body.utf8))
+                    }
+                    var decoder = TranslationStreamDecoder()
+                    for try await line in response.lines {
+                        if let update = try decoder.consume(line: line) { continuation.yield(update) }
+                        if decoder.isFinished { break }
+                    }
+                    try decoder.finish()
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
     }
 
     func makeRequest(_ request: TranslationRequest) throws -> HTTPRequest {
@@ -37,24 +66,24 @@ public struct OpenAITranslationService: TranslationService {
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw TranslationError.missingAPIKey }
 
-        var body: [String: Any] = [
-            "model": model,
-            "input": [
-                ["role": "system", "content": TranslationPrompt.system(for: request)],
-                ["role": "user", "content": text],
-            ],
-            "text": [
-                "format": [
-                    "type": "json_schema",
-                    "name": "translation",
-                    "strict": true,
-                    "schema": TranslationPrompt.responseSchema,
-                ],
-            ],
-            "store": false,
+        // Built in order: the schema's property order is the order the model writes the fields.
+        var members: [(String, JSONOut)] = [
+            ("model", .string(model)),
+            ("input", .array([
+                .object([("role", .string("system")), ("content", .string(TranslationPrompt.system(for: request)))]),
+                .object([("role", .string("user")), ("content", .string(text))]),
+            ])),
+            ("text", .object([("format", .object([
+                ("type", .string("json_schema")),
+                ("name", .string("translation")),
+                ("strict", .bool(true)),
+                ("schema", TranslationPrompt.responseSchema),
+            ]))])),
+            ("store", .bool(false)),
+            ("stream", .bool(true)),
         ]
         if let reasoningEffort {
-            body["reasoning"] = ["effort": reasoningEffort]
+            members.append(("reasoning", .object([("effort", .string(reasoningEffort))])))
         }
         return HTTPRequest(
             method: "POST",
@@ -62,78 +91,17 @@ public struct OpenAITranslationService: TranslationService {
             headers: [
                 "Authorization": "Bearer \(key)",
                 "Content-Type": "application/json",
+                "Accept": "text/event-stream",
             ],
-            body: try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+            body: Data(JSONOut.object(members).render().utf8)
         )
     }
 
-    static func parse(_ response: HTTPResponse) throws -> Translation {
-        guard (200..<300).contains(response.statusCode) else {
-            let message = (try? JSONDecoder().decode(ErrorBody.self, from: response.body))?.error.message
-            switch response.statusCode {
-            case 401: throw TranslationError.invalidAPIKey
-            case 429: throw TranslationError.rateLimited
-            default: throw TranslationError.api(status: response.statusCode, message: message)
-            }
-        }
-        guard let body = try? JSONDecoder().decode(ResponseBody.self, from: response.body) else {
-            throw TranslationError.malformedResponse
-        }
-        let parts = (body.output ?? []).filter { $0.type == "message" }.flatMap { $0.content ?? [] }
-        if let refusal = parts.first(where: { $0.type == "refusal" }) {
-            throw TranslationError.refused(refusal.refusal ?? "")
-        }
-        if body.status == "incomplete" {
-            throw TranslationError.incomplete(body.incompleteDetails?.reason)
-        }
-        let text = parts.filter { $0.type == "output_text" }.compactMap(\.text).joined()
-        guard let json = text.data(using: .utf8),
-              let raw = try? JSONDecoder().decode(Translation.self, from: json) else {
-            throw TranslationError.malformedResponse
-        }
-        return clean(raw)
-    }
-
-    /// Trims values, drops empty/duplicate alternatives, caps them at `TranslationPrompt.maxAlternatives`.
-    static func clean(_ raw: Translation) -> Translation {
-        let translation = raw.translation.trimmingCharacters(in: .whitespacesAndNewlines)
-        var seen: Set<String> = [translation.lowercased()]
-        var alternatives: [String] = []
-        for alternative in raw.alternatives {
-            let value = alternative.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !value.isEmpty, seen.insert(value.lowercased()).inserted else { continue }
-            alternatives.append(value)
-        }
-        return Translation(
-            sourceNormalized: raw.sourceNormalized.trimmingCharacters(in: .whitespacesAndNewlines),
-            translation: translation,
-            alternatives: Array(alternatives.prefix(TranslationPrompt.maxAlternatives))
-        )
-    }
-
-    private struct ResponseBody: Decodable {
-        struct Item: Decodable {
-            var type: String
-            var content: [Part]?
-        }
-
-        struct Part: Decodable {
-            var type: String
-            var text: String?
-            var refusal: String?
-        }
-
-        struct IncompleteDetails: Decodable {
-            var reason: String?
-        }
-
-        var status: String?
-        var output: [Item]?
-        var incompleteDetails: IncompleteDetails?
-
-        enum CodingKeys: String, CodingKey {
-            case status, output
-            case incompleteDetails = "incomplete_details"
+    static func httpError(status: Int, body: Data) -> TranslationError {
+        switch status {
+        case 401: .invalidAPIKey
+        case 429: .rateLimited
+        default: .api(status: status, message: (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.message)
         }
     }
 

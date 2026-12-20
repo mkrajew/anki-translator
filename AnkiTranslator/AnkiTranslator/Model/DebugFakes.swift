@@ -45,13 +45,74 @@ enum DebugFakes {
         }
     }
 
+    /// Streams the answer in stages (card fields first), like the real service.
     struct FakeTranslator: TranslationService {
         func translate(_ request: TranslationRequest) async throws -> Translation {
             try await Task.sleep(for: .milliseconds(600))
-            if request.sourceLanguage == "Polish" {
-                return Translation(sourceNormalized: request.text, translation: "привет", alternatives: ["здравствуйте", "салют"])
+            return answer(for: request)
+        }
+
+        func translateStream(_ request: TranslationRequest) -> AsyncThrowingStream<Translation, any Error> {
+            let full = answer(for: request)
+            return AsyncThrowingStream { continuation in
+                let task = Task {
+                    do {
+                        var state = Translation()
+                        try await Task.sleep(for: .milliseconds(500))
+                        state.sourceNormalized = full.sourceNormalized
+                        state.translation = full.translation
+                        continuation.yield(state)
+                        try await Task.sleep(for: .milliseconds(350))
+                        state.meaning = full.meaning
+                        continuation.yield(state)
+                        for alternative in full.alternatives {
+                            try await Task.sleep(for: .milliseconds(250))
+                            state.alternatives.append(alternative)
+                            continuation.yield(state)
+                        }
+                        for example in full.examples {
+                            try await Task.sleep(for: .milliseconds(250))
+                            state.examples.append(example)
+                            continuation.yield(state)
+                        }
+                        for note in full.notes {
+                            try await Task.sleep(for: .milliseconds(250))
+                            state.notes.append(note)
+                            continuation.yield(state)
+                        }
+                        state.isComplete = true
+                        continuation.yield(state)
+                        continuation.finish()
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+                continuation.onTermination = { _ in task.cancel() }
             }
-            return Translation(sourceNormalized: "привет", translation: "cześć", alternatives: ["witaj"])
+        }
+
+        private func answer(for request: TranslationRequest) -> Translation {
+            if request.sourceLanguage == "Polish" {
+                return Translation(
+                    sourceNormalized: request.text,
+                    translation: "привет",
+                    meaning: "Nieformalne powitanie",
+                    alternatives: [
+                        Alternative(text: "здравствуйте", meaning: "formalnie: dzień dobry"),
+                        Alternative(text: "салют", meaning: "potocznie: cześć, hej"),
+                    ],
+                    examples: [Example(text: "Привет, как дела?", translation: "Cześć, jak się masz?")],
+                    notes: [TranslationNote(label: "Rejestr", text: "Do osób, z którymi jesteś na „ty”.")]
+                )
+            }
+            return Translation(
+                sourceNormalized: "привет",
+                translation: "cześć",
+                meaning: "Nieformalne powitanie",
+                alternatives: [Alternative(text: "witaj", meaning: "nieco uroczyściej")],
+                examples: [Example(text: "Привет, Аня!", translation: "Cześć, Aniu!")],
+                notes: [TranslationNote(label: "Uwaga", text: "Formalnie: здравствуйте.")]
+            )
         }
     }
 }

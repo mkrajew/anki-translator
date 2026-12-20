@@ -1,0 +1,192 @@
+event: response.created
+data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_fixture","object":"response","created_at":0,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"json_schema","name":"translation","description":null,"schema":{"type":"object","properties":{"source_normalized":{"type":"string"},"translation":{"type":"string"},"meaning":{"type":"string"},"alternatives":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"meaning":{"type":"string"}},"required":["text","meaning"],"additionalProperties":false}},"examples":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"translation":{"type":"string"}},"required":["text","translation"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"text":{"type":"string"}},"required":["label","text"],"additionalProperties":false}}},"required":["source_normalized","translation","meaning","alternatives","examples","notes"],"additionalProperties":false},"strict":true},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+event: response.in_progress
+data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_fixture","object":"response","created_at":0,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"json_schema","name":"translation","description":null,"schema":{"type":"object","properties":{"source_normalized":{"type":"string"},"translation":{"type":"string"},"meaning":{"type":"string"},"alternatives":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"meaning":{"type":"string"}},"required":["text","meaning"],"additionalProperties":false}},"examples":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"translation":{"type":"string"}},"required":["text","translation"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"text":{"type":"string"}},"required":["label","text"],"additionalProperties":false}}},"required":["source_normalized","translation","meaning","alternatives","examples","notes"],"additionalProperties":false},"strict":true},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_fixture","role":"assistant","status":"in_progress","content":[],"phase":"final_answer"}}
+event: response.content_part.added
+data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_fixture","output_index":0,"content_index":0,"part":{"type":"output_text","text":"","annotations":[],"logprobs":[]}}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"{\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":5,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"source","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":6,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"_normal","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":7,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ized","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":8,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":9,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"zame","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":10,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"k","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":11,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":12,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"translation","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":13,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":14,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"м","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":15,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ол","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":16,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ния","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":17,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":18,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"meaning","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":19,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":20,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"Z","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":21,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"api","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":22,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ę","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":23,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"cie","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":24,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" w","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":25,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" ubr","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":26,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"aniu","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":27,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":",","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":28,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" ot","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":29,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"wier","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":30,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ane","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":31,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" i","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":32,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" zam","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":33,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"yk","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":34,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ane","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":35,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" suw","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":36,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"aki","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":37,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"em","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":38,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":".\",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":39,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"altern","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":40,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"atives","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":41,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":[]","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":42,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":43,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"examples","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":44,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":[]","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":45,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":46,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"notes","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":47,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":[","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":48,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"{\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":49,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"label","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":50,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":51,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"U","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":52,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"waga","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":53,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\",\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":54,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"text","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":55,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"\":\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":56,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"„","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":57,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"Z","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":58,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ame","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":59,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"k","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":60,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"”","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":61,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" ozn","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":62,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"acza","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":63,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" też","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":64,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" bud","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":65,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"owl","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":66,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ę","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":67,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" ob","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":68,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ron","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":69,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ną","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":70,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" lub","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":71,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" z","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":72,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ame","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":73,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"k","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":74,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" do","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":75,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" drz","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":76,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"wi","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":77,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":";","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":78,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" tutaj","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":79,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" chodzi","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":80,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" o","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":81,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" z","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":82,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"api","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":83,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ę","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":84,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"cie","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":85,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" w","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":86,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":" bl","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":87,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"uz","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":88,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"ie","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":89,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":".\"","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":90,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"}","logprobs":[],"obfuscation":""}
+event: response.output_text.delta
+data: {"type":"response.output_text.delta","sequence_number":91,"item_id":"msg_fixture","output_index":0,"content_index":0,"delta":"]}","logprobs":[],"obfuscation":""}
+event: response.output_text.done
+data: {"type":"response.output_text.done","sequence_number":92,"item_id":"msg_fixture","output_index":0,"content_index":0,"text":"{\"source_normalized\":\"zamek\",\"translation\":\"молния\",\"meaning\":\"Zapięcie w ubraniu, otwierane i zamykane suwakiem.\",\"alternatives\":[],\"examples\":[],\"notes\":[{\"label\":\"Uwaga\",\"text\":\"„Zamek” oznacza też budowlę obronną lub zamek do drzwi; tutaj chodzi o zapięcie w bluzie.\"}]}","logprobs":[]}
+event: response.content_part.done
+data: {"type":"response.content_part.done","sequence_number":93,"item_id":"msg_fixture","output_index":0,"content_index":0,"part":{"type":"output_text","text":"{\"source_normalized\":\"zamek\",\"translation\":\"молния\",\"meaning\":\"Zapięcie w ubraniu, otwierane i zamykane suwakiem.\",\"alternatives\":[],\"examples\":[],\"notes\":[{\"label\":\"Uwaga\",\"text\":\"„Zamek” oznacza też budowlę obronną lub zamek do drzwi; tutaj chodzi o zapięcie w bluzie.\"}]}","annotations":[],"logprobs":[]}}
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":94,"output_index":0,"item":{"type":"message","id":"msg_fixture","role":"assistant","status":"completed","content":[{"type":"output_text","text":"{\"source_normalized\":\"zamek\",\"translation\":\"молния\",\"meaning\":\"Zapięcie w ubraniu, otwierane i zamykane suwakiem.\",\"alternatives\":[],\"examples\":[],\"notes\":[{\"label\":\"Uwaga\",\"text\":\"„Zamek” oznacza też budowlę obronną lub zamek do drzwi; tutaj chodzi o zapięcie w bluzie.\"}]}","annotations":[],"logprobs":[]}],"phase":"final_answer"}}
+event: response.completed
+data: {"type":"response.completed","sequence_number":95,"response":{"input_transformations":[],"id":"resp_fixture","object":"response","created_at":0,"completed_at":0,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-6-luna","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"message","id":"msg_fixture","role":"assistant","status":"completed","content":[{"type":"output_text","text":"{\"source_normalized\":\"zamek\",\"translation\":\"молния\",\"meaning\":\"Zapięcie w ubraniu, otwierane i zamykane suwakiem.\",\"alternatives\":[],\"examples\":[],\"notes\":[{\"label\":\"Uwaga\",\"text\":\"„Zamek” oznacza też budowlę obronną lub zamek do drzwi; tutaj chodzi o zapięcie w bluzie.\"}]}","annotations":[],"logprobs":[]}],"phase":"final_answer"}],"error":null,"incomplete_details":null,"tools":[],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"json_schema","name":"translation","description":null,"schema":{"type":"object","properties":{"source_normalized":{"type":"string"},"translation":{"type":"string"},"meaning":{"type":"string"},"alternatives":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"meaning":{"type":"string"}},"required":["text","meaning"],"additionalProperties":false}},"examples":{"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"translation":{"type":"string"}},"required":["text","translation"],"additionalProperties":false}},"notes":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"text":{"type":"string"}},"required":["label","text"],"additionalProperties":false}}},"required":["source_normalized","translation","meaning","alternatives","examples","notes"],"additionalProperties":false},"strict":true},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"none","context":"all_turns","summary":null,"mode":"standard"},"user":null,"usage":{"input_tokens":494,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":95,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":589},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":null,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}

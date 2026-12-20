@@ -191,7 +191,15 @@ Ekran: rozbudowany opis. Karta: **tylko termin + tłumaczenie** (D12). Kolejnoś
 | `examples` | — | 0–2 × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie | para/lista terminów; zdanie |
 | `notes` | — | 0–3 × `{label, text}` — **model sam decyduje**, co warto powiedzieć o tym konkretnym wejściu. `label`: krótki nagłówek w języku bazowym, wybrany przez model (np. „Akcent”, „Rejestr”, „Fałszywy przyjaciel”, „Pochodzenie”, „Kolokacje”, „Aspekt”, „Gramatyka”, „Ciekawostka” — lista otwarta). `text`: 1–2 zdania w języku bazowym | nic wartego uwagi |
 
-Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji (jak w v1).
+Schemat: wszystkie pola wymagane (`strict: true`, `additionalProperties: false`, także w obiektach list); „puste” = `""` / `[]`. Limity list przycinane po stronie aplikacji: alternatywy 3, przykłady 2, uwagi 3; puste elementy i powtórzenia tłumaczenia odpadają.
+
+Implementacja (v0.3):
+- **Kolejność właściwości schematu = kolejność generowania.** Ciało żądania jest budowane ręcznie (`JSONOut`), bo `JSONSerialization` z `.sortedKeys` ustawiłby pola alfabetycznie i pola karty przestałyby być pierwsze. Test pilnuje kolejności w surowym ciele.
+- **Streaming:** `stream: true` → zdarzenia SSE; czytane tylko linie `data:` (każda ma własny `type`; `URLSession.AsyncBytes.lines` gubi puste linie, więc na nich nic nie polega). `response.output_text.delta` → bufor → `PartialJSON` zwraca tylko to, co dotarło w całości (zamknięte stringi, kompletne elementy list). Stan częściowy to ten sam typ `Translation` z `isComplete == false`, brak = `""` / `[]`; `cardFieldsReady` = `source_normalized` i `translation` zamknięte. Ostatni stan pochodzi ze ścisłego dekodowania `response.completed`.
+- Błędy: `response.refusal.done` / refusal w `completed` → `refused`; `response.incomplete` → `incomplete`; `response.failed` i zdarzenie `error` → `rateLimited` / `invalidAPIKey` / `api(500)`; HTTP 401/429 przed strumieniem; strumień bez zdarzenia końcowego → `malformedResponse`; zerwane połączenie → `URLError` (wcześniejsze stany zostają dostarczone).
+- Fixtures: `Tests/AnkiCoreTests/Fixtures/sse-*.sse` — prawdziwe odpowiedzi `gpt-6-luna` (2 zapytania, 2026-12-20), z podmienionymi identyfikatorami; nagrywa `RecordSSEFixture` (wyłączony domyślnie, klucz z env).
+- **Obserwacja z nagrania:** przy pierwszym wariancie promptu model zwrócił dla „zamek w bluzie” puste `alternatives` i `examples` (kontrakt oczekuje 2 przykładów i wariantu `застёжка`) — za mocno trzymał się „nie wypełniaj na siłę”. Prompt poprawiony (przykłady zawsze dla pojedynczego słowa/zwrotu, wariant także szerszy/sąsiedni; „nie dopisuj na siłę” tylko dla `notes`) — **poprawka niezweryfikowana na żywym API**, do sprawdzenia na iPhonie.
+- Koszt: ~500 tokenów wejścia + ~70–100 wyjścia na zapytanie.
 
 Reguły promptu (dodatkowe względem v1):
 - Wejście może zawierać kontekst („zamek w bluzie”, „odloty w sensie lotniska”) → kontekst wybiera znaczenie, ale **nie trafia** do `source_normalized` ani `translation`.
@@ -293,10 +301,10 @@ Zmienia F1 → decyzja D12. Kontrakt v2, reguły i przykłady referencyjne: **§
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
 | 3.1 ✅ | Kontrakt v2 | §6.1 | Zaakceptowany przez autora 2026-12-20 |
-| 3.2 | `AnkiCore`: model i parser v2 | `Translation` + `Alternative {text, meaning}`, `Example`; przycięcie list jak dziś | Testy dekodowania na zapisanych odpowiedziach (fixtures) |
-| 3.3 | `AnkiCore`: streaming | Responses API `stream: true` (SSE) → `AsyncThrowingStream` częściowych wyników; parser niekompletnego JSON. Nagranie prawdziwej odpowiedzi SSE do fixture — 1 zapytanie kluczem autora, **za zgodą** | Testy na fixture SSE: kolejne stany częściowe, błąd w trakcie, `incomplete` |
-| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `notes` (nagłówek od modelu + tekst). Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: przykłady referencyjne z §6.1 |
-| 3.5 | Dokumentacja | §6.1 (zmiany po implementacji), §12 | — |
+| 3.2 ✅ | `AnkiCore`: model i parser v2 | `Translation` + `Alternative {text, meaning}`, `Example`; przycięcie list jak dziś | Testy dekodowania na zapisanych odpowiedziach (fixtures) |
+| 3.3 ✅ | `AnkiCore`: streaming | Responses API `stream: true` (SSE) → `AsyncThrowingStream` częściowych wyników; parser niekompletnego JSON. Nagranie prawdziwej odpowiedzi SSE do fixture — 1 zapytanie kluczem autora, **za zgodą** | Testy na fixture SSE: kolejne stany częściowe, błąd w trakcie, `incomplete` |
+| 3.4 ✅ | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `notes` (nagłówek od modelu + tekst). Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: przykłady referencyjne z §6.1 |
+| 3.5 ✅ | Dokumentacja | §6.1 (zmiany po implementacji), §12 | — |
 
 Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas do pełnego opisu — łagodzi streaming.
 
@@ -335,8 +343,9 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Routing startowy | `RootView`: brak konta AnkiWeb → login; brak klucza OpenAI → klucz; brak profili (przy pierwszym uruchomieniu) → pierwszy profil; w przeciwnym razie tłumacz. Stan wynika z Keychain i SwiftData, nie z osobnego „kroku” |
 | Dane | Profile: SwiftData (`ProfileRecord` → wartość `LanguageProfile`); sekrety: Keychain; ustawienia (język bazowy, model, wybrany profil): `UserDefaults` (`AppSettings`) |
 | View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
-| Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią tłumaczenie z alternatywami, status duplikatu, podgląd notatki (edytowalny) |
-| Alternatywy | Wybór zamienia miejscami z głównym tłumaczeniem (można wrócić) i ponawia sprawdzenie duplikatu |
+| Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
+| Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
+| Alternatywy | Wybór zamienia miejscami z głównym tłumaczeniem razem z opisem (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
 | Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |
@@ -345,8 +354,10 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
-### Ograniczenia (stan v0.2)
+### Ograniczenia (stan v0.3)
 
+- Po zamianie na alternatywę przykłady zostają te od pierwotnego tłumaczenia (ilustrują słowo, które trafiło na listę wariantów).
+- Prompt v2 po poprawce (przykłady/alternatywy) nie był jeszcze sprawdzony na żywym API; przejście UI na iPhonie dla przykładów z §6.1 — do wykonania przez autora.
 - Typ cloze rozpoznawany po nazwie (`Cloze`) — AnkiWeb nie podaje rodzaju typu.
 - Zmiana pól typu notatki na AnkiWeb po zapisaniu profilu → edytuj profil (lista pól to migawka).
 - Logowanie na inne konto AnkiWeb nie czyści profili (ID talii/typów są per konto) — usuń profile ręcznie.

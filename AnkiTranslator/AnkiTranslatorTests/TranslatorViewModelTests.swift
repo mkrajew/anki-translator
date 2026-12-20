@@ -30,7 +30,7 @@ struct TranslatorViewModelTests {
     }
 
     @Test func reversedDirectionPutsNormalizedSourceInForeignField() async {
-        services.translator.response = Translation(sourceNormalized: "привет", translation: "cześć")
+        services.translator.response = Translation(sourceNormalized: "привет", translation: "cześć", meaning: "Powitanie")
         viewModel.input = "priwiet"
         viewModel.swapDirection()
         await viewModel.translate(using: .russian)
@@ -67,7 +67,11 @@ struct TranslatorViewModelTests {
         await viewModel.translate(using: .russian)
         await viewModel.selectAlternative(at: 0)
         #expect(viewModel.result?.translation.translation == "аэродром")
-        #expect(viewModel.result?.translation.alternatives == ["аэропорт"])
+        #expect(viewModel.result?.translation.meaning == "teren do lotów, mniejszy")
+        // The previous translation takes the place of the chosen one, with its own meaning.
+        #expect(viewModel.result?.translation.alternatives == [
+            Alternative(text: "аэропорт", meaning: "Miejsce startów i lądowań samolotów"),
+        ])
         #expect(viewModel.foreignText == "аэродром")
         #expect(services.anki.duplicateQueries.map(\.text) == ["аэропорт", "аэродром"])
     }
@@ -196,5 +200,150 @@ struct TranslatorViewModelTests {
         viewModel.input = "lotnisko"
         await viewModel.translate(using: .russian)
         #expect(viewModel.result?.reversed == false)
+    }
+
+    // MARK: Streaming
+
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func resultHoldsFullDescription() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        let translation = viewModel.result?.translation
+        #expect(translation?.isComplete == true)
+        #expect(translation?.meaning == "Miejsce startów i lądowań samolotów")
+        #expect(translation?.examples.first?.text == "Я еду в аэропорт.")
+        #expect(translation?.notes.first?.label == "Akcent")
+        #expect(!viewModel.isTranslating)
+    }
+
+    @Test func cardFieldsAndDuplicateCheckDoNotWaitForTheEndOfTheStream() async throws {
+        services.translator.isControlled = true
+        viewModel.input = "lotnisko"
+        let translation = Task { await viewModel.translate(using: .russian) }
+        await waitUntil { services.translator.continuation != nil }
+        let stream = try #require(services.translator.continuation)
+
+        // Only the source has arrived: no result yet, no check.
+        stream.yield(Translation(sourceNormalized: "lotnisko"))
+        await Task.yield()
+        #expect(viewModel.result == nil)
+        #expect(services.anki.duplicateQueries.isEmpty)
+        #expect(viewModel.isTranslating)
+
+        // Card fields complete → result, note fields and the duplicate check, while the stream is still open.
+        stream.yield(Translation(sourceNormalized: "lotnisko", translation: "аэропорт"))
+        await waitUntil { viewModel.duplicateStatus == .new }
+        #expect(viewModel.isTranslating)
+        #expect(viewModel.result?.translation.meaning == "")
+        #expect(viewModel.foreignText == "аэропорт")
+        #expect(viewModel.baseText == "lotnisko")
+        #expect(services.anki.duplicateQueries.map(\.text) == ["аэропорт"])
+        #expect(viewModel.canAdd)
+
+        // The description fills in; an edit of the note fields made meanwhile is kept.
+        viewModel.baseText = "port lotniczy"
+        stream.yield(Translation(
+            sourceNormalized: "lotnisko", translation: "аэропорт", meaning: "Miejsce startów samolotów",
+            alternatives: [Alternative(text: "аэродром", meaning: "teren do lotów")]
+        ))
+        await waitUntil { viewModel.result?.translation.meaning.isEmpty == false }
+        #expect(viewModel.baseText == "port lotniczy")
+        #expect(viewModel.isTranslating)
+        // Choosing an alternative waits for the end of the stream (the list is still growing).
+        await viewModel.selectAlternative(at: 0)
+        #expect(viewModel.result?.translation.translation == "аэропорт")
+
+        var last = viewModel.result?.translation ?? Translation()
+        last.isComplete = true
+        stream.yield(last)
+        stream.finish()
+        await translation.value
+        #expect(!viewModel.isTranslating)
+        #expect(viewModel.result?.translation.isComplete == true)
+        #expect(services.anki.duplicateQueries.count == 1)
+    }
+
+    @Test func streamedUpdatesGrowTheResult() async {
+        let card = Translation(sourceNormalized: "lotnisko", translation: "аэропорт")
+        var withMeaning = card
+        withMeaning.meaning = "Miejsce startów"
+        var withExample = withMeaning
+        withExample.examples = [Example(text: "Я еду в аэропорт.", translation: "Jadę na lotnisko.")]
+        services.translator.states = [Translation(sourceNormalized: "lotnisko"), card, withMeaning, withExample]
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.translation.examples.count == 1)
+        #expect(viewModel.result?.translation.isComplete == true)
+        #expect(viewModel.duplicateStatus == .new)
+        #expect(services.anki.duplicateQueries.count == 1)
+    }
+
+    @Test func streamFailureAfterCardFieldsKeepsTheResult() async {
+        services.translator.states = [Translation(sourceNormalized: "lotnisko", translation: "аэропорт")]
+        services.translator.streamError = URLError(.networkConnectionLost)
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.translation.translation == "аэропорт")
+        #expect(viewModel.errorMessage == "Nie udało się pobrać pełnego opisu.")
+        #expect(viewModel.duplicateStatus == .new)
+        #expect(viewModel.canAdd)
+        #expect(!viewModel.isTranslating)
+    }
+
+    @Test func streamFailureBeforeCardFieldsShowsTheError() async {
+        services.translator.states = [Translation(sourceNormalized: "lotnisko")]
+        services.translator.streamError = TranslationError.rateLimited
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result == nil)
+        #expect(viewModel.errorMessage == "Limit zapytań OpenAI wyczerpany. Spróbuj za chwilę.")
+        #expect(services.anki.duplicateQueries.isEmpty)
+        #expect(!viewModel.isTranslating)
+    }
+
+    @Test func resettingDuringTheStreamDiscardsTheRest() async throws {
+        services.translator.isControlled = true
+        viewModel.input = "lotnisko"
+        let translation = Task { await viewModel.translate(using: .russian) }
+        await waitUntil { services.translator.continuation != nil }
+        let stream = try #require(services.translator.continuation)
+        stream.yield(Translation(sourceNormalized: "lotnisko", translation: "аэропорт"))
+        await waitUntil { viewModel.result != nil }
+
+        viewModel.startNewTranslation()
+        #expect(viewModel.result == nil)
+        #expect(!viewModel.isTranslating)
+
+        // Late updates of the abandoned request change nothing.
+        stream.yield(Translation(sourceNormalized: "lotnisko", translation: "аэропорт", meaning: "spóźnione"))
+        stream.finish()
+        await translation.value
+        #expect(viewModel.result == nil)
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func streamEndingEarlyKeepsCardFieldsAndReportsMissingDescription() async {
+        services.translator.states = [Translation(sourceNormalized: "lotnisko", translation: "аэропорт")]
+        services.translator.leavesIncomplete = true
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.translation.translation == "аэропорт")
+        #expect(viewModel.errorMessage == "Nie udało się pobrać pełnego opisu.")
+        // The alternatives list may be truncated: no swapping.
+        await viewModel.selectAlternative(at: 0)
+        #expect(viewModel.result?.translation.translation == "аэропорт")
+        #expect(!viewModel.isTranslating)
+    }
+
+    @Test func streamEndingEarlyBeforeCardFieldsShowsError() async {
+        services.translator.states = [Translation(sourceNormalized: "lotnisko")]
+        services.translator.leavesIncomplete = true
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result == nil)
+        #expect(viewModel.errorMessage == "Nie udało się przetłumaczyć. Spróbuj ponownie.")
     }
 }

@@ -4,27 +4,41 @@ import Testing
 
 struct TranslationServiceTests {
     let ruToPl = TranslationRequest(text: " priwiet ", sourceLanguage: "Russian", targetLanguage: "Polish", baseLanguage: "Polish")
-    let plToRu = TranslationRequest(text: "cześć", sourceLanguage: "Polish", targetLanguage: "Russian", baseLanguage: "Polish")
+    let plToRu = TranslationRequest(text: "zamek w bluzie", sourceLanguage: "Polish", targetLanguage: "Russian", baseLanguage: "Polish")
 
-    static func responseJSON(_ text: String, status: String = "completed") -> Data {
-        let output: [String: Any] = [
-            "status": status,
-            "output": [
-                ["type": "reasoning", "summary": []],
-                ["type": "message", "role": "assistant", "content": [["type": "output_text", "text": text, "annotations": []]]],
-            ],
-        ]
-        return try! JSONSerialization.data(withJSONObject: output)
-    }
+    static let zamekJSON = """
+    {"source_normalized":"zamek","translation":"молния","meaning":"Zamek błyskawiczny (w ubraniu, torbie)",\
+    "alternatives":[{"text":"застёжка","meaning":"ogólnie: zapięcie (guziki, rzepy, zamek)"}],\
+    "examples":[{"text":"Застегни молнию.","translation":"Zapnij zamek."},{"text":"Молния сломалась.","translation":"Zamek się zepsuł."}],\
+    "notes":[{"label":"Uwaga","text":"„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок"}]}
+    """
+
+    static let zamek = Translation(
+        sourceNormalized: "zamek",
+        translation: "молния",
+        meaning: "Zamek błyskawiczny (w ubraniu, torbie)",
+        alternatives: [Alternative(text: "застёжка", meaning: "ogólnie: zapięcie (guziki, rzepy, zamek)")],
+        examples: [
+            Example(text: "Застегни молнию.", translation: "Zapnij zamek."),
+            Example(text: "Молния сломалась.", translation: "Zamek się zepsuł."),
+        ],
+        notes: [TranslationNote(label: "Uwaga", text: "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок")],
+        isComplete: true
+    )
 
     static func jsonBody(_ request: HTTPRequest) throws -> [String: Any] {
         let data = try #require(request.body)
         return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
-    @Test func requestUsesResponsesAPIWithStrictSchema() throws {
-        let service = OpenAITranslationService(apiKey: "sk-test", transport: FakeTransport { _, _ in .ok() })
-        let request = try service.makeRequest(ruToPl)
+    func service(_ lines: [String], status: Int = 200) -> OpenAITranslationService {
+        OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in HTTPResponse(statusCode: status, body: SSE.body(lines)) })
+    }
+
+    // MARK: Request
+
+    @Test func requestUsesStreamingResponsesAPIWithStrictSchema() throws {
+        let request = try OpenAITranslationService(apiKey: "sk-test", transport: FakeTransport { _, _ in .ok() }).makeRequest(plToRu)
 
         #expect(request.method == "POST")
         #expect(request.url.absoluteString == "https://api.openai.com/v1/responses")
@@ -34,22 +48,40 @@ struct TranslationServiceTests {
         let body = try Self.jsonBody(request)
         #expect(body["model"] as? String == "gpt-6-luna")
         #expect(body["store"] as? Bool == false)
+        #expect(body["stream"] as? Bool == true)
         #expect((body["reasoning"] as? [String: Any])?["effort"] as? String == "none")
         #expect(body["temperature"] == nil)
 
         let input = try #require(body["input"] as? [[String: String]])
         #expect(input.map { $0["role"] } == ["system", "user"])
-        #expect(input[1]["content"] == "priwiet")
+        #expect(input[1]["content"] == "zamek w bluzie")
 
         let format = try #require((body["text"] as? [String: Any])?["format"] as? [String: Any])
         #expect(format["type"] as? String == "json_schema")
         #expect(format["strict"] as? Bool == true)
         let schema = try #require(format["schema"] as? [String: Any])
         #expect(schema["additionalProperties"] as? Bool == false)
-        let required = try #require(schema["required"] as? [String])
+        let fields = ["source_normalized", "translation", "meaning", "alternatives", "examples", "notes"]
+        #expect(schema["required"] as? [String] == fields)
         let properties = try #require(schema["properties"] as? [String: Any])
-        #expect(Set(required) == ["source_normalized", "translation", "alternatives"])
-        #expect(Set(properties.keys) == ["source_normalized", "translation", "alternatives"])
+        #expect(Set(properties.keys) == Set(fields))
+
+        // Nested objects are strict too.
+        for (name, keys) in [("alternatives", ["text", "meaning"]), ("examples", ["text", "translation"]), ("notes", ["label", "text"])] {
+            let items = try #require((properties[name] as? [String: Any])?["items"] as? [String: Any])
+            #expect(items["additionalProperties"] as? Bool == false)
+            #expect(items["required"] as? [String] == keys)
+            #expect(Set(try #require(items["properties"] as? [String: Any]).keys) == Set(keys))
+        }
+    }
+
+    @Test func schemaPropertiesKeepGenerationOrderInTheBody() throws {
+        let request = try OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in .ok() }).makeRequest(plToRu)
+        let text = String(decoding: try #require(request.body), as: UTF8.self)
+        let positions = ["source_normalized", "translation", "meaning", "alternatives", "examples", "notes"].map { name in
+            text.range(of: "\"\(name)\":{")!.lowerBound
+        }
+        #expect(positions == positions.sorted())
     }
 
     @Test func modelAndReasoningAreConfigurable() throws {
@@ -57,17 +89,6 @@ struct TranslationServiceTests {
         let body = try Self.jsonBody(try service.makeRequest(plToRu))
         #expect(body["model"] as? String == "gpt-6.2-sol")
         #expect(body["reasoning"] == nil)
-    }
-
-    @Test func systemPromptStatesDirectionAndPhoneticRule() {
-        let foreignToBase = TranslationPrompt.system(for: ruToPl)
-        #expect(foreignToBase.contains("from Russian to Polish"))
-        #expect(foreignToBase.contains("phonetically in the Polish alphabet"))
-        #expect(foreignToBase.contains("Output only the translation"))
-
-        let baseToForeign = TranslationPrompt.system(for: plToRu)
-        #expect(baseToForeign.contains("from Polish to Russian"))
-        #expect(!baseToForeign.contains("phonetically"))
     }
 
     @Test func rejectsEmptyInputAndMissingKey() {
@@ -78,31 +99,173 @@ struct TranslationServiceTests {
         #expect(throws: TranslationError.emptyInput) { try service.makeRequest(empty) }
     }
 
-    @Test func translateParsesStructuredOutput() async throws {
-        let json = #"{"source_normalized":"привет","translation":" cześć ","alternatives":["hej","Cześć","","siema","elo","witaj"]}"#
-        let transport = FakeTransport { _, _ in .ok(Self.responseJSON(json)) }
-        let service = OpenAITranslationService(apiKey: "k", transport: transport)
-        let result = try await service.translate(ruToPl)
-        #expect(result == Translation(sourceNormalized: "привет", translation: "cześć", alternatives: ["hej", "siema", "elo"]))
+    // MARK: Prompt
+
+    @Test func promptStatesDirectionAndPhoneticRule() {
+        let foreignToBase = TranslationPrompt.system(for: ruToPl)
+        #expect(foreignToBase.contains("from Russian to Polish"))
+        #expect(foreignToBase.contains("phonetically in the Polish alphabet"))
+        // Examples are in the foreign language in both directions, descriptions in the base language.
+        #expect(foreignToBase.contains("text in Russian, translation in Polish"))
+
+        let baseToForeign = TranslationPrompt.system(for: plToRu)
+        #expect(baseToForeign.contains("from Polish to Russian"))
+        #expect(!baseToForeign.contains("phonetically"))
+        #expect(baseToForeign.contains("text in Russian, translation in Polish"))
+    }
+
+    @Test func promptCarriesContractV2Rules() {
+        let prompt = TranslationPrompt.system(for: plToRu)
+        #expect(prompt.contains("leave it out of source_normalized and translation"))
+        #expect(prompt.contains("keep it literally, translate each element, keep the same separator"))
+        #expect(prompt.contains("No stress marks except inside notes"))
+        // Notes are free-form: categories are only suggestions, an empty list is fine.
+        #expect(prompt.contains("suggestions, not a fixed list"))
+        #expect(prompt.contains("[] is a fine answer"))
+        #expect(prompt.contains("up to 3 free-form remarks"))
+    }
+
+    // MARK: Final answer
+
+    @Test func translateReturnsValidatedAnswer() async throws {
+        let transport = FakeTransport { _, _ in .ok(SSE.body(SSE.stream(Self.zamekJSON))) }
+        let result = try await OpenAITranslationService(apiKey: "k", transport: transport).translate(plToRu)
+        #expect(result == Self.zamek)
         #expect(await transport.requests.count == 1)
     }
 
-    @Test func refusalIsReported() async {
-        let body = try! JSONSerialization.data(withJSONObject: [
-            "status": "completed",
-            "output": [["type": "message", "content": [["type": "refusal", "refusal": "I can't help with that."]]]],
-        ])
-        let service = OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in .ok(body) })
-        await #expect(throws: TranslationError.refused("I can't help with that.")) { try await service.translate(plToRu) }
+    @Test func answerIsTrimmedDedupedAndCapped() async throws {
+        let json = """
+        {"source_normalized":" привет ","translation":" cześć ","meaning":" Powitanie ",\
+        "alternatives":[{"text":"hej","meaning":"a"},{"text":"Cześć","meaning":"b"},{"text":"","meaning":"c"},\
+        {"text":"HEJ","meaning":"d"},{"text":"siema","meaning":"e"},{"text":"elo","meaning":"f"},{"text":"witaj","meaning":"g"}],\
+        "examples":[{"text":"","translation":"x"},{"text":"Привет!","translation":"Cześć!"},{"text":"Привет, Анна!","translation":"Cześć, Anno!"},{"text":"Третий","translation":"Trzeci"}],\
+        "notes":[{"label":"A","text":"1"},{"label":"B","text":""},{"label":"C","text":"3"},{"label":"D","text":"4"},{"label":"E","text":"5"}]}
+        """
+        let result = try await service(SSE.stream(json)).translate(ruToPl)
+        #expect(result.sourceNormalized == "привет")
+        #expect(result.translation == "cześć")
+        #expect(result.meaning == "Powitanie")
+        #expect(result.alternatives.map(\.text) == ["hej", "siema", "elo"])
+        #expect(result.examples.map(\.text) == ["Привет!", "Привет, Анна!"])
+        #expect(result.notes.map(\.label) == ["A", "C", "D"])
     }
 
-    @Test func incompleteIsReported() async {
-        var object = try! JSONSerialization.jsonObject(with: Self.responseJSON("{\"source")) as! [String: Any]
-        object["status"] = "incomplete"
-        object["incomplete_details"] = ["reason": "max_output_tokens"]
-        let body = try! JSONSerialization.data(withJSONObject: object)
-        let service = OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in .ok(body) })
-        await #expect(throws: TranslationError.incomplete("max_output_tokens")) { try await service.translate(plToRu) }
+    @Test func sentenceWithEmptySectionsIsAccepted() async throws {
+        let json = #"{"source_normalized":"Gdzie jest apteka?","translation":"Где аптека?","meaning":"","alternatives":[],"examples":[],"notes":[]}"#
+        let result = try await service(SSE.stream(json)).translate(plToRu)
+        #expect(result == Translation(sourceNormalized: "Gdzie jest apteka?", translation: "Где аптека?", isComplete: true))
+    }
+
+    // MARK: Streaming
+
+    @Test func streamYieldsGrowingStatesWithCardFieldsFirst() async throws {
+        var states: [Translation] = []
+        for try await state in service(SSE.stream(Self.zamekJSON, chunk: 5)).translateStream(plToRu) {
+            states.append(state)
+        }
+        let first = try #require(states.first { $0.cardFieldsReady })
+        // The card fields are there while meaning, alternatives, examples and notes have not arrived.
+        #expect(first.sourceNormalized == "zamek")
+        #expect(first.translation == "молния")
+        #expect(first.meaning.isEmpty)
+        #expect(first.alternatives.isEmpty && first.examples.isEmpty && first.notes.isEmpty)
+        #expect(!first.isComplete)
+        #expect(states.count > 5)
+        // Lists only grow, and nothing changes once it was shown.
+        for (previous, next) in zip(states, states.dropFirst()) {
+            #expect(previous != next)
+            #expect(next.alternatives.starts(with: previous.alternatives))
+            #expect(next.examples.starts(with: previous.examples))
+            if !previous.sourceNormalized.isEmpty { #expect(next.sourceNormalized == previous.sourceNormalized) }
+            if !previous.meaning.isEmpty { #expect(next.meaning == previous.meaning) }
+        }
+        #expect(states.dropLast().allSatisfy { !$0.isComplete })
+        #expect(states.last == Self.zamek)
+    }
+
+    @Test func streamAcceptsEventsWithoutBlankSeparatorLines() async throws {
+        // URLSession's `lines` drops empty lines: only `data:` lines may matter.
+        let lines = SSE.stream(Self.zamekJSON).filter { !$0.isEmpty && !$0.hasPrefix("event:") }
+        let result = try await service(lines).translate(plToRu)
+        #expect(result == Self.zamek)
+    }
+
+    @Test func streamFallsBackToDeltasWhenCompletedEventHasNoOutput() async throws {
+        var lines = SSE.stream(Self.zamekJSON)
+        lines.removeLast(3)
+        lines += SSE.event("response.completed", ["response": ["status": "completed"]])
+        #expect(try await service(lines).translate(plToRu) == Self.zamek)
+    }
+
+    @Test func refusalIsReported() async {
+        let lines = SSE.event("response.refusal.delta", ["delta": "I can't "])
+            + SSE.event("response.refusal.done", ["refusal": "I can't help with that."])
+        await #expect(throws: TranslationError.refused("I can't help with that.")) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func refusalInCompletedResponseIsReported() async {
+        let lines = SSE.event("response.completed", ["response": [
+            "status": "completed",
+            "output": [["type": "message", "content": [["type": "refusal", "refusal": "No."]]]],
+        ]])
+        await #expect(throws: TranslationError.refused("No.")) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func incompleteIsReportedAfterPartialAnswer() async throws {
+        let lines = SSE.delta(#"{"source_normalized":"zamek","translation":"молния","meaning":"Zam"#)
+            + SSE.event("response.incomplete", ["response": ["status": "incomplete", "incomplete_details": ["reason": "max_output_tokens"]]])
+        var states: [Translation] = []
+        do {
+            for try await state in service(lines).translateStream(plToRu) { states.append(state) }
+            Issue.record("expected an error")
+        } catch {
+            #expect(error as? TranslationError == .incomplete("max_output_tokens"))
+        }
+        // What had arrived before the failure was delivered.
+        #expect(states.last?.translation == "молния")
+        #expect(states.last?.meaning == "")
+    }
+
+    @Test(arguments: [
+        ("rate_limit_exceeded", TranslationError.rateLimited),
+        ("invalid_api_key", TranslationError.invalidAPIKey),
+        ("server_error", TranslationError.api(status: 500, message: "boom")),
+    ])
+    func errorEventsAreMapped(code: String, expected: TranslationError) async {
+        let lines = SSE.delta(#"{"source_normalized":"za"#)
+            + SSE.event("error", ["code": code, "message": "boom"])
+        await #expect(throws: expected) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func failedResponseIsReported() async {
+        let lines = SSE.event("response.failed", ["response": ["status": "failed", "error": ["code": "server_error", "message": "boom"]]])
+        await #expect(throws: TranslationError.api(status: 500, message: "boom")) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func connectionLostMidStreamKeepsEarlierStatesAndThrows() async {
+        let lines = SSE.delta(#"{"source_normalized":"zamek","translation":"молния","meaning":"Zamek"#)
+        let service = OpenAITranslationService(apiKey: "k", transport: DroppingTransport(lines: lines, error: URLError(.networkConnectionLost)))
+        var states: [Translation] = []
+        do {
+            for try await state in service.translateStream(plToRu) { states.append(state) }
+            Issue.record("expected an error")
+        } catch {
+            #expect((error as? URLError)?.code == .networkConnectionLost)
+        }
+        #expect(states.last?.cardFieldsReady == true)
+    }
+
+    @Test func streamEndingWithoutTerminalEventIsMalformed() async {
+        let lines = SSE.delta(Self.zamekJSON)
+        await #expect(throws: TranslationError.malformedResponse) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func malformedFinalJSONIsReported() async {
+        await #expect(throws: TranslationError.malformedResponse) { try await service(SSE.stream("not json")).translate(plToRu) }
+        // Valid JSON without the card fields is not an answer either.
+        let empty = #"{"source_normalized":"","translation":"","meaning":"","alternatives":[],"examples":[],"notes":[]}"#
+        await #expect(throws: TranslationError.malformedResponse) { try await service(SSE.stream(empty)).translate(plToRu) }
     }
 
     @Test(arguments: [
@@ -111,13 +274,59 @@ struct TranslationServiceTests {
         (500, TranslationError.api(status: 500, message: "boom")),
     ])
     func httpErrors(status: Int, expected: TranslationError) async {
-        let body = Data(#"{"error":{"message":"boom","type":"server_error"}}"#.utf8)
+        let body = Data("{\n  \"error\": {\n    \"message\": \"boom\",\n    \"type\": \"server_error\"\n  }\n}".utf8)
         let service = OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in HTTPResponse(statusCode: status, body: body) })
         await #expect(throws: expected) { try await service.translate(plToRu) }
     }
 
-    @Test func malformedOutputIsReported() async {
-        let service = OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in .ok(Self.responseJSON("not json")) })
-        await #expect(throws: TranslationError.malformedResponse) { try await service.translate(plToRu) }
+    @Test func droppingTheStreamCancelsTheRequest() async throws {
+        let lines = SSE.stream(Self.zamekJSON)
+        var count = 0
+        for try await _ in service(lines).translateStream(plToRu) {
+            count += 1
+            if count == 2 { break }
+        }
+        #expect(count == 2)
+    }
+
+    @Test func defaultStreamOfAServiceWithoutStreamingYieldsOneCompleteState() async throws {
+        struct Plain: TranslationService {
+            func translate(_ request: TranslationRequest) async throws -> Translation {
+                Translation(sourceNormalized: "a", translation: "b")
+            }
+        }
+        var states: [Translation] = []
+        for try await state in Plain().translateStream(plToRu) { states.append(state) }
+        #expect(states == [Translation(sourceNormalized: "a", translation: "b", isComplete: true)])
+    }
+
+    // MARK: Recorded API responses (`RecordSSEFixture`)
+
+    @Test(arguments: [
+        ("sse-zamek-w-bluzie", "zamek", "молния"),
+        ("sse-priwiet", "привет", "cześć"),
+    ])
+    func recordedStreamYieldsCardFieldsBeforeTheRest(file: String, source: String, translation: String) async throws {
+        let lines = try Fixture.sseLines(file)
+        let request = file == "sse-priwiet" ? ruToPl : plToRu
+        var states: [Translation] = []
+        for try await state in service(lines).translateStream(request) { states.append(state) }
+
+        let first = try #require(states.first { $0.cardFieldsReady })
+        #expect(first.sourceNormalized == source)
+        #expect(first.translation == translation)
+        #expect(first.meaning.isEmpty && first.notes.isEmpty)
+        #expect(!first.isComplete)
+        let last = try #require(states.last)
+        #expect(last.isComplete)
+        #expect(last.sourceNormalized == source && last.translation == translation)
+        #expect(!last.meaning.isEmpty)
+        #expect(!last.notes.isEmpty)
+        #expect(states.count >= 4)
+    }
+
+    @Test func recordedStreamCutOffBeforeCompletionIsMalformed() async throws {
+        let lines = try Fixture.sseLines("sse-zamek-w-bluzie").filter { !$0.contains("response.completed") }
+        await #expect(throws: TranslationError.malformedResponse) { try await service(lines).translate(plToRu) }
     }
 }
