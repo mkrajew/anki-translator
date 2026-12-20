@@ -157,21 +157,33 @@ public enum TranslationPrompt {
         lines += [
             "Fill the JSON fields in this order:",
             "- source_normalized: the term in correct \(source) spelling (typos fixed, phonetic spelling converted), without any context words.",
-            "- translation: the single best \(target) translation of that term.",
-            "- meaning: what the term means, max 15 words, in \(base); \"\" for a full sentence.",
-            "- alternatives: up to \(maxAlternatives) other common \(target) translations of the term (a broader or neighbouring word counts), only when they are genuinely different and useful; never repeating translation. text in \(target), meaning in \(base). [] when there are none and for a sentence.",
+            "- translation: " + translationRule(source: source, target: target, base: base),
+            "- meaning: a short dictionary-style gloss in \(base), max 15 words, using plain \(base) equivalents or a brief paraphrase of the sense. "
+                + "Do not describe the word itself (not \"a colloquial word that…\"). \"\" for a full sentence.",
+            "- alternatives: up to \(maxAlternatives) other common \(target) translations of the term (a broader or neighbouring word counts), only when they are genuinely different and useful; never repeating translation. text in \(target); meaning in \(base): how it differs from translation (register, nuance, when to use it). [] when there are none and for a sentence.",
             "- examples: for a single word or phrase give 1–\(maxExamples) short example sentences (text in \(foreign), translation in \(base)). [] only for a list or pair of terms and for a sentence.",
             "- notes: up to \(maxNotes) free-form remarks. You decide what is most interesting or useful for a learner of this particular input; "
                 + "for example stress, register, a false friend, origin, collocations, aspect, grammar, a curiosity (suggestions, not a fixed list). "
+                + "When there are several variants or registers (neutral, colloquial, slang, vulgar), prefer one note comparing them and saying when to use which. "
                 + "label: a short heading in \(base) that you choose. text: 1–2 sentences in \(base). Skip anything that adds nothing; [] is a fine answer.",
             "Rules:",
             "- The input may include context that selects the meaning (e.g. \"lock in a jacket\", \"departures, as in an airport\"). Use it to pick the meaning, but leave it out of source_normalized and translation.",
             "- A list or pair of terms with a separator (\"a / b\"): keep it literally, translate each element, keep the same separator.",
-            "- Keep the register (slang stays slang) and the form (a word stays a word, a phrase a phrase, a sentence a sentence).",
+            "- Match the register of the input: colloquial or slang input gets the colloquial or slang \(target) equivalent as translation, never the neutral word; put the neutral word in alternatives and explain the difference. "
+                + "Keep the form too (a word stays a word, a phrase a phrase, a sentence a sentence).",
+            "- Write every explanation (meaning, alternatives' meaning, example translations, note labels and texts) in \(base) only, never in any other language. Words of other languages appear only as the terms being discussed, in quotes.",
             "- No stress marks except inside notes.",
             "- Never pad notes: if nothing is worth saying, notes is [].",
         ]
         return lines.joined(separator: "\n")
+    }
+
+    /// Foreign → base: the card's base-language side may list close equivalents (it is not searched for duplicates).
+    private static func translationRule(source: String, target: String, base: String) -> String {
+        if target.caseInsensitiveCompare(base) == .orderedSame, source.caseInsensitiveCompare(base) != .orderedSame {
+            return "the best \(target) rendering of that term. If no single word covers the sense, give up to 3 close equivalents separated by commas (e.g. \"świetnie, fajnie, super\"); an exact one-to-one match is not required."
+        }
+        return "the single best \(target) translation of that term."
     }
 
     /// JSON Schema for Structured Outputs (`strict`: all properties required, no extra properties).

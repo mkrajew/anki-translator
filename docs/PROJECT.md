@@ -206,7 +206,11 @@ Reguły promptu (dodatkowe względem v1):
 - Wejście bez kontekstu typu lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator.
 - Pola karty bez akcentów; akcent może się pojawić tylko w `notes`.
 - `notes`: swobodne — prompt podaje przykładowe kategorie, ale nie zamyka listy; model wybiera to, co dla danego słowa najciekawsze lub najbardziej przydatne dla uczącego się, i nic nie dopisuje na siłę. UI wyświetla `label` + `text` bez założeń co do kategorii.
-- Pomijaj sekcje, które nic nie wnoszą; nie wypełniaj na siłę.
+- Pomijaj sekcje, które nic nie wnoszą; nie wypełniaj na siłę (dotyczy `notes`; `examples` są zawsze dla pojedynczego słowa/zwrotu).
+- Rejestr wejścia = rejestr `translation` (potoczne/slang → odpowiednik potoczny/slangowy, np. „kasa” → `бабки`, nie `деньги`); neutralny odpowiednik trafia do `alternatives` z opisem różnicy.
+- Wszystkie objaśnienia (`meaning`, opisy wariantów, tłumaczenia przykładów, `label` i `text` uwag) wyłącznie w języku bazowym; słowa obce tylko jako omawiane terminy. `meaning` to hasło słownikowe (równoważniki / krótka parafraza), nie opis słowa („potoczne, wieloznaczne słowo…”).
+- Gdy jest kilka wariantów lub rejestrów — jedna uwaga porównująca je i mówiąca, kiedy którego użyć.
+- Kierunek obcy → bazowy: `translation` (pole języka bazowego, nie jest szukane przy duplikatach) może zawierać do 3 bliskich równoważników po przecinku („świetnie, fajnie, super”), bez wymogu 1:1. W kierunku bazowy → obcy zostaje jeden termin (pole obce służy do wykrywania duplikatów).
 
 Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI):
 

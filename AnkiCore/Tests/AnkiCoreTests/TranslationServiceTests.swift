@@ -125,6 +125,25 @@ struct TranslationServiceTests {
         #expect(prompt.contains("up to 3 free-form remarks"))
     }
 
+    @Test func promptKeepsRegisterAndWritesExplanationsInBaseLanguage() {
+        let prompt = TranslationPrompt.system(for: plToRu)
+        #expect(prompt.contains("colloquial or slang input gets the colloquial or slang Russian equivalent"))
+        #expect(prompt.contains("Write every explanation"))
+        #expect(prompt.contains("in Polish only, never in any other language"))
+        #expect(prompt.contains("dictionary-style gloss in Polish"))
+        #expect(prompt.contains("one note comparing them and saying when to use which"))
+        #expect(prompt.contains("how it differs from translation"))
+    }
+
+    @Test func closeEquivalentsAreAllowedOnlyTowardTheBaseLanguage() {
+        // Foreign → base: the base-side field may list equivalents ("świetnie, fajnie, super").
+        #expect(TranslationPrompt.system(for: ruToPl).contains("up to 3 close equivalents separated by commas"))
+        // Base → foreign: the translation goes into the searched field, so it stays a single term.
+        let toForeign = TranslationPrompt.system(for: plToRu)
+        #expect(!toForeign.contains("separated by commas"))
+        #expect(toForeign.contains("the single best Russian translation"))
+    }
+
     // MARK: Final answer
 
     @Test func translateReturnsValidatedAnswer() async throws {
