@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import AnkiCore
 
@@ -152,6 +153,28 @@ struct DroppingTransport: HTTPTransport {
         return HTTPStreamResponse(statusCode: 200, lines: AsyncThrowingStream { continuation in
             for line in lines { continuation.yield(line) }
             continuation.finish(throwing: error)
+        })
+    }
+}
+
+/// Streams `lines`, then stays open until the reader goes away; records that the line stream was terminated.
+final class HangingTransport: HTTPTransport, Sendable {
+    let lines: [String]
+    private let terminated = Mutex(false)
+
+    init(lines: [String]) {
+        self.lines = lines
+    }
+
+    var wasTerminated: Bool { terminated.withLock { $0 } }
+
+    func send(_ request: HTTPRequest) async throws -> HTTPResponse { throw URLError(.unsupportedURL) }
+
+    func stream(_ request: HTTPRequest) async throws -> HTTPStreamResponse {
+        let lines = lines
+        return HTTPStreamResponse(statusCode: 200, lines: AsyncThrowingStream { continuation in
+            for line in lines { continuation.yield(line) }
+            continuation.onTermination = { _ in self.terminated.withLock { $0 = true } }
         })
     }
 }

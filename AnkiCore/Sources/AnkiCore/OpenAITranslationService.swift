@@ -8,27 +8,39 @@ public struct OpenAITranslationService: TranslationService {
     /// No reasoning tokens: fast and deterministic enough for translation. Some models reject `none` — pass nil.
     public static let defaultReasoningEffort = "none"
     public static let endpoint = URL(string: "https://api.openai.com/v1/responses")!
+    /// Sampling temperature, sent only with `reasoning.effort: none` (other efforts reject it). Low, so the
+    /// order of the options stays the same between requests (measured: `docs/PROJECT.md` §6.1).
+    public static let defaultTemperature = 0.0
+    /// Safety cap against a runaway answer, sent only with `reasoning.effort: none`: with reasoning the cap
+    /// would include the reasoning tokens. A normal answer takes 40–300 tokens.
+    public static let maxOutputTokens = 1500
 
     public var apiKey: String
     public var model: String
     public var reasoningEffort: String?
+    /// `nil`: the server default. Sent only with `reasoning.effort: none`.
+    public var temperature: Double?
     private let transport: any HTTPTransport
 
     public init(
         apiKey: String,
         model: String = OpenAITranslationService.defaultModel,
         reasoningEffort: String? = OpenAITranslationService.defaultReasoningEffort,
+        temperature: Double? = OpenAITranslationService.defaultTemperature,
         transport: any HTTPTransport = URLSessionTransport()
     ) {
         self.apiKey = apiKey
         self.model = model
         self.reasoningEffort = reasoningEffort
+        self.temperature = temperature
         self.transport = transport
     }
 
     public func translate(_ request: TranslationRequest) async throws -> Translation {
         var last: Translation?
         for try await update in translateStream(request) { last = update }
+        // A cancelled caller sees the stream end early: report the cancellation, not a broken answer.
+        try Task.checkCancellation()
         guard let last, last.isComplete else { throw TranslationError.malformedResponse }
         return last
     }
@@ -85,6 +97,10 @@ public struct OpenAITranslationService: TranslationService {
         if let reasoningEffort {
             members.append(("reasoning", .object([("effort", .string(reasoningEffort))])))
         }
+        if reasoningEffort == OpenAIModels.noReasoning {
+            if let temperature { members.append(("temperature", .number(temperature))) }
+            members.append(("max_output_tokens", .number(Double(Self.maxOutputTokens))))
+        }
         return HTTPRequest(
             method: "POST",
             url: Self.endpoint,
@@ -98,16 +114,19 @@ public struct OpenAITranslationService: TranslationService {
     }
 
     static func httpError(status: Int, body: Data) -> TranslationError {
+        let detail = (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error
         switch status {
-        case 401: .invalidAPIKey
-        case 429: .rateLimited
-        default: .api(status: status, message: (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.message)
+        case 401: return .invalidAPIKey
+        // 429 also means "no credit left" (`insufficient_quota`): waiting does not help there.
+        case 429: return detail?.code == "insufficient_quota" ? .quotaExceeded : .rateLimited
+        default: return .api(status: status, message: detail?.message)
         }
     }
 
     private struct ErrorBody: Decodable {
         struct Detail: Decodable {
             var message: String?
+            var code: String?
         }
 
         var error: Detail

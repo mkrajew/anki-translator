@@ -8,7 +8,7 @@ struct TranslationServiceTests {
 
     static let zamekJSON = """
     {"source_normalized":"zamek","translation":"молния","meaning":"Zamek błyskawiczny (w ubraniu, torbie)",\
-    "alternatives":[{"text":"застёжка","meaning":"ogólnie: zapięcie (guziki, rzepy, zamek)"}],\
+    "alternatives":[{"text":"застёжка","meaning":"ogólnie: zapięcie (guziki, rzepy, zamek)","source":"zamek, zapięcie"}],\
     "examples":[{"text":"Застегни молнию.","translation":"Zapnij zamek."},{"text":"Молния сломалась.","translation":"Zamek się zepsuł."}],\
     "notes":[{"label":"Uwaga","text":"„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок"}]}
     """
@@ -17,7 +17,7 @@ struct TranslationServiceTests {
         sourceNormalized: "zamek",
         translation: "молния",
         meaning: "Zamek błyskawiczny (w ubraniu, torbie)",
-        alternatives: [Alternative(text: "застёжка", meaning: "ogólnie: zapięcie (guziki, rzepy, zamek)")],
+        alternatives: [Alternative(text: "застёжка", source: "zamek, zapięcie", meaning: "ogólnie: zapięcie (guziki, rzepy, zamek)")],
         examples: [
             Example(text: "Застегни молнию.", translation: "Zapnij zamek."),
             Example(text: "Молния сломалась.", translation: "Zamek się zepsuł."),
@@ -50,7 +50,9 @@ struct TranslationServiceTests {
         #expect(body["store"] as? Bool == false)
         #expect(body["stream"] as? Bool == true)
         #expect((body["reasoning"] as? [String: Any])?["effort"] as? String == "none")
-        #expect(body["temperature"] == nil)
+        // With `none`: temperature 0 keeps the option order stable; a cap stops a runaway answer.
+        #expect(body["temperature"] as? Double == 0)
+        #expect(body["max_output_tokens"] as? Int == 1500)
 
         let input = try #require(body["input"] as? [[String: String]])
         #expect(input.map { $0["role"] } == ["system", "user"])
@@ -67,7 +69,7 @@ struct TranslationServiceTests {
         #expect(Set(properties.keys) == Set(fields))
 
         // Nested objects are strict too.
-        for (name, keys) in [("alternatives", ["text", "source", "meaning"]), ("examples", ["text", "translation"]), ("notes", ["label", "text"])] {
+        for (name, keys) in [("alternatives", ["text", "meaning", "source"]), ("examples", ["text", "translation"]), ("notes", ["label", "text"])] {
             let items = try #require((properties[name] as? [String: Any])?["items"] as? [String: Any])
             #expect(items["additionalProperties"] as? Bool == false)
             #expect(items["required"] as? [String] == keys)
@@ -84,11 +86,30 @@ struct TranslationServiceTests {
         #expect(positions == positions.sorted())
     }
 
+    @Test func optionCardTextIsWrittenAfterItsExplanation() throws {
+        let request = try OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in .ok() }).makeRequest(plToRu)
+        let text = String(decoding: try #require(request.body), as: UTF8.self)
+        #expect(text.contains(#""properties":{"text":{"type":"string"},"meaning":{"type":"string"},"source":{"type":"string"}}"#))
+    }
+
     @Test func modelAndReasoningAreConfigurable() throws {
         let service = OpenAITranslationService(apiKey: "k", model: "gpt-6.2-sol", reasoningEffort: nil, transport: FakeTransport { _, _ in .ok() })
         let body = try Self.jsonBody(try service.makeRequest(plToRu))
         #expect(body["model"] as? String == "gpt-6.2-sol")
         #expect(body["reasoning"] == nil)
+        #expect(body["temperature"] == nil && body["max_output_tokens"] == nil)
+    }
+
+    @Test func temperatureAndCapAreSentOnlyWithoutReasoning() throws {
+        // Reasoning efforts reject `temperature`, and the cap would include the reasoning tokens.
+        let low = OpenAITranslationService(apiKey: "k", model: "gpt-6.2-sol", reasoningEffort: "low", transport: FakeTransport { _, _ in .ok() })
+        let body = try Self.jsonBody(try low.makeRequest(plToRu))
+        #expect(body["temperature"] == nil && body["max_output_tokens"] == nil)
+        // Server default when asked for.
+        let unset = OpenAITranslationService(apiKey: "k", temperature: nil, transport: FakeTransport { _, _ in .ok() })
+        let unsetBody = try Self.jsonBody(try unset.makeRequest(plToRu))
+        #expect(unsetBody["temperature"] == nil)
+        #expect(unsetBody["max_output_tokens"] as? Int == 1500)
     }
 
     @Test func rejectsEmptyInputAndMissingKey() {
@@ -104,61 +125,78 @@ struct TranslationServiceTests {
     @Test func promptStatesDirectionAndPhoneticRule() {
         let foreignToBase = TranslationPrompt.system(for: ruToPl)
         #expect(foreignToBase.contains("how to say a word, phrase or sentence in Polish; the input is Russian"))
-        #expect(foreignToBase.contains("phonetically in Polish letters"))
+        #expect(foreignToBase.contains("typed phonetically in Polish letters"))
         // Examples are in the foreign language in both directions, explanations in the base language.
-        #expect(foreignToBase.contains("text in Russian, translation in Polish"))
+        #expect(foreignToBase.contains("text: a short Russian sentence, translation: its Polish translation"))
 
         let baseToForeign = TranslationPrompt.system(for: plToRu)
         #expect(baseToForeign.contains("in Russian; the input is Polish"))
         #expect(!baseToForeign.contains("phonetically"))
-        #expect(baseToForeign.contains("text in Russian, translation in Polish"))
+        #expect(baseToForeign.contains("text: a short Russian sentence, translation: its Polish translation"))
+    }
+
+    @Test func promptHandlesInputTypesBeforeTheFields() throws {
+        let prompt = TranslationPrompt.system(for: plToRu)
+        // Sentences and lists are settled once, before the field rules (no conflict with "one word").
+        let types = try #require(prompt.range(of: "Input types:"))
+        let fields = try #require(prompt.range(of: "Fields:"))
+        #expect(types.lowerBound < fields.lowerBound)
+        #expect(prompt.contains("Sentence: translation is the translated sentence; meaning \"\", alternatives [], examples []."))
+        #expect(prompt.contains("List or pair (\"a / b\"): keep it with its separator, translate each element"))
+        #expect(prompt.contains("only that sense; the context words stay out of source_normalized and translation"))
     }
 
     @Test func promptOrdersSensesLikeAChatAnswer() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        // Bare ambiguous input: senses from the most to the least likely; a named sense gives only that sense.
-        #expect(prompt.contains("start with the most likely sense, then the other senses"))
-        #expect(prompt.contains("the cash desk in a shop first, then money"))
-        #expect(prompt.contains("only that sense; leave the context words out of source_normalized and translation"))
-        // Then registers; colloquial input starts with the colloquial word.
-        #expect(prompt.contains("neutral, colloquial, slang, formal"))
-        #expect(prompt.contains("the first option is the matching colloquial or slang word, never the neutral one"))
-        #expect(prompt.contains("no false friends"))
-        #expect(prompt.contains("List every common colloquial or slang word people really use"))
-        // Options carry a plain explanation; examples use different options.
+        #expect(prompt.contains("Several senses, none named: every common sense, the most likely first (\"kasa\": the shop cash desk, then money)"))
+        // Registers within a sense; colloquial input starts with the colloquial word ("hajs", not "kasa":
+        // one test word must not get two different first options in the prompt).
+        #expect(prompt.contains("the neutral word, then the colloquial and slang words people really use today, then formal ones"))
+        #expect(prompt.contains("(\"hajs\": бабки first)"))
+        #expect(prompt.components(separatedBy: "\"kasa\":").count == 2)
+        // Against padding and made-up options.
+        #expect(prompt.contains("Every option translates the input itself, as the same part of speech"))
+        #expect(prompt.contains("false friends (those go to notes)"))
         #expect(prompt.contains("up to 6 further options"))
-        #expect(prompt.contains("as many short example sentences as are useful"))
-        #expect(prompt.contains("use different options from the list"))
+        #expect(prompt.contains("usually 2–4"))
+        #expect(prompt.contains("using different options"))
     }
 
     @Test func promptCarriesContractRules() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        #expect(prompt.contains("keep it literally, translate each element, keep the same separator"))
-        #expect(prompt.contains("Every explanation is in Polish only"))
-        #expect(prompt.contains("No stress marks"))
-        // Notes stay free-form and rare.
-        #expect(prompt.contains("remarks (at most 5), only when really useful"))
+        #expect(prompt.contains("All explanations in Polish"))
+        #expect(prompt.contains("No stress marks, pronunciation or transcription"))
+        // Notes stay free-form and rare; no invitation to trivia.
+        #expect(prompt.contains("at most 5, only if really useful (a false friend, grammar, usage)"))
         #expect(prompt.contains("Usually []"))
+        #expect(!prompt.contains("curiosity"))
+    }
+
+    @Test func promptStaysShort() {
+        // `reasoning: none` on the smallest model: every rule costs attention. 362 / 328 words on 2026-12-20.
+        for request in [plToRu, ruToPl] {
+            #expect(TranslationPrompt.system(for: request).split(whereSeparator: \.isWhitespace).count <= 380)
+        }
     }
 
     @Test func baseLanguageTermsGetASenseGlossOnTheCardOnly() {
         // Base → foreign: the card's base-language side is ambiguous ("kasa"), so a gloss is allowed.
         let toForeign = TranslationPrompt.system(for: plToRu)
         #expect(toForeign.contains("\"zamek, w ubraniu\""))
-        #expect(!toForeign.contains("without any context words and without glosses"))
+        #expect(!toForeign.contains("without context words or gloss"))
         // Foreign → base: source_normalized is the searched field, so it stays a clean term.
         let toBase = TranslationPrompt.system(for: ruToPl)
-        #expect(toBase.contains("without any context words and without glosses"))
+        #expect(toBase.contains("the Russian term in Russian script, spelling fixed, without context words or gloss"))
         #expect(!toBase.contains("zamek, w ubraniu"))
     }
 
     @Test func closeEquivalentsAreAllowedOnlyTowardTheBaseLanguage() {
         // Foreign → base: the base-side field may list equivalents ("świetnie, fajnie, super").
-        #expect(TranslationPrompt.system(for: ruToPl).contains("2–3 close Polish equivalents separated by commas"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("1–3 close Polish equivalents separated by commas"))
         // Base → foreign: the translation goes into the searched field, so it stays a single term.
         let toForeign = TranslationPrompt.system(for: plToRu)
         #expect(!toForeign.contains("separated by commas"))
-        #expect(toForeign.contains("A single Russian word or phrase"))
+        #expect(toForeign.contains("one Russian word or phrase, not a list of synonyms"))
     }
 
     // MARK: Final answer
@@ -325,6 +363,93 @@ struct TranslationServiceTests {
         #expect(count == 2)
     }
 
+    @Test func droppingTheStreamTerminatesTheConnection() async throws {
+        let transport = HangingTransport(lines: SSE.delta(#"{"source_normalized":"zamek","translation":"молния","#))
+        let service = OpenAITranslationService(apiKey: "k", transport: transport)
+        for try await state in service.translateStream(plToRu) where state.cardFieldsReady { break }
+        // The HTTP line stream is torn down shortly after the reader leaves.
+        for _ in 0..<100 where !transport.wasTerminated { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(transport.wasTerminated)
+    }
+
+    @Test func cancelledTranslateReportsCancellationNotABrokenAnswer() async throws {
+        let transport = HangingTransport(lines: SSE.delta(#"{"source_normalized":"za"#))
+        let service = OpenAITranslationService(apiKey: "k", transport: transport)
+        let task = Task { try await service.translate(plToRu) }
+        try await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    @Test(arguments: [
+        (#"{"error":{"message":"You exceeded your current quota","type":"insufficient_quota","code":"insufficient_quota"}}"#, TranslationError.quotaExceeded),
+        (#"{"error":{"message":"Rate limit reached","type":"requests","code":"rate_limit_exceeded"}}"#, TranslationError.rateLimited),
+    ])
+    func http429TellsNoCreditFromRateLimit(body: String, expected: TranslationError) async {
+        let service = OpenAITranslationService(apiKey: "k", transport: FakeTransport { _, _ in HTTPResponse(statusCode: 429, body: Data(body.utf8)) })
+        await #expect(throws: expected) { try await service.translate(plToRu) }
+    }
+
+    @Test func quotaErrorEventIsReported() async {
+        let lines = SSE.event("error", ["code": "insufficient_quota", "message": "quota"])
+        await #expect(throws: TranslationError.quotaExceeded) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func nestedErrorEventIsReported() async {
+        let lines = SSE.event("error", ["error": ["code": "rate_limit_exceeded", "message": "slow down"]])
+        await #expect(throws: TranslationError.rateLimited) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func completedEventWithAnUnexpectedShapeFallsBackToTheDeltas() async throws {
+        // `output` is not a list: the details do not decode, the deltas carry the answer.
+        let lines = SSE.delta(Self.zamekJSON) + SSE.event("response.completed", ["response": ["status": "completed", "output": "?"]])
+        #expect(try await service(lines).translate(plToRu) == Self.zamek)
+    }
+
+    @Test func undecodableErrorEventKeepsAKnownCode() async {
+        let lines = SSE.event("error", ["error": "insufficient_quota", "code": 7])
+        await #expect(throws: TranslationError.quotaExceeded) { try await service(lines).translate(plToRu) }
+    }
+
+    @Test func reasoningItemBeforeTheMessageIsSkipped() async throws {
+        // Sol and Astra: a reasoning item comes first, the message second.
+        var lines = SSE.event("response.output_item.added", ["output_index": 0, "item": ["type": "reasoning", "id": "rs_x"]])
+        lines += SSE.event("response.output_item.done", ["output_index": 0, "item": ["type": "reasoning", "id": "rs_x", "summary": []]])
+        lines += SSE.delta(Self.zamekJSON)
+        lines += SSE.event("response.completed", ["response": [
+            "status": "completed",
+            "output": [
+                ["type": "reasoning", "id": "rs_x", "summary": []],
+                ["type": "message", "content": [["type": "output_text", "text": Self.zamekJSON]]],
+            ],
+        ]])
+        #expect(try await service(lines).translate(plToRu) == Self.zamek)
+    }
+
+    @Test func alternativesDoNotRepeatAnyOfTheListedEquivalents() async throws {
+        let json = #"{"source_normalized":"круто","translation":"świetnie, fajnie, super","meaning":"potocznie","alternatives":[{"text":"Fajnie","meaning":"a","source":""},{"text":"fajnie, super","meaning":"a","source":""},{"text":"ekstra","meaning":"b","source":""}],"examples":[],"notes":[]}"#
+        let result = try await service(SSE.stream(json)).translate(ruToPl)
+        #expect(result.alternatives.map(\.text) == ["ekstra"])
+    }
+
+    @Test func stressMarksAreStrippedFromExplanationsToo() {
+        let cleaned = Translation(
+            sourceNormalized: "замок", translation: "zamek", meaning: "за\u{301}мок",
+            examples: [Example(text: "Ста\u{301}рый за\u{301}мок.", translation: "Stary zamek.")],
+            notes: [TranslationNote(label: "Uwaga", text: "замо\u{301}к to zamek do drzwi.")]
+        ).cleaned()
+        #expect(cleaned.meaning == "замок")
+        #expect(cleaned.examples.first?.text == "Старый замок.")
+        #expect(cleaned.notes.first?.text == "замок to zamek do drzwi.")
+    }
+
+    @Test func aStreamedOptionAppearsOnlyWithItsCardText() {
+        let partial = Translation(partialJSON: #"{"source_normalized":"kasa, w sklepie","translation":"касса","meaning":"m","alternatives":[{"text":"бабки","meaning":"potocznie","source":"kasa, fo"#)
+        #expect(partial.alternatives.isEmpty)
+        let closed = Translation(partialJSON: #"{"source_normalized":"kasa, w sklepie","translation":"касса","meaning":"m","alternatives":[{"text":"бабки","meaning":"potocznie","source":"kasa, forsa""#)
+        #expect(closed.alternatives == [Alternative(text: "бабки", source: "kasa, forsa", meaning: "potocznie")])
+    }
+
     @Test func defaultStreamOfAServiceWithoutStreamingYieldsOneCompleteState() async throws {
         struct Plain: TranslationService {
             func translate(_ request: TranslationRequest) async throws -> Translation {
@@ -414,8 +539,8 @@ struct TranslationServiceTests {
     }
 
     @Test func promptAsksForPerOptionSourceOnlyForBaseLanguageInput() {
-        #expect(TranslationPrompt.system(for: plToRu).contains("source: what source_normalized would be if this option were the translation"))
-        #expect(TranslationPrompt.system(for: ruToPl).contains("source: always \"\""))
+        #expect(TranslationPrompt.system(for: plToRu).contains("source: the term with this option's own gloss"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("source: \"\"}"))
     }
 
     @Test func optionsListTheTranslationFirstThenTheAlternatives() {

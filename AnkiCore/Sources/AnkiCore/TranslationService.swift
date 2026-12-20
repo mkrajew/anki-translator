@@ -117,6 +117,8 @@ public enum TranslationError: Error, Equatable, Sendable {
     case missingAPIKey
     case invalidAPIKey
     case rateLimited
+    /// No credit left on the OpenAI account (HTTP 429 `insufficient_quota`).
+    case quotaExceeded
     case refused(String)
     case incomplete(String?)
     case api(status: Int, message: String?)
@@ -157,67 +159,64 @@ public enum TranslationPrompt {
     public static let maxExamples = 6
     public static let maxNotes = 5
 
+    /// The prompt is phrased by role (base-language side, foreign side): the rules that differ by direction are
+    /// picked here, so each request carries only its own (short prompt for `reasoning: none`).
     public static func system(for request: TranslationRequest) -> String {
         let source = request.sourceLanguage
         let target = request.targetLanguage
         let base = request.baseLanguage
+        let baseInput = source.caseInsensitiveCompare(base) == .orderedSame
         // Examples are always in the foreign (non-base) language.
-        let foreign = source.caseInsensitiveCompare(base) == .orderedSame ? target : source
+        let foreign = baseInput ? target : source
         var lines = [
-            "You are a tutor for a \(base)-speaking learner. The user asks how to say a word, phrase or sentence in \(target); the input is \(source).",
-            "Answer the way a good tutor would in a chat: list the ways to say it, each with a plain \(base) explanation, then examples.",
+            "You are a tutor for a \(base)-speaking learner. The user asks how to say a word, phrase or sentence in \(target); the input is \(source). "
+                + "Answer like a good tutor in a chat: the ways to say it, each with a short \(base) explanation, then examples.",
         ]
-        if source.caseInsensitiveCompare(base) != .orderedSame {
-            lines.append(
-                "The input may be written phonetically in \(base) letters instead of the \(source) script "
-                    + "(Russian \"привет\" typed as \"priwiet\"). If so, reconstruct the correct \(source) spelling first."
-            )
+        if !baseInput {
+            lines.append("The input may be typed phonetically in \(base) letters (\"priwiet\" for \"привет\"): read it as \(source).")
         }
         lines += [
-            "Options, in this order:",
-            "1. Input with several senses and no sense named: start with the most likely sense, then the other senses, each sense with its own words "
-                + "(Polish \"kasa\": the cash desk in a shop first, then money). Input that names a sense (\"kasa w sensie pieniądze\", \"zamek w bluzie\"): only that sense; leave the context words out of source_normalized and translation.",
-            "2. Within a sense: if the input word is colloquial or slang, the first option is the matching colloquial or slang word, never the neutral one (money, colloquial \"kasa\": first бабки); "
-                + "then the neutral word and the other registers (neutral, colloquial, slang, formal). List every common colloquial or slang word people really use, not just one of them.",
-            "3. Only real translations of the input, no false friends (mention those in notes).",
-            "JSON fields, in this order:",
-            "- source_normalized: " + sourceRule(source: source, base: base),
-            "- translation: the first option. " + translationRule(source: source, target: target, base: base),
-            "- meaning: the \(base) explanation of translation in a few words: \(base) equivalents, the sense, and the register if not neutral (e.g. \"kasa sklepowa, fiskalna\", \"potocznie: kasa, hajs\"). \"\" for a full sentence.",
-            "- alternatives: up to \(maxAlternatives) further options in the order above, each {text in \(target), source: " + alternativeSourceRule(source: source, base: base) + ", meaning as above}. Never repeat translation. [] for a simple word with no real alternatives and for a sentence.",
-            "- examples: for a single word or phrase, as many short example sentences as are useful (usually 2–4; text in \(foreign), translation in \(base)) that use different options from the list. [] for a list or pair of terms and for a sentence.",
-            "- notes: remarks (at most \(maxNotes)), only when really useful for this input (a false friend, grammar, a curiosity); label: short heading in \(base), text: 1–2 sentences in \(base). Usually [].",
-            "Rules:",
-            "- A list or pair of terms with a separator (\"a / b\"): keep it literally, translate each element, keep the same separator.",
-            "- Keep the form: a word stays a word, a phrase a phrase, a sentence a sentence.",
-            "- Every explanation is in \(base) only; words of other languages appear only as the terms being discussed. No stress marks.",
+            "Input types:",
+            "- Words that name a sense (\"kasa w sensie pieniądze\", \"zamek w bluzie\"): only that sense; the context words stay out of source_normalized and translation.",
+            "- Sentence: translation is the translated sentence; meaning \"\", alternatives [], examples [].",
+            "- List or pair (\"a / b\"): keep it with its separator, translate each element; alternatives [], examples [].",
+            "Options (translation first, then alternatives):",
+            "1. Several senses, none named: every common sense, the most likely first" + (baseInput ? " (\"kasa\": the shop cash desk, then money)" : "") + ".",
+            "2. Within each sense: the neutral word, then the colloquial and slang words people really use today, then formal ones. Colloquial or slang input starts with its colloquial match"
+                + (baseInput ? " (\"hajs\": бабки first)." : " (\"бабки\": \"kasa, forsa\" first)."),
+            "3. Every option translates the input itself, as the same part of speech: no paraphrases, longer forms of the same word, related words or false friends (those go to notes).",
+            "Fields:",
+            "- source_normalized: " + sourceRule(source: source, baseInput: baseInput),
+            "- translation: the first option: " + translationRule(target: target, baseInput: baseInput),
+            "- meaning: a few \(base) words: equivalents, the sense, the register if not neutral (\"potocznie: kasa, forsa\").",
+            "- alternatives: up to \(maxAlternatives) further options {text in \(target), meaning as above, source: " + alternativeSourceRule(baseInput: baseInput) + "}.",
+            "- examples: usually 2–4 {text: a short \(foreign) sentence, translation: its \(base) translation}, using different options.",
+            "- notes: at most \(maxNotes), only if really useful (a false friend, grammar, usage); label: a short \(base) heading, text: 1–2 \(base) sentences. Usually [].",
+            "All explanations in \(base); other languages only for the terms discussed. No stress marks, pronunciation or transcription.",
         ]
         return lines.joined(separator: "\n")
     }
 
-    /// The card text of an option: for base-language input each option carries its own sense gloss.
-    private static func alternativeSourceRule(source: String, base: String) -> String {
-        if source.caseInsensitiveCompare(base) == .orderedSame {
-            return "what source_normalized would be if this option were the translation: always the term itself followed by a comma and a 1–3 word gloss (no parentheses) that pins down this exact option: its closest \(source) equivalent or sense, as in its meaning (\"kasa, w sklepie\" for the cash desk, \"kasa, forsa\" for бабки, \"kasa, szmal\" for бабло); different for each option"
+    /// The card text of a base-language term may be ambiguous ("kasa"), so it carries a short sense gloss;
+    /// the foreign term is searched for duplicates, so it stays clean.
+    private static func sourceRule(source: String, baseInput: Bool) -> String {
+        if baseInput {
+            return "the \(source) term, spelling fixed, without context words. If it has several senses or near-synonyms, add a comma and a 1–3 word \(source) gloss "
+                + "(the closest \(source) equivalent or the sense) of this option (\"zamek, w ubraniu\", \"kasa, w sklepie\"); no parentheses, no gloss for a sentence or list."
         }
-        return "always \"\""
+        return "the \(source) term in \(source) script, spelling fixed, without context words or gloss."
     }
 
-    /// A base-language term may be ambiguous on the card ("kasa"), so it gets a short sense gloss.
-    private static func sourceRule(source: String, base: String) -> String {
-        if source.caseInsensitiveCompare(base) == .orderedSame {
-            return "the term in correct \(source) spelling (typos fixed), without the context words of the input. "
-                + "If the term has several senses or near-synonyms in \(source) (or the input gave a context that picked one), append a 1–3 word gloss after a comma (\"term, gloss\", no parentheses) that pins down what this exact translation means: the closest \(source) equivalent or the sense, e.g. \"zamek, w ubraniu\", \"pilot, urządzenie\", \"ogarnąć, zrozumieć\"; no gloss for a sentence, a list, or a term with one clear translation."
-        }
-        return "the term in correct \(source) spelling (typos fixed, phonetic spelling converted), without any context words and without glosses."
+    /// Base side of the card: a few equivalents are fine (not searched); foreign side: one term.
+    private static func translationRule(target: String, baseInput: Bool) -> String {
+        baseInput
+            ? "one \(target) word or phrase, not a list of synonyms."
+            : "1–3 close \(target) equivalents separated by commas (\"świetnie, fajnie, super\"); later options must not repeat them."
     }
 
-    /// Foreign → base: the card's base-language side may list close equivalents (it is not searched for duplicates).
-    private static func translationRule(source: String, target: String, base: String) -> String {
-        if target.caseInsensitiveCompare(base) == .orderedSame, source.caseInsensitiveCompare(base) != .orderedSame {
-            return "Give 2–3 close \(target) equivalents separated by commas when the term has near-synonyms (e.g. \"świetnie, fajnie, super\"); exact one-to-one is not required, a single word only if there is really just one."
-        }
-        return "A single \(target) word or phrase."
+    /// For base-language input each option carries its own card text with its own gloss.
+    private static func alternativeSourceRule(baseInput: Bool) -> String {
+        baseInput ? "the term with this option's own gloss (\"kasa, forsa\" for бабки), different for each option" : "\"\""
     }
 
     /// JSON Schema for Structured Outputs (`strict`: all properties required, no extra properties).
@@ -237,7 +236,8 @@ public enum TranslationPrompt {
             ("source_normalized", string),
             ("translation", string),
             ("meaning", string),
-            ("alternatives", list(object([("text", string), ("source", string), ("meaning", string)]))),
+            // `source` after `meaning`: the gloss on the card follows the explanation of the option.
+            ("alternatives", list(object([("text", string), ("meaning", string), ("source", string)]))),
             ("examples", list(object([("text", string), ("translation", string)]))),
             ("notes", list(object([("label", string), ("text", string)]))),
         ])
@@ -248,6 +248,7 @@ public enum TranslationPrompt {
 /// properties decides the order the model writes them (card fields first).
 enum JSONOut {
     case string(String)
+    case number(Double)
     case bool(Bool)
     case array([JSONOut])
     case object([(String, JSONOut)])
@@ -255,6 +256,7 @@ enum JSONOut {
     func render() -> String {
         switch self {
         case .string(let value): Self.quote(value)
+        case .number(let value): value == value.rounded() && abs(value) < 1e15 ? String(Int64(value)) : String(value)
         case .bool(let value): value ? "true" : "false"
         case .array(let items): "[" + items.map { $0.render() }.joined(separator: ",") + "]"
         case .object(let members): "{" + members.map { Self.quote($0.0) + ":" + $0.1.render() }.joined(separator: ",") + "}"

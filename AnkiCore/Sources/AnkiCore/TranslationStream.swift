@@ -11,9 +11,11 @@ extension Translation {
             sourceNormalized: root["source_normalized"]?.string ?? "",
             translation: root["translation"]?.string ?? "",
             meaning: root["meaning"]?.string ?? "",
+            // `source` is the last member: an option shows once it is there, so its card text is never missing.
             alternatives: (root["alternatives"]?.items ?? []).compactMap { item in
-                guard let text = item["text"]?.string, let meaning = item["meaning"]?.string else { return nil }
-                return Alternative(text: text, source: item["source"]?.string ?? "", meaning: meaning)
+                guard let text = item["text"]?.string, let meaning = item["meaning"]?.string,
+                      let source = item["source"]?.string else { return nil }
+                return Alternative(text: text, source: source, meaning: meaning)
             },
             examples: (root["examples"]?.items ?? []).compactMap { item in
                 guard let text = item["text"]?.string, let translation = item["translation"]?.string else { return nil }
@@ -27,36 +29,41 @@ extension Translation {
         self = cleaned()
     }
 
-    /// Trims values, drops empty items and repeats of the translation, caps the lists
+    /// Trims values, strips stress marks, drops empty items and repeats of the translation, caps the lists
     /// (`TranslationPrompt.maxAlternatives`, `maxExamples`, `maxNotes`).
     func cleaned() -> Translation {
-        func trimmed(_ value: String) -> String { value.trimmingCharacters(in: .whitespacesAndNewlines) }
-        /// Stress marks (combining acute) are not wanted in terms. Composed first, so "ś", "ć" or "ó" typed as
+        /// Stress marks (combining acute) are not wanted anywhere. Composed first, so "ś", "ć" or "ó" typed as
         /// letter + combining mark are not stripped to plain letters.
-        func term(_ value: String) -> String {
+        func clean(_ value: String) -> String {
             let composed = value.precomposedStringWithCanonicalMapping
-            return trimmed(String(String.UnicodeScalarView(composed.unicodeScalars.filter { $0.value != 0x0301 })))
+            return String(String.UnicodeScalarView(composed.unicodeScalars.filter { $0.value != 0x0301 }))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        let translation = term(translation)
-        var seen: Set<String> = [translation.lowercased()]
+        let translation = clean(translation)
+        // A base-language translation may list equivalents ("świetnie, fajnie, super"): none of them is repeated.
+        var seen = Set([translation.lowercased()] + translation.lowercased().split(separator: ",").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        })
         var alternatives: [Alternative] = []
         for alternative in self.alternatives {
-            let text = term(alternative.text)
-            guard !text.isEmpty, seen.insert(text.lowercased()).inserted else { continue }
-            alternatives.append(Alternative(text: text, source: term(alternative.source), meaning: trimmed(alternative.meaning)))
+            let text = clean(alternative.text)
+            // Also drops a part of the listed equivalents ("fajnie, super").
+            let parts = text.lowercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            guard !text.isEmpty, !parts.allSatisfy(seen.contains), seen.insert(text.lowercased()).inserted else { continue }
+            alternatives.append(Alternative(text: text, source: clean(alternative.source), meaning: clean(alternative.meaning)))
         }
         let examples = self.examples.compactMap { example -> Example? in
-            let text = trimmed(example.text)
-            return text.isEmpty ? nil : Example(text: text, translation: trimmed(example.translation))
+            let text = clean(example.text)
+            return text.isEmpty ? nil : Example(text: text, translation: clean(example.translation))
         }
         let notes = self.notes.compactMap { note -> TranslationNote? in
-            let text = trimmed(note.text)
-            return text.isEmpty ? nil : TranslationNote(label: trimmed(note.label), text: text)
+            let text = clean(note.text)
+            return text.isEmpty ? nil : TranslationNote(label: clean(note.label), text: text)
         }
         return Translation(
-            sourceNormalized: term(sourceNormalized),
+            sourceNormalized: clean(sourceNormalized),
             translation: translation,
-            meaning: trimmed(meaning),
+            meaning: clean(meaning),
             alternatives: Array(alternatives.prefix(TranslationPrompt.maxAlternatives)),
             examples: Array(examples.prefix(TranslationPrompt.maxExamples)),
             notes: Array(notes.prefix(TranslationPrompt.maxNotes)),
@@ -82,8 +89,11 @@ struct TranslationStreamDecoder {
         guard !isFinished, line.hasPrefix("data:") else { return nil }
         var payload = line.dropFirst(5)
         if payload.first == " " { payload = payload.dropFirst() }
-        guard payload != "[DONE]", let event = try? JSONDecoder().decode(Event.self, from: Data(payload.utf8)) else {
-            return nil
+        guard payload != "[DONE]" else { return nil }
+        let data = Data(payload.utf8)
+        guard let event = try? JSONDecoder().decode(Event.self, from: data) else {
+            // An event whose details changed shape: the terminal ones still end the stream.
+            return try consumeUndecodable(type: (try? JSONDecoder().decode(EventType.self, from: data))?.type, payload: payload)
         }
         switch event.type {
         case "response.output_text.delta":
@@ -105,11 +115,30 @@ struct TranslationStreamDecoder {
             throw Self.error(code: event.response?.error?.code, message: event.response?.error?.message)
         case "error":
             isFinished = true
-            throw Self.error(code: event.code, message: event.message)
+            throw Self.error(code: event.code ?? event.error?.code, message: event.message ?? event.error?.message)
         default:
             break
         }
         return nil
+    }
+
+    /// Fallback for an event that does not decode: `response.completed` uses the deltas received so far.
+    private mutating func consumeUndecodable(type: String?, payload: Substring) throws -> Translation? {
+        switch type {
+        case "response.completed":
+            isFinished = true
+            return publish(try finalAnswer(nil))
+        case "response.incomplete":
+            isFinished = true
+            throw TranslationError.incomplete(nil)
+        case "response.failed", "error":
+            isFinished = true
+            // The known codes still get their own message.
+            let code = ["insufficient_quota", "rate_limit_exceeded", "invalid_api_key"].first { payload.contains("\"\($0)\"") }
+            throw Self.error(code: code, message: nil)
+        default:
+            return nil
+        }
     }
 
     /// The stream ended: without a terminal event the answer is truncated.
@@ -144,7 +173,8 @@ struct TranslationStreamDecoder {
 
     private static func error(code: String?, message: String?) -> TranslationError {
         switch code {
-        case "rate_limit_exceeded", "insufficient_quota": .rateLimited
+        case "rate_limit_exceeded": .rateLimited
+        case "insufficient_quota": .quotaExceeded
         case "invalid_api_key": .invalidAPIKey
         default: .api(status: 500, message: message)
         }
@@ -187,8 +217,13 @@ struct TranslationStreamDecoder {
         var delta: String?
         var refusal: String?
         var response: Response?
-        /// `error` event.
+        /// `error` event: flat, or nested in `error`.
         var code: String?
         var message: String?
+        var error: Response.Failure?
+    }
+
+    private struct EventType: Decodable {
+        var type: String
     }
 }

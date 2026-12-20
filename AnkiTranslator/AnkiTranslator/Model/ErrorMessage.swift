@@ -45,6 +45,8 @@ enum ErrorMessage {
             String(localized: "Nieprawidłowy klucz OpenAI. Sprawdź go w Ustawieniach.")
         case .rateLimited:
             String(localized: "Limit zapytań OpenAI wyczerpany. Spróbuj za chwilę.")
+        case .quotaExceeded:
+            String(localized: "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com.")
         case .refused, .incomplete, .api, .malformedResponse:
             String(localized: "Nie udało się przetłumaczyć. Spróbuj ponownie.")
         }

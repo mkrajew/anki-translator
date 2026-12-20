@@ -331,6 +331,21 @@ struct TranslatorViewModelTests {
         #expect(!viewModel.isTranslating)
     }
 
+    @Test func optionsThatArrivedCanBeChosenAfterTheStreamBrokeOff() async {
+        services.translator.states = [Translation(
+            sourceNormalized: "kasa, w sklepie", translation: "касса",
+            alternatives: [Alternative(text: "бабки", source: "kasa, forsa", meaning: "potocznie")]
+        )]
+        services.translator.streamError = URLError(.networkConnectionLost)
+        viewModel.input = "kasa"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.translation.isComplete == false)
+        await viewModel.selectOption(at: 1)
+        #expect(viewModel.result?.selectedIndex == 1)
+        #expect(viewModel.foreignText == "бабки")
+        #expect(viewModel.baseText == "kasa, forsa")
+    }
+
     @Test func streamFailureBeforeCardFieldsShowsTheError() async {
         services.translator.states = [Translation(sourceNormalized: "lotnisko")]
         services.translator.streamError = TranslationError.rateLimited

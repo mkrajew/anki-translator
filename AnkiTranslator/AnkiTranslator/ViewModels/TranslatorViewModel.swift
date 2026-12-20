@@ -164,8 +164,9 @@ final class TranslatorViewModel {
 
     /// Selects an option (0 is the first, then the alternatives in the model's order). The list keeps its order;
     /// only the selection and the card fields change. Not while the answer is still streaming: the list is still growing.
+    /// After a stream that broke off, the options that did arrive can be chosen.
     func selectOption(at index: Int) async {
-        guard var current = result, !hasAdded, !isTranslating, current.translation.isComplete,
+        guard var current = result, !hasAdded, !isTranslating,
               current.translation.options.indices.contains(index), index != current.selectedIndex else { return }
         current.selectedIndex = index
         result = current

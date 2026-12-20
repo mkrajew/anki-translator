@@ -27,6 +27,11 @@ enum APIKeyCheck: Equatable {
 /// Accounts and service wiring. Secrets only in the Keychain.
 @Observable
 final class AppEnvironment: AppServices {
+    /// One session for every translation, so the connection to OpenAI is reused (a new `URLSession` per request
+    /// pays DNS, TCP and TLS each time). 120 s between packets: with high reasoning efforts the stream may be
+    /// silent while the model thinks.
+    nonisolated static let openAITransport = URLSessionTransport(timeout: 120)
+
     let settings: AppSettings
     private let secrets: any SecretStore
     /// (credentials, saved session, session-change callback) → service.
@@ -47,7 +52,7 @@ final class AppEnvironment: AppServices {
             AnkiWebClient(credentials: $0, session: $1 ?? AnkiWebSession(), onSessionChange: $2)
         },
         makeTranslationService: @escaping @Sendable (String, String, String?) -> any TranslationService = { key, model, effort in
-            OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort)
+            OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort, transport: AppEnvironment.openAITransport)
         }
     ) {
         self.settings = settings
