@@ -43,6 +43,7 @@ struct TranslatorView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Tłumacz")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }

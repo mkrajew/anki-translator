@@ -120,6 +120,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Ustawienia")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Gotowe") { dismiss() }

@@ -192,7 +192,7 @@ public enum TranslationPrompt {
     /// The card text of an option: for base-language input each option carries its own sense gloss.
     private static func alternativeSourceRule(source: String, base: String) -> String {
         if source.caseInsensitiveCompare(base) == .orderedSame {
-            return "what source_normalized would be if this option were the translation, with the gloss of this option's sense (\"kasa (w sklepie)\" for the cash desk, \"kasa (pieniądze)\" for money); the same as source_normalized when the sense is the same"
+            return "what source_normalized would be if this option were the translation: always the term itself followed by a gloss in parentheses that pins down this exact option: its closest \(source) equivalent or sense, as in its meaning (\"kasa (w sklepie)\" for the cash desk, \"kasa (forsa)\" for бабки, \"kasa (szmal)\" for бабло); different for each option"
         }
         return "always \"\""
     }
@@ -201,7 +201,7 @@ public enum TranslationPrompt {
     private static func sourceRule(source: String, base: String) -> String {
         if source.caseInsensitiveCompare(base) == .orderedSame {
             return "the term in correct \(source) spelling (typos fixed), without the context words of the input. "
-                + "If the term has several unrelated senses (or the input gave a context that picked one), append a 1–3 word gloss of the chosen sense in parentheses, e.g. \"zamek (w ubraniu)\", \"pilot (urządzenie)\"; no gloss for an unambiguous term, a sentence or a list."
+                + "If the term has several senses or near-synonyms in \(source) (or the input gave a context that picked one), append a 1–3 word gloss in parentheses that pins down what this exact translation means: the closest \(source) equivalent or the sense, e.g. \"zamek (w ubraniu)\", \"pilot (urządzenie)\", \"ogarnąć (zrozumieć)\"; no gloss for a sentence, a list, or a term with one clear translation."
         }
         return "the term in correct \(source) spelling (typos fixed, phonetic spelling converted), without any context words and without glosses."
     }
