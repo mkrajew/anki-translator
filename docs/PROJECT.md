@@ -1,6 +1,6 @@
 # Anki Translator — dokumentacja projektu
 
-Status: **v0.3.6** · 2026-12-20 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
+Status: **v0.4.0** · 2026-12-20 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
 
 ---
 
@@ -292,7 +292,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 |---|---|---|
 | v0.2 ✅ | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
 | v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.6 | U5, U6, U10 (U9) |
-| v0.4 | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
+| v0.4 ✅ | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
 | v0.5 ✅ | Ikona aplikacji — wydana w v0.3.1 (powstała przed v0.4, numer „v0.5” zostaje tylko jako nazwa zadania) | U1 |
 | v0.6 | Nowa talia z aplikacji, czyszczenie profili po zmianie konta | U2 + backlog |
 
@@ -311,6 +311,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.3.4 | `e10a53b` | Glosa po przecinku zamiast nawiasów |
 | v0.3.5 | `9acdd22` | Stabilna lista opcji, wybór rozwija w miejscu |
 | v0.3.6 | `bc93354` | Poprawki integracji OpenAI, prompt bez sprzeczności, ewaluacja na żywo |
+| v0.4.0 | `4cb0562` | Dowolny język docelowy, profil po języku, tłumaczenie bez profilu |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
