@@ -1,0 +1,74 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.30196,0.72157,1.00000,1.00000",
+      "srgb:0.10980,0.43137,0.91765,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Top",
+      "layers": [
+        {
+          "name": "glyph-a",
+          "image-name": "glyph-a.svg",
+          "glass": false
+        },
+        {
+          "name": "glyph-wen",
+          "image-name": "glyph-wen.svg",
+          "glass": false
+        },
+        {
+          "name": "top",
+          "image-name": "top.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Lemon",
+      "layers": [
+        {
+          "name": "lemon",
+          "image-name": "lemon.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Glass",
+      "layers": [
+        {
+          "name": "glass",
+          "image-name": "glass.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Koncepcja 5 — Zagięcie</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0064D2}a:hover{color:#004A9C}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; padding: 48px; display: flex; gap: 48px; align-items: center; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1D1D1F">
+<svg viewBox="0 0 1024 1024" width="464" height="464" role="img" aria-label="Ikona: granatowa fiszka z zagiętym białym rogiem, spod którego widać żółtą warstwę" style="flex: none; filter: drop-shadow(0 24px 40px rgba(10, 20, 60, 0.3))">
+<defs><clipPath id="zac"><rect width="1024" height="1024" rx="230"/></clipPath><linearGradient id="zaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A3A75"/><stop offset="1" stop-color="#121A3A"/></linearGradient><linearGradient id="zap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE2F2"/></linearGradient><linearGradient id="zau" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD85E"/><stop offset="1" stop-color="#FFAE1F"/></linearGradient><filter id="zas" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dx="-10" dy="24" stdDeviation="26" flood-color="#000000" flood-opacity="0.45"/></filter></defs>
+<g clip-path="url(#zac)">
+<rect width="1024" height="1024" fill="url(#zau)"/>
+<polygon points="0,0 560,0 1024,464 1024,1024 0,1024" fill="url(#zaf)"/>
+<polygon points="560,0 560,464 1024,464" fill="url(#zap)" filter="url(#zas)"/>
+</g>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6E6E73">Koncepcja 5 · granat i żółć</div>
+<h1 style="margin: -10px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Zagięcie</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3A3A3C">Cała ikona to fiszka. Zagięty róg odsłania to, co pod spodem — tłumaczenie. Gest „podejrzyj odpowiedź”, bez liter i bez strzałek.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: #3A3A3C">
+<div><strong style="color: #1E7F3C">+</strong> czysta geometria, rozpoznawalna z daleka</div>
+<div><strong style="color: #B4361F">−</strong> abstrakcyjna — znaczenie trzeba raz załapać</div>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 6px">
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="zbc"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+<g clip-path="url(#zbc)">
+<rect width="1024" height="1024" fill="#FFC23D"/>
+<polygon points="0,0 560,0 1024,464 1024,1024 0,1024" fill="#1E2A55"/>
+<polygon points="560,0 560,464 1024,464" fill="#FFFFFF"/>
+</g></svg>
+<div style="font-size: 12px; color: #3C3C43">Jasna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #1C1C1E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="zdc"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+<g clip-path="url(#zdc)">
+<rect width="1024" height="1024" fill="#FFC23D"/>
+<polygon points="0,0 560,0 1024,464 1024,1024 0,1024" fill="#0D1222"/>
+<polygon points="560,0 560,464 1024,464" fill="#3A4466"/>
+</g></svg>
+<div style="font-size: 12px; color: #C7C7CC">Ciemna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #3A3A3C; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="ztc"><rect width="1024" height="1024" rx="230"/></clipPath></defs>
+<g clip-path="url(#ztc)">
+<rect width="1024" height="1024" fill="#EDEDED"/>
+<polygon points="0,0 560,0 1024,464 1024,1024 0,1024" fill="#1F1F1F"/>
+<polygon points="560,0 560,464 1024,464" fill="#8E8E8E"/>
+</g></svg>
+<div style="font-size: 12px; color: #E5E5EA">Przyciemniana</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

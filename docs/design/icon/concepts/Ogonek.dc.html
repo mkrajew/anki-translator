@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Koncepcja 8 — Ogonek</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0064D2}a:hover{color:#004A9C}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; padding: 48px; display: flex; gap: 48px; align-items: center; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1D1D1F">
+<svg viewBox="0 0 1024 1024" width="464" height="464" role="img" aria-label="Ikona: geometryczna litera ą, biała z żółtym ogonkiem, na czerwonym tle" style="flex: none; filter: drop-shadow(0 24px 40px rgba(120, 10, 25, 0.28))">
+<defs><linearGradient id="oab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6555"/><stop offset="1" stop-color="#D42739"/></linearGradient><linearGradient id="oaw" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="710"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFE6E3"/></linearGradient><filter id="oas" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#6E0010" flood-opacity="0.35"/></filter></defs><rect width="1024" height="1024" rx="230" fill="url(#oab)"/>
+<g fill="none" stroke-linecap="round" filter="url(#oas)">
+<circle cx="496" cy="420" r="230" stroke="url(#oaw)" stroke-width="120"/>
+<line x1="726" y1="190" x2="726" y2="650" stroke="url(#oaw)" stroke-width="120"/>
+<path d="M726 670 C640 760 650 850 770 840" stroke="#FFD66B" stroke-width="72"/>
+</g>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6E6E73">Koncepcja 8 · czerwono-biała</div>
+<h1 style="margin: -10px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Ogonek</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3A3A3C">Geometryczne „ą” — znak rozpoznawczy polszczyzny. Aplikacja dla Polaka uczącego się języków: punktem wyjścia zawsze jest polski.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: #3A3A3C">
+<div><strong style="color: #1E7F3C">+</strong> najbardziej autorska, mocna jak logotyp</div>
+<div><strong style="color: #B4361F">−</strong> kolory blisko flagi; dla obcokrajowca mniej czytelna</div>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 6px">
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs><rect width="1024" height="1024" rx="230" fill="#E8413F"/>
+<g fill="none" stroke-linecap="round">
+<circle cx="496" cy="420" r="230" stroke="#FFFFFF" stroke-width="120"/>
+<line x1="726" y1="190" x2="726" y2="650" stroke="#FFFFFF" stroke-width="120"/>
+<path d="M726 670 C640 760 650 850 770 840" stroke="#FFD66B" stroke-width="72"/>
+</g></svg>
+<div style="font-size: 12px; color: #3C3C43">Jasna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #1C1C1E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs><rect width="1024" height="1024" rx="230" fill="#1E1012"/>
+<g fill="none" stroke-linecap="round">
+<circle cx="496" cy="420" r="230" stroke="#FF6B5E" stroke-width="120"/>
+<line x1="726" y1="190" x2="726" y2="650" stroke="#FF6B5E" stroke-width="120"/>
+<path d="M726 670 C640 760 650 850 770 840" stroke="#FFD66B" stroke-width="72"/>
+</g></svg>
+<div style="font-size: 12px; color: #C7C7CC">Ciemna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #3A3A3C; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs><rect width="1024" height="1024" rx="230" fill="#1F1F1F"/>
+<g fill="none" stroke-linecap="round">
+<circle cx="496" cy="420" r="230" stroke="#EDEDED" stroke-width="120"/>
+<line x1="726" y1="190" x2="726" y2="650" stroke="#EDEDED" stroke-width="120"/>
+<path d="M726 670 C640 760 650 850 770 840" stroke="#9E9E9E" stroke-width="72"/>
+</g></svg>
+<div style="font-size: 12px; color: #E5E5EA">Przyciemniana</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

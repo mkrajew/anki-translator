@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Koncepcja 10 — Mapa pism</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0064D2}a:hover{color:#004A9C}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; padding: 48px; display: flex; gap: 48px; align-items: center; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1D1D1F">
+<svg viewBox="0 0 1024 1024" width="464" height="464" role="img" aria-label="Ikona: kobaltowy glob z literami A, Я, あ i Ω zamiast kontynentów na pomarańczowym tle" style="flex: none; filter: drop-shadow(0 24px 40px rgba(140, 50, 0, 0.28))">
+<defs><clipPath id="mac"><circle cx="512" cy="512" r="330"/></clipPath><linearGradient id="mab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset="1" stop-color="#FF6A3D"/></linearGradient><radialGradient id="mag" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#5B9BFF"/><stop offset="1" stop-color="#1636B0"/></radialGradient><filter id="mas" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#8A2A00" flood-opacity="0.4"/></filter></defs>
+<rect width="1024" height="1024" rx="230" fill="url(#mab)"/>
+<circle cx="512" cy="512" r="330" fill="url(#mag)" filter="url(#mas)"/>
+<g clip-path="url(#mac)" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8">
+<ellipse cx="512" cy="512" rx="220" ry="330"/><ellipse cx="512" cy="512" rx="105" ry="330"/><line x1="180" y1="512" x2="844" y2="512"/>
+</g>
+<text x="395" y="440" font-size="210" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text><text x="660" y="380" font-size="130" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(660 380) scale(0.85 1) translate(-660 -380)">Я</text><text x="655" y="605" font-size="140" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(655 605) scale(0.85 1) translate(-655 -605)">あ</text><text x="445" y="690" font-size="110" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">Ω</text>
+<circle cx="512" cy="512" r="327" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="6"/>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6E6E73">Koncepcja 10 · pomarańcz i kobalt</div>
+<h1 style="margin: -10px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Mapa pism</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3A3A3C">Glob, na którym zamiast kontynentów leżą litery różnych pism: A, Я, あ, Ω. Mapa świata zrobiona z języków.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: #3A3A3C">
+<div><strong style="color: #1E7F3C">+</strong> jednoznacznie o językach, mocny kontrast kolorów</div>
+<div><strong style="color: #B4361F">−</strong> litery muszą być ścieżkami, żeby wyglądały wszędzie tak samo</div>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 6px">
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="mbc"><circle cx="512" cy="512" r="330"/></clipPath></defs>
+<rect width="1024" height="1024" rx="230" fill="#FF8A42"/>
+<circle cx="512" cy="512" r="330" fill="#2456D6"/>
+<g clip-path="url(#mbc)" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8">
+<ellipse cx="512" cy="512" rx="220" ry="330"/><ellipse cx="512" cy="512" rx="105" ry="330"/><line x1="180" y1="512" x2="844" y2="512"/>
+</g>
+<text x="395" y="440" font-size="210" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text><text x="660" y="380" font-size="130" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(660 380) scale(0.85 1) translate(-660 -380)">Я</text><text x="655" y="605" font-size="140" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(655 605) scale(0.85 1) translate(-655 -605)">あ</text><text x="445" y="690" font-size="110" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">Ω</text>
+<circle cx="512" cy="512" r="327" fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="6"/></svg>
+<div style="font-size: 12px; color: #3C3C43">Jasna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #1C1C1E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="mdc"><circle cx="512" cy="512" r="330"/></clipPath></defs>
+<rect width="1024" height="1024" rx="230" fill="#140E0A"/>
+<circle cx="512" cy="512" r="330" fill="#2456D6"/>
+<g clip-path="url(#mdc)" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8">
+<ellipse cx="512" cy="512" rx="220" ry="330"/><ellipse cx="512" cy="512" rx="105" ry="330"/><line x1="180" y1="512" x2="844" y2="512"/>
+</g>
+<text x="395" y="440" font-size="210" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text><text x="660" y="380" font-size="130" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(660 380) scale(0.85 1) translate(-660 -380)">Я</text><text x="655" y="605" font-size="140" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(655 605) scale(0.85 1) translate(-655 -605)">あ</text><text x="445" y="690" font-size="110" fill="#FFFFFF" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">Ω</text>
+<circle cx="512" cy="512" r="327" fill="none" stroke="#FF9A4D" stroke-opacity="0.5" stroke-width="6"/></svg>
+<div style="font-size: 12px; color: #C7C7CC">Ciemna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #3A3A3C; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><clipPath id="mtc"><circle cx="512" cy="512" r="330"/></clipPath></defs>
+<rect width="1024" height="1024" rx="230" fill="#1F1F1F"/>
+<circle cx="512" cy="512" r="330" fill="#5A5A5A"/>
+<g clip-path="url(#mtc)" fill="none" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="8">
+<ellipse cx="512" cy="512" rx="220" ry="330"/><ellipse cx="512" cy="512" rx="105" ry="330"/><line x1="180" y1="512" x2="844" y2="512"/>
+</g>
+<text x="395" y="440" font-size="210" fill="#EDEDED" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">A</text><text x="660" y="380" font-size="130" fill="#EDEDED" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(660 380) scale(0.85 1) translate(-660 -380)">Я</text><text x="655" y="605" font-size="140" fill="#EDEDED" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="translate(655 605) scale(0.85 1) translate(-655 -605)">あ</text><text x="445" y="690" font-size="110" fill="#EDEDED" font-family="-apple-system, 'SF Pro Rounded', 'Hiragino Sans', system-ui, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">Ω</text>
+<circle cx="512" cy="512" r="327" fill="none" stroke="#BDBDBD" stroke-opacity="0.5" stroke-width="6"/></svg>
+<div style="font-size: 12px; color: #E5E5EA">Przyciemniana</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

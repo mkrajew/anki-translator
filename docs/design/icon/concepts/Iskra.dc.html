@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Koncepcja 3 — Iskra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0064D2}a:hover{color:#004A9C}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; padding: 48px; display: flex; gap: 48px; align-items: center; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1D1D1F">
+<svg viewBox="0 0 1024 1024" width="464" height="464" role="img" aria-label="Ikona: fiszka z liniami tekstu i żółtą iskrą na koralowym tle" style="flex: none; filter: drop-shadow(0 24px 40px rgba(140, 20, 50, 0.25))">
+<defs>
+<linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8C5A"/><stop offset="1" stop-color="#F0386B"/></linearGradient>
+<linearGradient id="cd3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFEDE8"/></linearGradient>
+<linearGradient id="sp3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEC94"/><stop offset="1" stop-color="#FFBE3A"/></linearGradient>
+<filter id="sh3" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="28" stdDeviation="30" flood-color="#7A0F2E" flood-opacity="0.35"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="230" fill="url(#bg3)"/>
+<g filter="url(#sh3)">
+<rect x="232" y="382" width="560" height="400" rx="72" fill="url(#cd3)"/>
+</g>
+<g stroke-linecap="round">
+<line x1="312" y1="500" x2="540" y2="500" stroke="#F2556B" stroke-width="44"/>
+<line x1="312" y1="590" x2="712" y2="590" stroke="#FBCFC5" stroke-width="36"/>
+<line x1="312" y1="680" x2="600" y2="680" stroke="#FBCFC5" stroke-width="36"/>
+</g>
+<g fill="url(#sp3)" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="10" stroke-linejoin="round">
+<path d="M720 230 C735 340 760 365 870 380 C760 395 735 420 720 530 C705 420 680 395 570 380 C680 365 705 340 720 230 Z"/>
+<path d="M850 200 C855 238 862 245 900 250 C862 255 855 262 850 300 C845 262 838 255 800 250 C838 245 845 238 850 200 Z"/>
+</g>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6E6E73">Koncepcja 3 · koralowa</div>
+<h1 style="margin: -10px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Iskra</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3A3A3C">Fiszka, którą „pisze” model: linie tekstu i iskra na rogu. Pokazuje, co aplikacja robi naprawdę — generuje gotową kartę.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: #3A3A3C">
+<div><strong style="color: #1E7F3C">+</strong> ciepły kolor, odstaje od niebieskich aplikacji</div>
+<div><strong style="color: #B4361F">−</strong> iskra to dziś bardzo popularny symbol AI</div>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 6px">
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><linearGradient id="v3a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8C5A"/><stop offset="1" stop-color="#F0386B"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#v3a)"/><rect x="232" y="382" width="560" height="400" rx="72" fill="#FFFFFF"/><g stroke-linecap="round"><line x1="312" y1="500" x2="540" y2="500" stroke="#F2556B" stroke-width="44"/><line x1="312" y1="590" x2="712" y2="590" stroke="#FBCFC5" stroke-width="36"/><line x1="312" y1="680" x2="600" y2="680" stroke="#FBCFC5" stroke-width="36"/></g><g fill="#FFD25E" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"><path d="M720 230 C735 340 760 365 870 380 C760 395 735 420 720 530 C705 420 680 395 570 380 C680 365 705 340 720 230 Z"/><path d="M850 200 C855 238 862 245 900 250 C862 255 855 262 850 300 C845 262 838 255 800 250 C838 245 845 238 850 200 Z"/></g></svg>
+<div style="font-size: 12px; color: #3C3C43">Jasna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #1C1C1E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs><linearGradient id="v3b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26171C"/><stop offset="1" stop-color="#110A0D"/></linearGradient></defs><rect width="1024" height="1024" rx="230" fill="url(#v3b)"/><rect x="232" y="382" width="560" height="400" rx="72" fill="#FF6F5E"/><g stroke-linecap="round"><line x1="312" y1="500" x2="540" y2="500" stroke="#FFFFFF" stroke-width="44"/><line x1="312" y1="590" x2="712" y2="590" stroke="#FFD5CC" stroke-opacity="0.7" stroke-width="36"/><line x1="312" y1="680" x2="600" y2="680" stroke="#FFD5CC" stroke-opacity="0.7" stroke-width="36"/></g><g fill="#FFD25E" stroke="#1A1013" stroke-width="14" stroke-linejoin="round"><path d="M720 230 C735 340 760 365 870 380 C760 395 735 420 720 530 C705 420 680 395 570 380 C680 365 705 340 720 230 Z"/><path d="M850 200 C855 238 862 245 900 250 C862 255 855 262 850 300 C845 262 838 255 800 250 C838 245 845 238 850 200 Z"/></g></svg>
+<div style="font-size: 12px; color: #C7C7CC">Ciemna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #3A3A3C; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#1F1F1F"/><rect x="232" y="382" width="560" height="400" rx="72" fill="#EDEDED"/><g stroke-linecap="round"><line x1="312" y1="500" x2="540" y2="500" stroke="#1F1F1F" stroke-width="44"/><line x1="312" y1="590" x2="712" y2="590" stroke="#A8A8A8" stroke-width="36"/><line x1="312" y1="680" x2="600" y2="680" stroke="#A8A8A8" stroke-width="36"/></g><g fill="#FFFFFF" stroke="#1F1F1F" stroke-width="14" stroke-linejoin="round"><path d="M720 230 C735 340 760 365 870 380 C760 395 735 420 720 530 C705 420 680 395 570 380 C680 365 705 340 720 230 Z"/><path d="M850 200 C855 238 862 245 900 250 C862 255 855 262 850 300 C845 262 838 255 800 250 C838 245 845 238 850 200 Z"/></g></svg>
+<div style="font-size: 12px; color: #E5E5EA">Przyciemniana</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

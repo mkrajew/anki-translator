@@ -1,0 +1,90 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.21176,0.74510,1.00000,1.00000",
+      "srgb:0.03922,0.33333,0.85490,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Bubble",
+      "layers": [
+        {
+          "name": "glyph-a",
+          "image-name": "glyph-a.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "glyph-wen",
+          "image-name": "glyph-wen.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.81176,0.87843,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "bubble",
+          "image-name": "bubble.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.6
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Lemon",
+      "layers": [
+        {
+          "name": "lemon",
+          "image-name": "lemon.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Glass",
+      "layers": [
+        {
+          "name": "glass",
+          "image-name": "glass.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

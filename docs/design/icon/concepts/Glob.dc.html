@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Koncepcja 11 — Mówiący glob</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0064D2}a:hover{color:#004A9C}
+</style>
+</helmet>
+<div style="width: 960px; height: 560px; box-sizing: border-box; padding: 48px; display: flex; gap: 48px; align-items: center; background: #F5F5F7; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1D1D1F">
+<svg viewBox="0 0 1024 1024" width="464" height="464" role="img" aria-label="Ikona: biały glob z siatką południków i ogonkiem dymka na turkusowo-niebieskim tle" style="flex: none; filter: drop-shadow(0 24px 40px rgba(5, 50, 110, 0.28))">
+<defs><linearGradient id="gab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BC6C8"/><stop offset="1" stop-color="#1A6ED8"/></linearGradient><linearGradient id="gaw" gradientUnits="userSpaceOnUse" x1="0" y1="160" x2="0" y2="850"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E2F4FF"/></linearGradient><filter id="gas" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#06306E" flood-opacity="0.35"/></filter></defs>
+<rect width="1024" height="1024" rx="230" fill="url(#gab)"/>
+<g filter="url(#gas)">
+<path d="M300 640 L210 830 L400 720 Z" fill="url(#gaw)" stroke="url(#gaw)" stroke-width="24" stroke-linejoin="round"/>
+<circle cx="530" cy="470" r="290" fill="#FFFFFF" fill-opacity="0.16" stroke="url(#gaw)" stroke-width="40"/>
+<g fill="none" stroke="url(#gaw)" stroke-width="26" stroke-linecap="round">
+<ellipse cx="530" cy="470" rx="130" ry="290"/><line x1="240" y1="470" x2="820" y2="470"/>
+<line x1="276" y1="330" x2="784" y2="330"/><line x1="276" y1="610" x2="784" y2="610"/>
+</g></g>
+</svg>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6E6E73">Koncepcja 11 · turkus i błękit</div>
+<h1 style="margin: -10px 0 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Mówiący glob</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; color: #3A3A3C">Glob, który mówi: siatka południków w kształcie dymka. Najprostszy i najbardziej oczywisty znak „języki świata”.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4; color: #3A3A3C">
+<div><strong style="color: #1E7F3C">+</strong> czytelny w każdym rozmiarze, zero wątpliwości co do funkcji</div>
+<div><strong style="color: #B4361F">−</strong> oczywisty — podobne ikony już istnieją</div>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 6px">
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs>
+<rect width="1024" height="1024" rx="230" fill="#1F97D0"/>
+<g>
+<path d="M300 640 L210 830 L400 720 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="round"/>
+<circle cx="530" cy="470" r="290" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-width="40"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round">
+<ellipse cx="530" cy="470" rx="130" ry="290"/><line x1="240" y1="470" x2="820" y2="470"/>
+<line x1="276" y1="330" x2="784" y2="330"/><line x1="276" y1="610" x2="784" y2="610"/>
+</g></g></svg>
+<div style="font-size: 12px; color: #3C3C43">Jasna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #1C1C1E; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs>
+<rect width="1024" height="1024" rx="230" fill="#0A1620"/>
+<g>
+<path d="M300 640 L210 830 L400 720 Z" fill="#3CC8E8" stroke="#3CC8E8" stroke-width="24" stroke-linejoin="round"/>
+<circle cx="530" cy="470" r="290" fill="#3CC8E8" fill-opacity="0.12" stroke="#3CC8E8" stroke-width="40"/>
+<g fill="none" stroke="#3CC8E8" stroke-width="26" stroke-linecap="round">
+<ellipse cx="530" cy="470" rx="130" ry="290"/><line x1="240" y1="470" x2="820" y2="470"/>
+<line x1="276" y1="330" x2="784" y2="330"/><line x1="276" y1="610" x2="784" y2="610"/>
+</g></g></svg>
+<div style="font-size: 12px; color: #C7C7CC">Ciemna</div>
+</div>
+<div style="flex: 1; height: 124px; border-radius: 16px; background: #3A3A3C; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<svg viewBox="0 0 1024 1024" width="68" height="68" aria-hidden="true"><defs></defs>
+<rect width="1024" height="1024" rx="230" fill="#1F1F1F"/>
+<g>
+<path d="M300 640 L210 830 L400 720 Z" fill="#EDEDED" stroke="#EDEDED" stroke-width="24" stroke-linejoin="round"/>
+<circle cx="530" cy="470" r="290" fill="#FFFFFF" fill-opacity="0.1" stroke="#EDEDED" stroke-width="40"/>
+<g fill="none" stroke="#EDEDED" stroke-width="26" stroke-linecap="round">
+<ellipse cx="530" cy="470" rx="130" ry="290"/><line x1="240" y1="470" x2="820" y2="470"/>
+<line x1="276" y1="330" x2="784" y2="330"/><line x1="276" y1="610" x2="784" y2="610"/>
+</g></g></svg>
+<div style="font-size: 12px; color: #E5E5EA">Przyciemniana</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
