@@ -241,16 +241,6 @@
         }
       }
     },
-    "Dotknij innej opcji, aby ją wybrać" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dotknij innej opcji, aby ją wybrać"
-          }
-        }
-      }
-    },
     "Język" : {
       "localizations" : {
         "pl" : {

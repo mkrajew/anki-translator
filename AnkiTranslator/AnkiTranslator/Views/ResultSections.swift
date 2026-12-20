@@ -89,12 +89,6 @@ struct ResultSections: View {
                         .accessibilityLabel("Pobieram opis")
                         .padding(.top, 10)
                 }
-                if options.count > 1 {
-                    Text("Dotknij innej opcji, aby ją wybrać")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 10)
-                }
             }
         }
     }
@@ -120,12 +114,6 @@ struct ResultSections: View {
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                if !isOnly {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(isSelected ? .title3 : .body)
-                        .foregroundStyle(isSelected ? Color.accentColor : Color(.tertiaryLabel))
-                        .padding(.top, isSelected ? 6 : 2)
-                }
             }
             .padding(.vertical, isSelected ? 12 : 8)
             .contentShape(Rectangle())
