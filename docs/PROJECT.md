@@ -362,7 +362,7 @@ Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
-| 6.1 ✅ | Profile a konto (decyzja autora, uproszczone) | Profile zawierają ID talii i typów notatek z jednego konta, więc **wylogowanie usuwa wszystkie profile** (bez zapamiętywania kont i bez nieaktywnych profili). Okno „Wyloguj i usuń profile” z liczbą profili i rozwijanym opisem „Co się stanie z profilami?” (profil = lokalne ustawienie, fiszki w AnkiWeb nietknięte). Reset `selectedProfileID` i `onboardingCompleted` → po ponownym logowaniu onboarding pierwszego profilu | Testy: reset ustawień przy wylogowaniu, usunięcie rekordów (SwiftData w pamięci) |
+| 6.1 ✅ | Profile a konto (decyzja autora, uproszczone) | Profile zawierają ID talii i typów notatek z jednego konta, więc **wylogowanie usuwa wszystkie profile** (bez zapamiętywania kont i bez nieaktywnych profili). Po „Wyloguj” arkusz „Wylogować?” z liczbą profili i rozwijanym opisem „Co to są profile?” (przyciski „Wyloguj i usuń profile” / „Anuluj”; na ekranie konta samego opisu nie ma) (profil = lokalne ustawienie, fiszki w AnkiWeb nietknięte). Reset `selectedProfileID` i `onboardingCompleted` → po ponownym logowaniu onboarding pierwszego profilu | Testy: reset ustawień przy wylogowaniu, usunięcie rekordów (SwiftData w pamięci) |
 | 6.2 ✅ | Nowa talia (U2) | W edytorze profilu: „Nowa talia…” → nazwa → `create-deck` → odświeżenie listy → wybór. Typ notatki: istniejący (AnkiWeb nie tworzy typów) | `AnkiCore`: testy na fixture (`createDeck`); w VM: utworzenie, istniejąca nazwa, błąd. Na żywo (Swift) jeszcze nie sprawdzone — tylko `_tmp_test`, usunięta po teście; sam endpoint zweryfikowany w fazie 1 |
 
 #### Później (bez zmian)

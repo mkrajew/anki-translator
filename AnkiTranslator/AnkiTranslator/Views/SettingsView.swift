@@ -163,24 +163,19 @@ struct AnkiAccountView: View {
                 LabeledContent("E-mail", value: env.ankiUsername ?? "—")
             }
             Section {
-                DisclosureGroup("Co się stanie z profilami?") {
-                    Text("Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
                 Button("Wyloguj", role: .destructive) { confirmSignOut = true }
                 if signOutError {
                     Label("Nie udało się usunąć profili, więc nie wylogowano. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
                 }
             } footer: {
-                Text("Wylogowanie usuwa dane logowania z pęku kluczy oraz profile (\(profiles.count)).")
+                Text("Wylogowanie usuwa dane logowania z pęku kluczy.")
             }
         }
         .navigationTitle("AnkiWeb")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Wylogować z AnkiWeb?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Wyloguj i usuń profile", role: .destructive) {
+        .sheet(isPresented: $confirmSignOut) {
+            SignOutConfirmation(profileCount: profiles.count) {
                 // Sign out only after the profiles are gone: otherwise the old account's IDs would stay active.
                 do {
                     try modelContext.delete(model: ProfileRecord.self)
@@ -191,8 +186,39 @@ struct AnkiAccountView: View {
                     signOutError = true
                 }
             }
-        } message: {
-            Text("Profile (\(profiles.count)) to tylko ustawienia na tym iPhonie — fiszki w AnkiWeb zostają nietknięte.")
+            .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// "Are you sure?" before signing out: profiles are deleted with the sign-out; an expandable note says what they are.
+private struct SignOutConfirmation: View {
+    let profileCount: Int
+    let onConfirm: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text("Czy na pewno chcesz się wylogować? Twoje profile (\(profileCount)) zostaną usunięte.")
+                        .font(.headline)
+                    DisclosureGroup("Co to są profile?") {
+                        Text("Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    Button("Wyloguj i usuń profile", role: .destructive) {
+                        dismiss()
+                        onConfirm()
+                    }
+                    Button("Anuluj", role: .cancel) { dismiss() }
+                }
+            }
+            .navigationTitle("Wylogować?")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
