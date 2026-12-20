@@ -11,7 +11,7 @@ enum DebugFakes {
             settings: AppSettings(defaults: defaults),
             secrets: InMemorySecrets(),
             makeAnkiService: { _, _, _ in FakeAnki() },
-            makeTranslationService: { _, _ in FakeTranslator() }
+            makeTranslationService: { _, _, _ in FakeTranslator() }
         )
     }
 

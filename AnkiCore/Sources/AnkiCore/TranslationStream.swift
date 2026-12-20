@@ -13,7 +13,7 @@ extension Translation {
             meaning: root["meaning"]?.string ?? "",
             alternatives: (root["alternatives"]?.items ?? []).compactMap { item in
                 guard let text = item["text"]?.string, let meaning = item["meaning"]?.string else { return nil }
-                return Alternative(text: text, meaning: meaning)
+                return Alternative(text: text, source: item["source"]?.string ?? "", meaning: meaning)
             },
             examples: (root["examples"]?.items ?? []).compactMap { item in
                 guard let text = item["text"]?.string, let translation = item["translation"]?.string else { return nil }
@@ -43,7 +43,7 @@ extension Translation {
         for alternative in self.alternatives {
             let text = term(alternative.text)
             guard !text.isEmpty, seen.insert(text.lowercased()).inserted else { continue }
-            alternatives.append(Alternative(text: text, meaning: trimmed(alternative.meaning)))
+            alternatives.append(Alternative(text: text, source: term(alternative.source), meaning: trimmed(alternative.meaning)))
         }
         let examples = self.examples.compactMap { example -> Example? in
             let text = trimmed(example.text)

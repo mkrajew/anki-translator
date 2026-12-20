@@ -13,6 +13,10 @@ final class AppSettings {
     var model: String {
         didSet { defaults.set(model, forKey: Keys.model) }
     }
+    /// Reasoning effort preferred by the user; the model may not accept it (`OpenAIModels.effort`).
+    var reasoningEffort: String {
+        didSet { defaults.set(reasoningEffort, forKey: Keys.reasoningEffort) }
+    }
     var selectedProfileID: String {
         didSet { defaults.set(selectedProfileID, forKey: Keys.selectedProfile) }
     }
@@ -24,6 +28,7 @@ final class AppSettings {
         self.defaults = defaults
         baseLanguageCode = defaults.string(forKey: Keys.baseLanguage) ?? Language.polish.code
         model = defaults.string(forKey: Keys.model) ?? OpenAITranslationService.defaultModel
+        reasoningEffort = defaults.string(forKey: Keys.reasoningEffort) ?? OpenAIModels.noReasoning
         selectedProfileID = defaults.string(forKey: Keys.selectedProfile) ?? ""
         onboardingCompleted = defaults.bool(forKey: Keys.onboardingCompleted)
     }
@@ -33,6 +38,7 @@ final class AppSettings {
     private enum Keys {
         static let baseLanguage = "baseLanguage"
         static let model = "openAIModel"
+        static let reasoningEffort = "openAIReasoningEffort"
         static let selectedProfile = "selectedProfileID"
         static let onboardingCompleted = "onboardingCompleted"
     }

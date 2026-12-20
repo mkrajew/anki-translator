@@ -367,6 +367,9 @@
         }
       }
     },
+    "Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne." : {
+
+    },
     "Model" : {
       "localizations" : {
         "pl" : {
@@ -637,6 +640,9 @@
       }
     },
     "Przykłady" : {
+
+    },
+    "Rozumowanie" : {
 
     },
     "Sesja AnkiWeb wygasła. Zaloguj się ponownie w Ustawieniach." : {

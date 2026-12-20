@@ -154,7 +154,7 @@ final class TranslatorViewModel {
             : ErrorMessage.text(for: error)
     }
 
-    /// Makes `alternatives[index]` the translation; the previous translation (with its meaning) takes its place.
+    /// Makes `alternatives[index]` the translation; the previous translation (with its meaning and source text) takes its place.
     /// Not while the answer is still streaming: the list is still growing.
     func selectAlternative(at index: Int) async {
         guard var current = result, !hasAdded, !isTranslating, current.translation.isComplete,
@@ -162,10 +162,13 @@ final class TranslatorViewModel {
         let chosen = current.translation.alternatives[index]
         current.translation.alternatives[index] = Alternative(
             text: current.translation.translation,
+            source: current.translation.sourceNormalized,
             meaning: current.translation.meaning
         )
         current.translation.translation = chosen.text
         current.translation.meaning = chosen.meaning
+        // The card's source text follows the chosen option's sense ("kasa (w sklepie)" → "kasa (pieniądze)").
+        if !chosen.source.isEmpty { current.translation.sourceNormalized = chosen.source }
         result = current
         applyTranslationToFields()
         await checkDuplicates()

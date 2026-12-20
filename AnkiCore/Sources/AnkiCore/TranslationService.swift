@@ -16,14 +16,27 @@ public struct TranslationRequest: Sendable, Equatable {
     }
 }
 
-/// Another way to say it: the word and a short gloss (base-language equivalents, sense, register).
+/// Another way to say it: the word, the card's source text for this option and a short gloss
+/// (base-language equivalents, sense, register).
 public struct Alternative: Sendable, Equatable, Codable {
     public var text: String
+    /// What `Translation.sourceNormalized` becomes when this option is chosen: the base-language term with the
+    /// gloss of this option's sense ("kasa (pieniądze)"). Empty: keep the current one (foreign-language input).
+    public var source: String
     public var meaning: String
 
-    public init(text: String, meaning: String = "") {
+    public init(text: String, source: String = "", meaning: String = "") {
         self.text = text
+        self.source = source
         self.meaning = meaning
+    }
+
+    /// `source` was added in v0.3.2: older recorded answers lack it.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        text = try container.decode(String.self, forKey: .text)
+        source = try container.decodeIfPresent(String.self, forKey: .source) ?? ""
+        meaning = try container.decode(String.self, forKey: .meaning)
     }
 }
 
@@ -165,7 +178,7 @@ public enum TranslationPrompt {
             "- source_normalized: " + sourceRule(source: source, base: base),
             "- translation: the first option. " + translationRule(source: source, target: target, base: base),
             "- meaning: the \(base) explanation of translation in a few words: \(base) equivalents, the sense, and the register if not neutral (e.g. \"kasa sklepowa, fiskalna\", \"potocznie: kasa, hajs\"). \"\" for a full sentence.",
-            "- alternatives: up to \(maxAlternatives) further options in the order above, each {text in \(target), meaning as above}. Never repeat translation. [] for a simple word with no real alternatives and for a sentence.",
+            "- alternatives: up to \(maxAlternatives) further options in the order above, each {text in \(target), source: " + alternativeSourceRule(source: source, base: base) + ", meaning as above}. Never repeat translation. [] for a simple word with no real alternatives and for a sentence.",
             "- examples: for a single word or phrase, as many short example sentences as are useful (usually 2–4; text in \(foreign), translation in \(base)) that use different options from the list. [] for a list or pair of terms and for a sentence.",
             "- notes: remarks (at most \(maxNotes)), only when really useful for this input (a false friend, grammar, a curiosity); label: short heading in \(base), text: 1–2 sentences in \(base). Usually [].",
             "Rules:",
@@ -174,6 +187,14 @@ public enum TranslationPrompt {
             "- Every explanation is in \(base) only; words of other languages appear only as the terms being discussed. No stress marks.",
         ]
         return lines.joined(separator: "\n")
+    }
+
+    /// The card text of an option: for base-language input each option carries its own sense gloss.
+    private static func alternativeSourceRule(source: String, base: String) -> String {
+        if source.caseInsensitiveCompare(base) == .orderedSame {
+            return "what source_normalized would be if this option were the translation, with the gloss of this option's sense (\"kasa (w sklepie)\" for the cash desk, \"kasa (pieniądze)\" for money); the same as source_normalized when the sense is the same"
+        }
+        return "always \"\""
     }
 
     /// A base-language term may be ambiguous on the card ("kasa"), so it gets a short sense gloss.
@@ -210,7 +231,7 @@ public enum TranslationPrompt {
             ("source_normalized", string),
             ("translation", string),
             ("meaning", string),
-            ("alternatives", list(object([("text", string), ("meaning", string)]))),
+            ("alternatives", list(object([("text", string), ("source", string), ("meaning", string)]))),
             ("examples", list(object([("text", string), ("translation", string)]))),
             ("notes", list(object([("label", string), ("text", string)]))),
         ])

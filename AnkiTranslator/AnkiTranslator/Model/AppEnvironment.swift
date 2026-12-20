@@ -31,7 +31,8 @@ final class AppEnvironment: AppServices {
     private let secrets: any SecretStore
     /// (credentials, saved session, session-change callback) → service.
     private let makeAnkiService: @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService
-    private let makeTranslationService: @Sendable (String, String) -> any TranslationService
+    /// (API key, model, reasoning effort or nil) → service.
+    private let makeTranslationService: @Sendable (String, String, String?) -> any TranslationService
     private var cachedAnki: (any AnkiNoteService)?
     /// Session writer of the current `cachedAnki`; deactivated when that client is replaced or signed out.
     private var activeSessionSink: SessionSink?
@@ -45,14 +46,8 @@ final class AppEnvironment: AppServices {
         makeAnkiService: @escaping @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService = {
             AnkiWebClient(credentials: $0, session: $1 ?? AnkiWebSession(), onSessionChange: $2)
         },
-        makeTranslationService: @escaping @Sendable (String, String) -> any TranslationService = { key, model in
-            OpenAITranslationService(
-                apiKey: key,
-                model: model,
-                // Other models may reject `reasoning.effort: none`.
-                reasoningEffort: model == OpenAITranslationService.defaultModel
-                    ? OpenAITranslationService.defaultReasoningEffort : nil
-            )
+        makeTranslationService: @escaping @Sendable (String, String, String?) -> any TranslationService = { key, model, effort in
+            OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort)
         }
     ) {
         self.settings = settings
@@ -77,7 +72,12 @@ final class AppEnvironment: AppServices {
 
     func makeTranslator() throws -> any TranslationService {
         guard let apiKey, !apiKey.isEmpty else { throw TranslationError.missingAPIKey }
-        return makeTranslationService(apiKey, effectiveModel)
+        return makeTranslationService(apiKey, effectiveModel, effectiveEffort)
+    }
+
+    /// The chosen effort, adjusted to what the model accepts (Sol and Astra have no `none`).
+    private var effectiveEffort: String? {
+        OpenAIModels.effort(preferred: settings.reasoningEffort, for: effectiveModel)
     }
 
     private var effectiveModel: String {
@@ -132,7 +132,7 @@ final class AppEnvironment: AppServices {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw TranslationError.missingAPIKey }
         let model = effectiveModel
-        let check = try await Self.check(makeTranslationService(trimmed, model), model: model)
+        let check = try await Self.check(makeTranslationService(trimmed, model, effectiveEffort), model: model)
         try secrets.setString(trimmed, for: KeychainStore.Account.openAIAPIKey)
         apiKey = trimmed
         return check

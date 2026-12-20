@@ -176,7 +176,7 @@ Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z pro
   "source_normalized": "zamek",
   "translation": "молния",
   "meaning": "zamek błyskawiczny (w ubraniu, torbie)",
-  "alternatives": [{ "text": "застёжка", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
+  "alternatives": [{ "text": "застёжка", "source": "zamek (ogólnie)", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
   "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
   "notes": [{ "label": "Uwaga", "text": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок" }]
 }
@@ -187,7 +187,7 @@ Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z pro
 | `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa w nawiasie, np. `kasa (pieniądze)`, `zamek (w ubraniu)` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów | — |
 | `translation` | ✅ | **Pierwsza opcja**: tłumaczenie w języku docelowym, bez akcentów. Dla gołego, wieloznacznego wejścia — najbardziej prawdopodobny sens („kasa” → `касса`), dla wejścia potocznego — odpowiednik potoczny („kasa w sensie pieniądze” → `бабки`) | — |
 | `meaning` | — | Proste wyjaśnienie po polsku, kilka słów: odpowiedniki + sens + rejestr, gdy nie neutralny („kasa sklepowa, fiskalna”, „potocznie: kasa, hajs”) | wejście to zdanie |
-| `alternatives` | — | ≤ 6 × `{text, meaning}` (limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
+| `alternatives` | — | ≤ 6 × `{text, source, meaning}` (limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `source`: tekst `source_normalized`, jaki trafia na kartę po wybraniu tej opcji (każda opcja ma własny dopisek sensu: `kasa (pieniądze)` przy `бабки`, `kasa (w sklepie)` przy `касса`; dla obcego wejścia `""`). `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
 | `examples` | — | tyle, ile zaproponuje model (zwykle 2–4; limit bezpieczeństwa 6) × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie; używają różnych opcji z listy | para/lista terminów; zdanie |
 | `notes` | — | 0–5 × `{label, text}` (tyle, ile zaproponuje model) — **model sam decyduje**, czy jest coś naprawdę wartego uwagi (fałszywy przyjaciel, gramatyka, ciekawostka; lista otwarta). `label`: krótki nagłówek po polsku, `text`: 1–2 zdania. Zwykle puste — porównanie opcji niosą opisy `meaning` | nic wartego uwagi |
 
@@ -254,7 +254,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D8 | Klient AnkiWeb | Własny w Swift; referencja `htlin222` (MIT); bez kodu z `ikna` (AGPL) |
 | D9 | Modele Claude | Domyślnie Sonnet; Opus tylko do projektu UI i trudnego debugowania |
 | D10 | UI | Opcja A (natywny iOS: systemowa czcionka, szare tło grupowane, białe karty, systemowy niebieski #0064D2); wynik na tym samym ekranie co tłumacz; [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) |
-| D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model zmienialny w ustawieniach |
+| D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model i rozumowanie wybierane z list w ustawieniach (v0.3.2): Luna (domyślny), Terra, Sol, Astra; Sol i Astra nie mają `none` (minimum `low`) — aplikacja dobiera najniższe dopuszczalne, a preferencję zostawia na później. Pomiar (17 słów, 2026-12-20): Luna karta po 0,4–0,6 s i ułamek grosza za zapytanie; Terra karta po 1,1–1,5 s, całość 2,5–4,5 s, ok. 1 gr, bogatsze listy; Sol 5 s / ok. 2 gr; Astra 8 s / ok. 8 gr. Prosty prompt „jak powiedzieć X” wypadł gorzej niż obecny (kontekst na karcie, zła kolejność rejestru, brak uwag) |
 | D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, swobodne uwagi — model sam wybiera, co warto powiedzieć (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
 
 ## 11. Roadmapa
@@ -346,11 +346,12 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
 | Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
 | Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
-| Alternatywy | Lista „Inne opcje” (słowo, wyjaśnienie); wybór zamienia miejscami z głównym tłumaczeniem razem z opisem (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
+| Alternatywy | Lista „Inne opcje” (słowo, wyjaśnienie); wybór zamienia miejscami z głównym tłumaczeniem razem z opisem i tekstem źródłowym karty (`source`) (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
 | Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |
 | Klucz OpenAI | Zapis poprzedzony próbnym tłumaczeniem (losowe słowo z krótkiej listy): 401 → „Nieprawidłowy klucz”, nie zapisuje; brak sieci / 429 / inny błąd → zapis + „nie udało się sprawdzić”; 400/404 → zapis + informacja o odrzuconym modelu |
+| Model i rozumowanie | Dwie listy wyboru w ustawieniach (`OpenAIModels` w `AnkiCore`: modele i dopuszczalne `reasoning.effort`). Wartość spoza listy (wpisana ręcznie w starszej wersji) zostaje jako dodatkowa pozycja i nie dostaje `effort`. Przy zmianie modelu wybór rozumowania jest korygowany do dopuszczalnego (zapamiętana preferencja wraca po powrocie na model z `none`) |
 | Błędy | `ErrorMessage` — polskie komunikaty (brak sieci, zły login, zły klucz, 429 AnkiWeb/OpenAI, błąd tłumaczenia) |
 | Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |

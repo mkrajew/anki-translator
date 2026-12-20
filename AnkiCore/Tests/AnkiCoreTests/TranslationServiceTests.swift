@@ -67,7 +67,7 @@ struct TranslationServiceTests {
         #expect(Set(properties.keys) == Set(fields))
 
         // Nested objects are strict too.
-        for (name, keys) in [("alternatives", ["text", "meaning"]), ("examples", ["text", "translation"]), ("notes", ["label", "text"])] {
+        for (name, keys) in [("alternatives", ["text", "source", "meaning"]), ("examples", ["text", "translation"]), ("notes", ["label", "text"])] {
             let items = try #require((properties[name] as? [String: Any])?["items"] as? [String: Any])
             #expect(items["additionalProperties"] as? Bool == false)
             #expect(items["required"] as? [String] == keys)
@@ -399,5 +399,22 @@ struct TranslationServiceTests {
         #expect(cleaned.translation == "cześć")
         // Same word as the translation, so it is not repeated as an alternative.
         #expect(cleaned.alternatives.isEmpty)
+    }
+
+    @Test func optionsCarryTheirOwnCardSourceText() async throws {
+        let json = """
+        {"source_normalized":"kasa (w sklepie)","translation":"касса","meaning":"kasa sklepowa",\
+        "alternatives":[{"text":"бабки","source":"kasa (pieniądze)","meaning":"potocznie: kasa"},\
+        {"text":"деньги","source":" kasa (pieniądze) ","meaning":"neutralnie: pieniądze"}],\
+        "examples":[],"notes":[]}
+        """
+        let result = try await service(SSE.stream(json, chunk: 5)).translate(plToRu)
+        #expect(result.sourceNormalized == "kasa (w sklepie)")
+        #expect(result.alternatives.map(\.source) == ["kasa (pieniądze)", "kasa (pieniądze)"])
+    }
+
+    @Test func promptAsksForPerOptionSourceOnlyForBaseLanguageInput() {
+        #expect(TranslationPrompt.system(for: plToRu).contains("source: what source_normalized would be if this option were the translation"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("source: always \"\""))
     }
 }

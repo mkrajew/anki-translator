@@ -206,7 +206,7 @@ struct AppEnvironmentTests {
                 factory.record(session, callback)
                 return anki
             },
-            makeTranslationService: { _, _ in translator }
+            makeTranslationService: { _, _, _ in translator }
         )
     }
 
@@ -356,6 +356,68 @@ struct AppEnvironmentTests {
         let env = makeEnvironment(translator: translator)
         #expect(try await env.saveAPIKey("sk-123") == .notChecked)
         #expect(env.hasAPIKey)
+    }
+
+    /// Records the model and effort the environment passes to the translation factory.
+    final class TranslatorFactory: @unchecked Sendable {
+        private let lock = NSLock()
+        private var calls: [(model: String, effort: String?)] = []
+        var last: (model: String, effort: String?)? { lock.withLock { calls.last } }
+        func record(_ model: String, _ effort: String?) { lock.withLock { calls.append((model, effort)) } }
+    }
+
+    private func environmentRecordingTranslatorSettings(_ factory: TranslatorFactory) -> AppEnvironment {
+        let secrets = InMemorySecrets()
+        try? secrets.setString("sk-123", for: KeychainStore.Account.openAIAPIKey)
+        return AppEnvironment(
+            settings: AppSettings(defaults: UserDefaults(suiteName: "AppEnvironmentTests-\(UUID())")!),
+            secrets: secrets,
+            makeAnkiService: { _, _, _ in FakeAnki() },
+            makeTranslationService: { _, model, effort in
+                factory.record(model, effort)
+                return FakeTranslator()
+            }
+        )
+    }
+
+    @Test func defaultsToTheCheapestModelWithoutReasoning() throws {
+        let factory = TranslatorFactory()
+        let env = environmentRecordingTranslatorSettings(factory)
+        _ = try env.makeTranslator()
+        #expect(factory.last?.model == OpenAITranslationService.defaultModel)
+        #expect(factory.last?.effort == "none")
+    }
+
+    @Test func chosenModelAndEffortAreUsed() throws {
+        let factory = TranslatorFactory()
+        let env = environmentRecordingTranslatorSettings(factory)
+        env.settings.model = "gpt-6.1-terra"
+        env.settings.reasoningEffort = "medium"
+        _ = try env.makeTranslator()
+        #expect(factory.last?.model == "gpt-6.1-terra")
+        #expect(factory.last?.effort == "medium")
+    }
+
+    @Test func modelsWithoutNoneGetTheLowestAcceptedEffort() throws {
+        let factory = TranslatorFactory()
+        let env = environmentRecordingTranslatorSettings(factory)
+        env.settings.model = "gpt-6.2-sol"
+        env.settings.reasoningEffort = "none"
+        _ = try env.makeTranslator()
+        #expect(factory.last?.effort == "low")
+        // The preference is kept: back on Luna "none" applies again.
+        env.settings.model = "gpt-6-luna"
+        _ = try env.makeTranslator()
+        #expect(factory.last?.effort == "none")
+    }
+
+    @Test func aModelTypedByHandGetsNoEffort() throws {
+        let factory = TranslatorFactory()
+        let env = environmentRecordingTranslatorSettings(factory)
+        env.settings.model = "my-custom-model"
+        _ = try env.makeTranslator()
+        #expect(factory.last?.model == "my-custom-model")
+        #expect(factory.last?.effort == nil)
     }
 
     @Test(arguments: [400, 404])

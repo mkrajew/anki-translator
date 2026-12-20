@@ -68,9 +68,9 @@ struct TranslatorViewModelTests {
         await viewModel.selectAlternative(at: 0)
         #expect(viewModel.result?.translation.translation == "аэродром")
         #expect(viewModel.result?.translation.meaning == "teren do lotów, mniejszy")
-        // The previous translation takes the place of the chosen one, with its own meaning.
+        // The previous translation takes the place of the chosen one, with its own meaning and source text.
         #expect(viewModel.result?.translation.alternatives == [
-            Alternative(text: "аэропорт", meaning: "Miejsce startów i lądowań samolotów"),
+            Alternative(text: "аэропорт", source: "lotnisko", meaning: "Miejsce startów i lądowań samolotów"),
         ])
         #expect(viewModel.foreignText == "аэродром")
         #expect(services.anki.duplicateQueries.map(\.text) == ["аэропорт", "аэродром"])
@@ -200,6 +200,31 @@ struct TranslatorViewModelTests {
         viewModel.input = "lotnisko"
         await viewModel.translate(using: .russian)
         #expect(viewModel.result?.reversed == false)
+    }
+
+    @Test func selectingAnOptionChangesTheCardSourceTextToo() async {
+        // PL → RU: the Polish side of the card carries the sense of the chosen Russian option.
+        services.translator.response = Translation(
+            sourceNormalized: "kasa (w sklepie)", translation: "касса", meaning: "kasa sklepowa",
+            alternatives: [
+                Alternative(text: "бабки", source: "kasa (pieniądze)", meaning: "potocznie: kasa"),
+                Alternative(text: "деньги", source: "", meaning: "pieniądze"),
+            ]
+        )
+        viewModel.input = "kasa"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.baseText == "kasa (w sklepie)")
+        await viewModel.selectAlternative(at: 0)
+        #expect(viewModel.foreignText == "бабки")
+        #expect(viewModel.baseText == "kasa (pieniądze)")
+        // Back to the first option: the old source text returns with it.
+        await viewModel.selectAlternative(at: 0)
+        #expect(viewModel.foreignText == "касса")
+        #expect(viewModel.baseText == "kasa (w sklepie)")
+        // An option without its own source text keeps the current one.
+        await viewModel.selectAlternative(at: 1)
+        #expect(viewModel.foreignText == "деньги")
+        #expect(viewModel.baseText == "kasa (w sklepie)")
     }
 
     // MARK: Streaming
