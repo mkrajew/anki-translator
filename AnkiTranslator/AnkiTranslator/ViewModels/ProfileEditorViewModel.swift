@@ -20,10 +20,10 @@ final class ProfileEditorViewModel {
     private let services: any AppServices
     private let editingID: UUID?
 
-    init(services: any AppServices, editing profile: LanguageProfile? = nil) {
+    init(services: any AppServices, editing profile: LanguageProfile? = nil, language preset: Language? = nil) {
         self.services = services
         editingID = profile?.id
-        language = profile?.language
+        language = profile?.language ?? preset
             ?? (services.baseLanguage.code == "ru" ? Language.with(code: "en") : Language.with(code: "ru"))
         selectedDeckID = profile?.deckID
         selectedNotetypeID = profile?.notetypeID

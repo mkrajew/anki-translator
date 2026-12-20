@@ -17,11 +17,12 @@ struct ProfileEditorView: View {
     @State private var viewModel: ProfileEditorViewModel
     @State private var confirmDelete = false
 
-    init(mode: Mode, services: any AppServices) {
+    /// `language` presets the language of a new profile (shortcut from the translator).
+    init(mode: Mode, services: any AppServices, language: Language? = nil) {
         self.mode = mode
         var editing: LanguageProfile?
         if case .editing(let record) = mode { editing = record.profile }
-        _viewModel = State(initialValue: ProfileEditorViewModel(services: services, editing: editing))
+        _viewModel = State(initialValue: ProfileEditorViewModel(services: services, editing: editing, language: language))
     }
 
     private var isOnboarding: Bool {

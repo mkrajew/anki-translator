@@ -172,20 +172,20 @@ public enum TranslationPrompt {
         if source.caseInsensitiveCompare(base) != .orderedSame {
             lines.append(
                 "The input may be written phonetically in \(base) letters instead of the \(source) script "
-                    + "(Russian \"привет\" typed as \"priwiet\"). If so, reconstruct the correct \(source) spelling first."
+                    + "(e.g. Polish → Russian: \"привет\" typed as \"priwiet\"). If so, reconstruct the correct \(source) spelling first."
             )
         }
         lines += [
             "Options, in this order:",
             "1. Input with several senses and no sense named: start with the most likely sense, then the other senses, each sense with its own words "
-                + "(Polish \"kasa\": the cash desk in a shop first, then money). Input that names a sense (\"kasa w sensie pieniądze\", \"zamek w bluzie\"): only that sense; leave the context words out of source_normalized and translation.",
-            "2. Within a sense: if the input word is colloquial or slang, the first option is the matching colloquial or slang word, never the neutral one (Polish \"hajs\": first бабки); "
+                + "(e.g. Polish → Russian, \"kasa\": the cash desk in a shop first, then money). Input that names a sense (\"kasa w sensie pieniądze\", \"zamek w bluzie\"): only that sense; leave the context words out of source_normalized and translation.",
+            "2. Within a sense: if the input word is colloquial or slang, the first option is the matching colloquial or slang word, never the neutral one (e.g. Polish → Russian, \"hajs\": first бабки); "
                 + "then the neutral word and the other registers (neutral, colloquial, slang, formal). List every common colloquial or slang word people really use, not just one of them.",
             "3. Only real translations of the input, no false friends (mention those in notes).",
             "JSON fields, in this order:",
             "- source_normalized: " + sourceRule(source: source, base: base),
             "- translation: the first option. " + translationRule(source: source, target: target, base: base),
-            "- meaning: the \(base) explanation of translation in a few words: \(base) equivalents, the sense, and the register if not neutral (e.g. \"kasa sklepowa, fiskalna\", \"potocznie: kasa, hajs\"). \"\" for a full sentence.",
+            "- meaning: the \(base) explanation of translation in a few words: \(base) equivalents, the sense, and the register if not neutral (e.g. for Polish: \"kasa sklepowa, fiskalna\", \"potocznie: kasa, hajs\"). \"\" for a full sentence.",
             "- alternatives: up to \(maxAlternatives) further options in the order above, each {text in \(target), source: " + alternativeSourceRule(source: source, base: base) + ", meaning as above}. Never repeat translation. [] for a simple word with no real alternatives and for a sentence.",
             "- examples: for a single word or phrase, as many short example sentences as are useful (usually 2–4; text in \(foreign), translation in \(base)) that use different options from the list. [] for a list or pair of terms and for a sentence.",
             "- notes: remarks (at most \(maxNotes)), only when really useful for this input (a false friend, grammar, a curiosity); label: short heading in \(base), text: 1–2 sentences in \(base). Usually [].",

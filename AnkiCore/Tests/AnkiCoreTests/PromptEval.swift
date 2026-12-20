@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import AnkiCore
 
-/// Live evaluation of the translation prompt on ~30 inputs in both directions. Off by default: every run
-/// sends about 45 requests with the author's own key (read from the environment, never written anywhere).
+/// Live evaluation of the translation prompt on ~50 inputs in both directions (PL ⇄ RU, EN, DE, ES). Off by default: every run
+/// sends about 65 requests with the author's own key (read from the environment, never written anywhere).
 ///
 ///     read -rs "OPENAI_API_KEY?Klucz OpenAI: " && echo && \
 ///       RUN_PROMPT_EVAL=1 swift test --filter PromptEval; unset OPENAI_API_KEY
@@ -18,9 +18,31 @@ struct PromptEval {
 
     enum Kind { case term, sentence, pair }
 
+    /// The foreign language of a case; the base language is always Polish.
+    enum Foreign: Sendable {
+        case russian, english, german, spanish
+        var name: String {
+            switch self {
+            case .russian: "Russian"
+            case .english: "English"
+            case .german: "German"
+            case .spanish: "Spanish"
+            }
+        }
+        var short: String {
+            switch self {
+            case .russian: "RU"
+            case .english: "EN"
+            case .german: "DE"
+            case .spanish: "ES"
+            }
+        }
+    }
+
     struct Case: Sendable {
         var text: String
-        /// `true`: Russian → Polish.
+        var language = Foreign.russian
+        /// `true`: foreign language → Polish.
         var foreignInput = false
         var kind = Kind.term
         /// Allowed `source_normalized` values (before the gloss comma for base input).
@@ -78,6 +100,30 @@ struct PromptEval {
         Case(text: "замок", foreignInput: true, source: ["замок"], repeats: 2),
         Case(text: "прилёты / вылеты", foreignInput: true, kind: .pair, source: ["прилёты / вылеты", "прилеты / вылеты"]),
         Case(text: "Где здесь метро?", foreignInput: true, kind: .sentence),
+        // Other languages (words that do not occur in the prompt). PL ⇄ EN:
+        Case(text: "ząb", language: .english, source: ["ząb"], first: ["tooth"]),
+        Case(text: "pogoda", language: .english, source: ["pogoda"], first: ["weather"]),
+        Case(text: "ciastko", language: .english, source: ["ciastko"], first: ["cookie", "cake", "biscuit", "pastry"], minOptions: 2),
+        Case(text: "luzik", language: .english, source: ["luzik"], minOptions: 2),
+        Case(text: "Którędy do dworca?", language: .english, kind: .sentence),
+        Case(text: "cheers", language: .english, foreignInput: true, source: ["cheers"], minOptions: 3),
+        Case(text: "awesome", language: .english, foreignInput: true, source: ["awesome"]),
+        Case(text: "bank", language: .english, foreignInput: true, source: ["bank"], senses: [["bank"], ["brzeg", "skarpa", "nasyp"]], minOptions: 2),
+        Case(text: "Where is the station?", language: .english, foreignInput: true, kind: .sentence),
+        // PL ⇄ DE:
+        Case(text: "ogórek", language: .german, source: ["ogórek"], first: ["gurke"]),
+        Case(text: "zakupy", language: .german, source: ["zakupy"], minOptions: 2),
+        Case(text: "Poproszę rachunek.", language: .german, kind: .sentence),
+        Case(text: "Feierabend", language: .german, foreignInput: true, source: ["feierabend"], minOptions: 2),
+        Case(text: "Bahnhof", language: .german, foreignInput: true, source: ["bahnhof"], first: ["dworzec"]),
+        Case(text: "Ich habe Hunger.", language: .german, foreignInput: true, kind: .sentence),
+        // PL ⇄ ES:
+        Case(text: "mieszkanie", language: .spanish, source: ["mieszkanie"], minOptions: 2),
+        Case(text: "sobota", language: .spanish, source: ["sobota"], first: ["sábado"]),
+        Case(text: "Gdzie jest łazienka?", language: .spanish, kind: .sentence),
+        Case(text: "vale", language: .spanish, foreignInput: true, source: ["vale"], minOptions: 3),
+        Case(text: "guay", language: .spanish, foreignInput: true, source: ["guay"]),
+        Case(text: "¿Cuánto cuesta?", language: .spanish, foreignInput: true, kind: .sentence),
     ]
 
     struct Run: Sendable {
@@ -132,9 +178,10 @@ struct PromptEval {
     static func run(_ testCase: Case, index: Int, key: String, model: String, effort: String?, temperature: Double?, transport: URLSessionTransport) async -> Run {
         let recorder = UsageRecorder(base: transport)
         let service = OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort, temperature: temperature, transport: recorder)
+        let foreign = testCase.language.name
         let request = testCase.foreignInput
-            ? TranslationRequest(text: testCase.text, sourceLanguage: "Russian", targetLanguage: "Polish", baseLanguage: "Polish")
-            : TranslationRequest(text: testCase.text, sourceLanguage: "Polish", targetLanguage: "Russian", baseLanguage: "Polish")
+            ? TranslationRequest(text: testCase.text, sourceLanguage: foreign, targetLanguage: "Polish", baseLanguage: "Polish")
+            : TranslationRequest(text: testCase.text, sourceLanguage: "Polish", targetLanguage: foreign, baseLanguage: "Polish")
         var run = Run(caseIndex: index)
         let clock = ContinuousClock()
         let start = clock.now
@@ -185,7 +232,9 @@ struct PromptEval {
 
         if !t.isComplete { problems.append("niekompletna") }
         if everything.contains(where: { $0.unicodeScalars.contains { $0.value == 0x0301 } }) { problems.append("akcent U+0301") }
-        if !foreignTexts.allSatisfy(onlyCyrillicLetters) { problems.append("obce pole nie cyrylicą") }
+        let cyrillic = c.language == .russian
+        let foreignScript = cyrillic ? onlyCyrillicLetters : onlyLatinLetters
+        if !foreignTexts.allSatisfy(foreignScript) { problems.append(cyrillic ? "obce pole nie cyrylicą" : "obce pole nie łacinką") }
         if !baseTexts.allSatisfy(onlyLatinLetters) { problems.append("polskie pole nie łacinką") }
         if baseTexts.contains(where: { $0.contains("(") }) { problems.append("nawias na karcie") }
         if !c.source.isEmpty {
@@ -223,7 +272,7 @@ struct PromptEval {
             if !t.examples.isEmpty { problems.append("para: examples") }
         case .term:
             if t.examples.isEmpty { problems.append("brak przykładów") }
-            if t.examples.contains(where: { !onlyCyrillicLetters($0.text) || !onlyLatinLetters($0.translation) }) {
+            if t.examples.contains(where: { !foreignScript($0.text) || !onlyLatinLetters($0.translation) }) {
                 problems.append("przykład w złym języku")
             }
         }
@@ -240,8 +289,8 @@ struct PromptEval {
         let promptPL = TranslationPrompt.system(for: TranslationRequest(text: "", sourceLanguage: "Polish", targetLanguage: "Russian", baseLanguage: "Polish"))
         let promptRU = TranslationPrompt.system(for: TranslationRequest(text: "", sourceLanguage: "Russian", targetLanguage: "Polish", baseLanguage: "Polish"))
         func words(_ text: String) -> Int { text.split(whereSeparator: \.isWhitespace).count }
-        let inputPL = ok.filter { !cases[$0.caseIndex].foreignInput }.map { Double($0.inputTokens) }
-        let inputRU = ok.filter { cases[$0.caseIndex].foreignInput }.map { Double($0.inputTokens) }
+        let inputPL = ok.filter { cases[$0.caseIndex].language == .russian && !cases[$0.caseIndex].foreignInput }.map { Double($0.inputTokens) }
+        let inputRU = ok.filter { cases[$0.caseIndex].language == .russian && cases[$0.caseIndex].foreignInput }.map { Double($0.inputTokens) }
 
         var lines = [
             "# Prompt eval — \(model), effort \(effort ?? "–"), temperature \(temperature.map { "\($0)" } ?? "domyślna (1)")",
@@ -279,6 +328,14 @@ struct PromptEval {
             "## Stabilność (3 pierwsze opcje w kolejnych powtórzeniach)",
             "", "| Wejście | Opcje |", "|---|---|",
         ] + stabilityRows
+        // Per language: answers without remarks and options per word.
+        lines += ["", "## Języki", "", "| Język | Odpowiedzi bez uwag | Opcje na słowo (śr.) |", "|---|---|---|"]
+        for language in [Foreign.russian, .english, .german, .spanish] {
+            let rows = ok.filter { cases[$0.caseIndex].language == language }
+            guard !rows.isEmpty else { continue }
+            let options = rows.filter { cases[$0.caseIndex].kind == .term }.compactMap { $0.translation.map { Double($0.options.count) } }
+            lines.append("| PL ⇄ \(language.short) | \(rows.filter(\.problems.isEmpty).count) / \(rows.count) | \(average(options)) |")
+        }
         var counts: [String: Int] = [:]
         for problem in ok.flatMap(\.problems) {
             counts[problem.split(separator: ":").first.map(String.init) ?? problem, default: 0] += 1
@@ -287,7 +344,7 @@ struct PromptEval {
         lines += ["", "## Odpowiedzi", ""]
         for run in runs {
             let testCase = cases[run.caseIndex]
-            lines.append("### \(testCase.text) (\(testCase.foreignInput ? "RU→PL" : "PL→RU"))" + (run.problems.isEmpty ? "" : " ⚠️ " + run.problems.joined(separator: "; ")))
+            lines.append("### \(testCase.text) (\(testCase.foreignInput ? "\(testCase.language.short)→PL" : "PL→\(testCase.language.short)"))" + (run.problems.isEmpty ? "" : " ⚠️ " + run.problems.joined(separator: "; ")))
             if let error = run.error { lines.append("Błąd: \(error)") }
             guard let t = run.translation else { continue }
             lines.append("- karta: `\(t.sourceNormalized)` · `\(t.translation)` — \(t.meaning) (wejście \(run.inputTokens) / wyjście \(run.outputTokens) tok., karta \(run.cardSeconds.map { String(format: "%.2f", $0) } ?? "–") s)")

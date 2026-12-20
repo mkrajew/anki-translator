@@ -7,15 +7,24 @@ struct TranslatorView: View {
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
     @State private var viewModel: TranslatorViewModel
     @State private var showSettings = false
+    @State private var showLanguagePicker = false
+    /// Language for which the new-profile form is open (shortcut from "Brak profilu").
+    @State private var profileLanguage: Language?
     @FocusState private var inputFocused: Bool
 
-    init(services: any AppServices) {
-        _viewModel = State(initialValue: TranslatorViewModel(services: services))
+    init(services: AppEnvironment) {
+        let code = services.settings.foreignLanguageCode
+        _viewModel = State(initialValue: TranslatorViewModel(services: services, foreignLanguage: code.isEmpty ? nil : .with(code: code)))
     }
 
+    /// Profiles for the chosen language, in creation order.
+    private var profiles: [LanguageProfile] {
+        records.map(\.profile).filter { $0.languageCode == viewModel.foreignLanguage.code }
+    }
+
+    /// The chosen profile when it belongs to the language, else the first one for the language; `nil` without any.
     private var profile: LanguageProfile? {
-        let selected = records.first { $0.id.uuidString == env.settings.selectedProfileID } ?? records.first
-        return selected?.profile
+        profiles.first { $0.id.uuidString == env.settings.selectedProfileID } ?? profiles.first
     }
 
     var body: some View {
@@ -24,9 +33,15 @@ struct TranslatorView: View {
                 VStack(spacing: 14) {
                     if let profile {
                         deckMenu(current: profile)
+                    } else {
+                        noProfileChip
                     }
                     if viewModel.result != nil {
-                        ResultSections(viewModel: viewModel, onNewTranslation: startNewTranslation)
+                        ResultSections(
+                            viewModel: viewModel,
+                            onNewTranslation: startNewTranslation,
+                            onCreateProfile: { profileLanguage = $0 }
+                        )
                     } else {
                         inputSections
                     }
@@ -55,15 +70,38 @@ struct TranslatorView: View {
                     .padding(.vertical, 10)
                     .background(.bar)
             }
-            .overlay {
-                if profile == nil { noProfiles }
-            }
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
-        .onChange(of: profile) {
-            viewModel.resetResult()
+        .sheet(isPresented: $showLanguagePicker) {
+            LanguagePickerView(
+                selected: viewModel.foreignLanguage,
+                base: viewModel.baseLanguage,
+                recent: env.settings.recentLanguageCodes,
+                withProfile: Set(records.map(\.languageCode)),
+                onSelect: chooseLanguage
+            )
+        }
+        .sheet(item: $profileLanguage) { language in
+            NewProfileSheet(language: language)
+        }
+        .task {
+            // Update from v0.3: the language follows the profile that was selected before.
+            if env.settings.foreignLanguageCode.isEmpty {
+                let selected = records.first { $0.id.uuidString == env.settings.selectedProfileID } ?? records.first
+                if let selected { chooseLanguage(selected.profile.language) }
+            }
+            fixForeignLanguageIfEqualToBase()
+        }
+        .onChange(of: env.settings.baseLanguageCode) { fixForeignLanguageIfEqualToBase() }
+        .onChange(of: profile) { _, new in
+            // A profile created from the "no profile" banner joins the translation that is already on screen.
+            if let new, let result = viewModel.result, result.profile == nil {
+                Task { await viewModel.attachProfile(new) }
+            } else {
+                viewModel.resetResult()
+            }
         }
         .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added }
     }
@@ -75,7 +113,7 @@ struct TranslatorView: View {
             directionCard
             Card {
                 VStack(alignment: .leading, spacing: 10) {
-                    CardLabel(verbatim: viewModel.sourceLanguage(for: profile).localizedName())
+                    CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
                     TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
                         .font(.title2)
                         .lineLimit(3...8)
@@ -94,16 +132,14 @@ struct TranslatorView: View {
         }
     }
 
+    /// "PL ⇄ [język]": the base language is fixed, the foreign one is chosen from the list of all languages.
     private var directionCard: some View {
-        let source = viewModel.sourceLanguage(for: profile)
-        let target = viewModel.targetLanguage(for: profile)
+        let source = viewModel.sourceLanguage
+        let target = viewModel.targetLanguage
         return Card {
             HStack {
-                VStack(spacing: 2) {
-                    Text("z").font(.caption).foregroundStyle(.secondary)
-                    Text(source.localizedName()).font(.headline)
-                }
-                .frame(maxWidth: .infinity)
+                languageSlot("z", source, isForeign: viewModel.reversed)
+                    .frame(maxWidth: .infinity)
                 Button {
                     withAnimation { viewModel.swapDirection() }
                 } label: {
@@ -114,12 +150,28 @@ struct TranslatorView: View {
                 }
                 .disabled(viewModel.isTranslating)
                 .accessibilityLabel("Zamień kierunek tłumaczenia")
-                VStack(spacing: 2) {
-                    Text("na").font(.caption).foregroundStyle(.secondary)
-                    Text(target.localizedName()).font(.headline)
-                }
-                .frame(maxWidth: .infinity)
+                languageSlot("na", target, isForeign: !viewModel.reversed)
+                    .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func languageSlot(_ caption: LocalizedStringKey, _ language: Language, isForeign: Bool) -> some View {
+        let label = VStack(spacing: 2) {
+            Text(caption).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Text(language.localizedName()).font(.headline)
+                if isForeign { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary) }
+            }
+        }
+        if isForeign {
+            Button { showLanguagePicker = true } label: { label.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isTranslating)
+                .accessibilityLabel("Wybierz język: \(language.localizedName())")
+        } else {
+            label
         }
     }
 
@@ -136,12 +188,13 @@ struct TranslatorView: View {
 
     private func deckMenu(current: LanguageProfile) -> some View {
         Menu {
+            // Several profiles for the language: the user chooses; others are not offered.
             Picker("Profil", selection: Binding(
                 get: { current.id },
                 set: { env.settings.selectedProfileID = $0.uuidString }
             )) {
-                ForEach(records) { record in
-                    Text("\(record.profile.language.localizedName()) · \(record.deckName)").tag(record.id)
+                ForEach(profiles) { profile in
+                    Text("\(profile.deckName) · \(profile.notetypeName)").tag(profile.id)
                 }
             }
         } label: {
@@ -160,16 +213,33 @@ struct TranslatorView: View {
         .disabled(viewModel.isTranslating || viewModel.isAdding)
     }
 
-    private var noProfiles: some View {
-        ContentUnavailableView {
-            Label("Brak profili", systemImage: "rectangle.stack.badge.plus")
-        } description: {
-            Text("Dodaj profil w Ustawieniach: język, talię i pola notatki.")
-        } actions: {
-            Button("Otwórz ustawienia") { showSettings = true }
-                .buttonStyle(.borderedProminent)
+    /// No profile for the chosen language: translating still works; the chip leads to creating one.
+    private var noProfileChip: some View {
+        Button { profileLanguage = viewModel.foreignLanguage } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "rectangle.stack.badge.plus").foregroundStyle(Color.accentColor)
+                Text("Brak profilu dla języka: \(viewModel.foreignLanguage.localizedName())")
+                Text("Utwórz").fontWeight(.semibold).foregroundStyle(Color.accentColor)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
         }
-        .background(Color(.systemGroupedBackground))
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .disabled(viewModel.isTranslating)
+    }
+
+    private func chooseLanguage(_ language: Language) {
+        if viewModel.selectLanguage(language) { env.settings.chooseForeignLanguage(language) }
+    }
+
+    /// The base language may have been changed in Settings to the chosen foreign one: pick another.
+    private func fixForeignLanguageIfEqualToBase() {
+        guard viewModel.foreignLanguage.code == viewModel.baseLanguage.code else { return }
+        chooseLanguage(.with(code: viewModel.baseLanguage.code == "en" ? "ru" : "en"))
     }
 
     // MARK: Bottom button
@@ -188,7 +258,13 @@ struct TranslatorView: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canTranslate(with: profile))
+            .disabled(!viewModel.canTranslate)
+        } else if viewModel.result?.profile == nil {
+            // No profile for this language: nothing to add; the banner under the translation leads to creating one.
+            Button(action: startNewTranslation) {
+                Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
         } else if viewModel.hasAdded {
             Button(action: startNewTranslation) {
                 Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
@@ -232,5 +308,23 @@ struct TranslatorView: View {
 
     private func add() {
         Task { await viewModel.add() }
+    }
+}
+
+/// New-profile form in a sheet, with the language preset.
+private struct NewProfileSheet: View {
+    let language: Language
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ProfileEditorView(mode: .new, services: env, language: language)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Anuluj") { dismiss() }
+                    }
+                }
+        }
     }
 }

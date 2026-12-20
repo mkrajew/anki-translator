@@ -17,6 +17,14 @@ final class AppSettings {
     var reasoningEffort: String {
         didSet { defaults.set(reasoningEffort, forKey: Keys.reasoningEffort) }
     }
+    /// The foreign language chosen on the translator screen; empty until chosen (then derived from the profile).
+    var foreignLanguageCode: String {
+        didSet { defaults.set(foreignLanguageCode, forKey: Keys.foreignLanguage) }
+    }
+    /// Recently chosen foreign languages, newest first.
+    var recentLanguageCodes: [String] {
+        didSet { defaults.set(recentLanguageCodes, forKey: Keys.recentLanguages) }
+    }
     var selectedProfileID: String {
         didSet { defaults.set(selectedProfileID, forKey: Keys.selectedProfile) }
     }
@@ -30,15 +38,25 @@ final class AppSettings {
         model = defaults.string(forKey: Keys.model) ?? OpenAITranslationService.defaultModel
         reasoningEffort = defaults.string(forKey: Keys.reasoningEffort) ?? OpenAIModels.noReasoning
         selectedProfileID = defaults.string(forKey: Keys.selectedProfile) ?? ""
+        foreignLanguageCode = defaults.string(forKey: Keys.foreignLanguage) ?? ""
+        recentLanguageCodes = defaults.stringArray(forKey: Keys.recentLanguages) ?? []
         onboardingCompleted = defaults.bool(forKey: Keys.onboardingCompleted)
     }
 
     var baseLanguage: Language { .with(code: baseLanguageCode) }
 
+    /// Remembers a chosen foreign language and moves it to the top of the recent ones.
+    func chooseForeignLanguage(_ language: Language) {
+        foreignLanguageCode = language.code
+        recentLanguageCodes = Language.recording(language.code, in: recentLanguageCodes)
+    }
+
     private enum Keys {
         static let baseLanguage = "baseLanguage"
         static let model = "openAIModel"
         static let reasoningEffort = "openAIReasoningEffort"
+        static let foreignLanguage = "foreignLanguageCode"
+        static let recentLanguages = "recentLanguageCodes"
         static let selectedProfile = "selectedProfileID"
         static let onboardingCompleted = "onboardingCompleted"
     }

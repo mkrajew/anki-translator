@@ -137,6 +137,18 @@ struct TranslationServiceTests {
         #expect(baseToForeign.contains("text in Russian, translation in Polish"))
     }
 
+    @Test func promptForAnotherLanguageLabelsRussianExamplesAsExamples() {
+        let request = TranslationRequest(text: "Feierabend", sourceLanguage: "German", targetLanguage: "Polish", baseLanguage: "Polish")
+        let prompt = TranslationPrompt.system(for: request)
+        #expect(prompt.contains("in Polish; the input is German"))
+        #expect(prompt.contains("phonetically in Polish letters instead of the German script"))
+        #expect(prompt.contains("text in German, translation in Polish"))
+        // Every Russian word in the prompt sits in an example marked "e.g. Polish → Russian".
+        #expect(prompt.contains("(e.g. Polish → Russian: \"привет\" typed as \"priwiet\")"))
+        #expect(prompt.components(separatedBy: "e.g. Polish → Russian").count - 1 == 3)
+        #expect(!prompt.contains("in Russian"))
+    }
+
     @Test func promptOrdersSensesLikeAChatAnswer() {
         let prompt = TranslationPrompt.system(for: plToRu)
         // Bare ambiguous input: senses from the most to the least likely; a named sense gives only that sense.
@@ -147,7 +159,7 @@ struct TranslationServiceTests {
         #expect(prompt.contains("neutral, colloquial, slang, formal"))
         #expect(prompt.contains("the first option is the matching colloquial or slang word, never the neutral one"))
         // One test word, one first option: the colloquial rule uses "hajs", not "kasa".
-        #expect(prompt.contains("(Polish \"hajs\": first бабки)"))
+        #expect(prompt.contains("(e.g. Polish → Russian, \"hajs\": first бабки)"))
         #expect(!prompt.contains("colloquial \"kasa\""))
         #expect(prompt.contains("no false friends"))
         #expect(prompt.contains("List every common colloquial or slang word people really use"))

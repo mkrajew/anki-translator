@@ -399,4 +399,85 @@ struct TranslatorViewModelTests {
         #expect(viewModel.result == nil)
         #expect(viewModel.errorMessage == "Nie udało się przetłumaczyć. Spróbuj ponownie.")
     }
+
+    // MARK: Language independent of profiles (v0.4)
+
+    @Test func translatesWithoutProfileAndSkipsDuplicateCheck() async {
+        viewModel.selectLanguage(.with(code: "de"))
+        viewModel.input = "lotnisko"
+        #expect(viewModel.canTranslate)
+        await viewModel.translate(using: nil)
+        let request = services.translator.requests.first
+        #expect(request?.sourceLanguage == "Polish")
+        #expect(request?.targetLanguage == "German")
+        #expect(viewModel.result?.profile == nil)
+        #expect(viewModel.result?.foreign == .with(code: "de"))
+        #expect(viewModel.foreignText == "аэропорт")
+        // No profile: no deck to check and nothing to add to.
+        #expect(services.anki.duplicateQueries.isEmpty)
+        #expect(!viewModel.canAdd)
+        await viewModel.add()
+        #expect(services.anki.added.isEmpty)
+        await viewModel.commitEdits()
+        #expect(services.anki.duplicateQueries.isEmpty)
+    }
+
+    @Test func selectingAnOptionWithoutProfileDoesNotCheckDuplicates() async {
+        viewModel.selectLanguage(.with(code: "de"))
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: nil)
+        await viewModel.selectOption(at: 1)
+        #expect(viewModel.foreignText == "аэродром")
+        #expect(services.anki.duplicateQueries.isEmpty)
+    }
+
+    @Test func reversedDirectionWorksForAnyLanguage() async {
+        viewModel.selectLanguage(.with(code: "es"))
+        viewModel.swapDirection()
+        viewModel.input = "vale"
+        await viewModel.translate(using: nil)
+        let request = services.translator.requests.first
+        #expect(request?.sourceLanguage == "Spanish")
+        #expect(request?.targetLanguage == "Polish")
+        #expect(viewModel.sourceLanguage.code == "es")
+        #expect(viewModel.targetLanguage.code == "pl")
+    }
+
+    @Test func profileOfTheLanguageIsUsedForDuplicatesAndAdding() async {
+        var second = LanguageProfile.russian
+        second.id = UUID()
+        second.deckID = 20
+        second.deckName = "Rosyjski 2"
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: second)
+        #expect(services.anki.duplicateQueries.first?.deck == "Rosyjski 2")
+        await viewModel.add()
+        #expect(services.anki.added.first?.deckID == 20)
+    }
+
+    @Test func changingLanguageDropsTheResultButKeepsTheInput() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result != nil)
+        viewModel.selectLanguage(.with(code: "en"))
+        #expect(viewModel.result == nil)
+        #expect(viewModel.input == "lotnisko")
+        #expect(viewModel.foreignLanguage.code == "en")
+    }
+
+    @Test func profileCreatedAfterTranslatingJoinsTheResult() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: nil)
+        #expect(!viewModel.canAdd)
+        await viewModel.attachProfile(.russian)
+        #expect(viewModel.result?.profile == .russian)
+        #expect(viewModel.duplicateStatus == .new)
+        #expect(viewModel.canAdd)
+        // A profile of another language is not attached.
+        await viewModel.attachProfile(LanguageProfile(
+            id: UUID(), languageCode: "de", deckID: 1, deckName: "D", notetypeID: 1, notetypeName: "N",
+            mapping: FieldMapping(fieldNames: [])
+        ))
+        #expect(viewModel.result?.profile == .russian)
+    }
 }

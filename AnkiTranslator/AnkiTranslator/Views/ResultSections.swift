@@ -8,6 +8,8 @@ struct ResultSections: View {
     @Bindable var viewModel: TranslatorViewModel
     /// ✕ on the source card: clears input and result and focuses the input field (done by the parent).
     var onNewTranslation: () -> Void
+    /// "Utwórz profil" in the no-profile banner (the parent opens the profile form for that language).
+    var onCreateProfile: (Language) -> Void = { _ in }
     @State private var isEditing = false
 
     var body: some View {
@@ -26,8 +28,8 @@ struct ResultSections: View {
     }
 
     private func sourceCard(_ result: TranslatorViewModel.Result) -> some View {
-        let source = result.reversed ? result.profile.language : viewModel.baseLanguage
-        let target = result.reversed ? viewModel.baseLanguage : result.profile.language
+        let source = result.reversed ? result.foreign : viewModel.baseLanguage
+        let target = result.reversed ? viewModel.baseLanguage : result.foreign
         return Card {
             HStack(spacing: 12) {
                 Button {
@@ -61,7 +63,7 @@ struct ResultSections: View {
     /// One list of all options in the model's order. The selected option is expanded (large word, full
     /// description) and goes on the card; the others stay compact where they are.
     private func translationCard(_ result: TranslatorViewModel.Result) -> some View {
-        let target = result.reversed ? viewModel.baseLanguage : result.profile.language
+        let target = result.reversed ? viewModel.baseLanguage : result.foreign
         let options = result.translation.options
         return Card {
             VStack(alignment: .leading, spacing: 0) {
@@ -172,7 +174,27 @@ struct ResultSections: View {
 
     @ViewBuilder
     private func statusBanner(_ result: TranslatorViewModel.Result) -> some View {
-        let deck = result.profile.deckName
+        if let profile = result.profile {
+            statusBanner(result, deck: profile.deckName)
+        } else {
+            noProfileBanner(result.foreign)
+        }
+    }
+
+    /// Translation without a profile: nothing to add to, so say so and offer to create one.
+    private func noProfileBanner(_ language: Language) -> some View {
+        Banner(systemImage: "rectangle.stack.badge.plus", tint: .secondary) {
+            Text("Brak profilu dla języka: \(language.localizedName())").fontWeight(.semibold)
+            Text("Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki.")
+                .foregroundStyle(.secondary)
+            Button("Utwórz profil") { onCreateProfile(language) }
+                .buttonStyle(.bordered)
+                .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder
+    private func statusBanner(_ result: TranslatorViewModel.Result, deck: String) -> some View {
         if viewModel.hasAdded {
             Banner(systemImage: "checkmark.circle.fill", tint: .accentColor) {
                 Text("Dodano do talii **\(deck)**. Zsynchronizuj Anki na komputerze, aby zobaczyć nowe karty.")
@@ -203,8 +225,13 @@ struct ResultSections: View {
         }
     }
 
+    @ViewBuilder
     private func noteCard(_ result: TranslatorViewModel.Result) -> some View {
-        let mapping = result.profile.mapping
+        if let profile = result.profile { noteCard(profile) }
+    }
+
+    private func noteCard(_ profile: LanguageProfile) -> some View {
+        let mapping = profile.mapping
         let rows: [(name: String, value: Binding<String>)] = mapping.fieldNames.compactMap { name in
             if name == mapping.foreignField { return (name, $viewModel.foreignText) }
             if name == mapping.translationField { return (name, $viewModel.baseText) }
@@ -213,7 +240,7 @@ struct ResultSections: View {
         return Card {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    CardLabel(verbatim: String(localized: "Notatka") + " · " + result.profile.notetypeName)
+                    CardLabel(verbatim: String(localized: "Notatka") + " · " + profile.notetypeName)
                     Spacer()
                     if !viewModel.hasAdded {
                         Button(isEditing ? "Gotowe" : "Edytuj") {

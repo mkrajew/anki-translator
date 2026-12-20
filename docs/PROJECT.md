@@ -25,12 +25,13 @@ Aplikacja iOS do szybkiego tłumaczenia słów, zwrotów i zdań przez LLM i dod
 
 ### F1. Tłumacz (ekran główny)
 - Wejście: słowo, zwrot lub 1–2 zdania. Na kartę trafia dokładnie to, co przetłumaczono.
-- **MVP:** kierunek wybierany ręcznie — para języków z przyciskiem zamiany (PL ⇄ RU).
+- Kierunek wybierany **ręcznie** — para języków z przyciskiem zamiany („PL ⇄ [język]”). Od v0.4 język obcy to dowolny język z listy wszystkich języków (`Locale`, nazwy po polsku, ostatnio używane na górze, wyszukiwanie), wybierany niezależnie od profili.
+- Profil dobierany po języku: jeden profil → jak dotąd; kilka profili dla języka → wybór (menu talii); brak profilu → tłumaczenie działa, zamiast „Dodaj do Anki” jest informacja „Brak profilu dla języka: X” ze skrótem „Utwórz profil” (formularz z ustawionym językiem; po zapisaniu profil dołącza do tłumaczenia na ekranie). Duplikaty sprawdzane tylko, gdy jest profil.
 - Zapis fonetyczny w kierunku obcy → bazowy (np. `priwiet` → `привет` → `cześć`) — reguła w prompcie, działa od MVP.
 - Odpowiedź: do v0.2 **tylko tłumaczenie**; od v0.3 na ekranie także znaczenie, przykłady, opisane warianty i uwaga, a na kartę trafia nadal tylko termin + tłumaczenie (D12, §6.1). Slang, mowa potoczna i kontekst obsługiwane przez LLM.
 - Od v0.3 wejście może zawierać kontekst („zamek w bluzie”) — nie trafia na kartę.
 - Bez akcentów (np. ударение w RU).
-- **Później:** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny).
+- **Później (odłożone, D5):** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny).
 
 ### F2. Profile (dopasowanie do typów notatek użytkownika)
 AnkiWeb nie udostępnia tworzenia typów notatek, więc aplikacja dopasowuje się do istniejących.
@@ -214,6 +215,8 @@ Implementacja (v0.3):
   **Decyzja (2026-12-20):** krótki prompt v0.3.6 dawał mniej opcji (śr. 2,8 na słowo, „kasa” 3 zamiast 5) — ewaluacja wtedy tego nie mierzyła. Przywrócony prompt v0.3.5 z dwiema poprawkami sprzeczności (zdanie/lista w `translation`; przykład reguły potocznej „hajs” zamiast drugiej „kasy”), temperatura domyślna. Wynik: 558 / 479 słów, 890 / 775 tokenów wejścia, śr. 3,4 opcji na słowo, „kasa” 5 opcji; kolejność znowu losowa. Ewaluacja liczy teraz opcje i sprawdza obecność sensów.
 - Koszt (pierwszy prompt v2): ~500 tokenów wejścia + ~70–100 wyjścia na zapytanie; po rozszerzeniu zakresu opcji (v0.3.1: kilka opcji z wyjaśnieniem, kilka przykładów) wyjście rośnie do kilkuset tokenów — nadal grosze.
 
+- **Ewaluacja v0.4 (2026-12-20, Luna, 65 zapytań; 21 nowych wejść PL⇄EN/DE/ES):** po oznaczeniu rosyjskich przykładów („e.g. Polish → Russian”) PL⇄RU: 32/44 odpowiedzi bez uwag (przed: 33/44), 3,33 opcji na słowo (przed 3,36), „brak sensu” 7 (przed 8); te same klasy uwag, różnice w granicach losowości (temperatura 1; „powtórzone alternatives.source” 3 zamiast 1 — do obserwacji). Nowe języki: EN 8/9, DE 4/6, ES 5/6 bez uwag, 2,75–3,14 opcji na słowo; dwie „pierwsza opcja” w DE to artykuł/dopisek w poprawnej odpowiedzi (`die Gurke`, `dworzec kolejowy`), nie błąd.
+
 Reguły promptu (v0.3.1–v0.3.6, krótki prompt w roli „tutora”: *jak powiedzieć X po …*, potem pola; reguły zależne od kierunku wybiera kod):
 - **Kolejność opcji:** (1) wejście o kilku sensach, bez kontekstu → sensy od najbardziej do najmniej prawdopodobnego („kasa”: kasa w sklepie, potem pieniądze); wejście z nazwanym sensem („kasa w sensie pieniądze”, „zamek w bluzie”) → tylko ten sens, słowa kontekstu poza `source_normalized` i `translation`. (2) W obrębie sensu: neutralnie, potocznie, slang, formalnie; wejście potoczne zaczyna od odpowiednika potocznego (przykład w promptcie: „hajs” → `бабки`, żeby „kasa” nie miała dwóch różnych pierwszych opcji).
 - Lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator. Forma zostaje (słowo → słowo, zdanie → zdanie).
@@ -259,9 +262,9 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 |---|---|---|
 | D1 | Typy notatek różnych użytkowników | Profile z mapowaniem pól (F2) |
 | D2 | Zawartość karty | To, co przetłumaczono: słowo / zwrot / 1–2 zdania |
-| D3 | Języki | Dowolne; język bazowy konfigurowalny, domyślnie PL |
+| D3 | Języki | Dowolne: język bazowy konfigurowalny (domyślnie PL), język obcy wybierany na ekranie tłumacza z listy wszystkich języków ISO 639-1 (`Language.all` = dotychczasowa krótka lista na początku + reszta z `Locale`), niezależnie od profili; profil tylko dobiera talię i pola dla wybranego języka (v0.4) |
 | D4 | Klucz OpenAI | Własny klucz każdego użytkownika, Keychain, bez serwera |
-| D5 | Kierunek tłumaczenia | MVP: ręczny; automatyczny później |
+| D5 | Kierunek tłumaczenia | Ręczny (przycisk zamiany). Automatyczny **odłożony** decyzją autora (2026-12-20): wymagałby przebudowy promptu na dwa kierunki naraz (pole `input_language`), co ryzykuje jakość małego modelu, a prompt był długo dopracowywany (v0.3.1–v0.3.6). Wariant na później: wykrywanie w aplikacji — po piśmie (np. cyrylica ≠ język bazowy) i przez `NaturalLanguage` — bez zmiany promptu |
 | D6 | Duplikaty | MVP: normalizacja + search; „inteligentne” później |
 | D7 | Projekt Xcode | Natywny (kreator Xcode, foldery synchronizowane) + lokalny Swift Package; bez XcodeGen/Tuist |
 | D8 | Klient AnkiWeb | Własny w Swift; referencja `htlin222` (MIT); bez kodu z `ikna` (AGPL) |
@@ -289,7 +292,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 |---|---|---|
 | v0.2 ✅ | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
 | v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.6 | U5, U6, U10 (U9) |
-| v0.4 | Dowolny język docelowy, automatyczny kierunek | U3, U4 |
+| v0.4 | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
 | v0.5 ✅ | Ikona aplikacji — wydana w v0.3.1 (powstała przed v0.4, numer „v0.5” zostaje tylko jako nazwa zadania) | U1 |
 | v0.6 | Nowa talia z aplikacji, czyszczenie profili po zmianie konta | U2 + backlog |
 
@@ -338,13 +341,13 @@ Zmienia F1 → decyzja D12. Kontrakt v2, reguły i przykłady referencyjne: **§
 
 Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas do pełnego opisu — łagodzi streaming.
 
-#### v0.4 — języki i kierunek
+#### v0.4 — języki (automatyczny kierunek odłożony)
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
-| 4.1 | Dowolny język docelowy (U3) | Wybór języka niezależny od profili: pasek „PL ⇄ [język]”, lista wszystkich języków (`Locale`), ostatnio używane na górze. Profil dobierany po języku; kilka profili dla języka → wybór; brak profilu → tłumaczenie działa, zamiast „Dodaj do Anki” informacja „Brak profilu dla X” + skrót do utworzenia | Testy VM: z profilem / bez / dwa profile |
-| 4.2 | Automatyczny kierunek (U4) | Pole schematu `input_language: "base" \| "target"`. Pismo wejścia inne niż języka bazowego (np. cyrylica) → kierunek pewny; to samo pismo → decyduje model (zapis fonetyczny: `dom` = „dom” czy `дом`). Wykryty kierunek widoczny; dotknięcie = odwróć i przetłumacz ponownie. Ręczna zamiana zostaje | Testy heurystyki pisma (`AnkiCore`); ręcznie: `dom`, `priwiet`, `привет`, `cześć` |
-| 4.3 | Dokumentacja | F1, D5, D3 | — |
+| 4.1 ✅ | Dowolny język docelowy (U3) | Wybór języka niezależny od profili: pasek „PL ⇄ [język]”, lista wszystkich języków (`Locale`), ostatnio używane na górze. Profil dobierany po języku; kilka profili dla języka → wybór; brak profilu → tłumaczenie działa, zamiast „Dodaj do Anki” informacja „Brak profilu dla X” + skrót do utworzenia | Testy VM: z profilem / bez / dwa profile |
+| 4.2 ⏸ odłożone | Automatyczny kierunek (U4) — decyzja autora: kierunek zostaje ręczny, prompt bez przebudowy (D5). Pierwotny pomysł: pole schematu `input_language: "base" \| "target"`. Pismo wejścia inne niż języka bazowego (np. cyrylica) → kierunek pewny; to samo pismo → decyduje model (zapis fonetyczny: `dom` = „dom” czy `дом`). Wykryty kierunek widoczny; dotknięcie = odwróć i przetłumacz ponownie. Ręczna zamiana zostaje | Testy heurystyki pisma (`AnkiCore`); ręcznie: `dom`, `priwiet`, `привет`, `cześć` |
+| 4.3 ✅ | Dokumentacja | F1, D3, D5, §11, §12 | — |
 
 #### v0.5 — ikona ✅ (wydana w v0.3.1)
 
@@ -376,6 +379,7 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
 | Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
 | Opcje | Jedna lista w karcie tłumaczenia: pierwsza opcja modelu i alternatywy w stałej kolejności (`Translation.options`). Wybrana opcja jest rozwinięta (duże słowo, pełny opis, znacznik), pozostałe zwinięte (słowo + jedna linia opisu). Dotknięcie przesuwa tylko zaznaczenie (`Result.selectedIndex`), lista się nie zmienia; pole obce i bazowe notatki oraz sprawdzenie duplikatu podążają za wyborem (tekst źródłowy z `source` opcji, a gdy pusty — wspólny `source_normalized`). Nieaktywne do końca strumienia (lista jeszcze rośnie) i po dodaniu
+| Język obcy | `TranslatorViewModel.foreignLanguage` (zapamiętany w `AppSettings.foreignLanguageCode`, ostatnie: `recentLanguageCodes`, 5 sztuk); wybór: pasek „PL ⇄ [język]” → `LanguagePickerView` (ostatnie, wszystkie języki wg nazwy, wyszukiwanie; `Language.picker`). Zmiana języka czyści wynik, zostawia tekst. Po aktualizacji z v0.3 język pochodzi z wybranego wcześniej profilu. `canTranslate` nie wymaga profilu; `Result.profile` jest opcjonalny: bez profilu brak sprawdzania duplikatów, notatki i „Dodaj do Anki” — jest baner „Brak profilu dla języka” + „Utwórz profil” (`attachProfile` dołącza nowy profil do widocznego wyniku) |
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
 | Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |

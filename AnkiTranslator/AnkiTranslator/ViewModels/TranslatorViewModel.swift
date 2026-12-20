@@ -18,7 +18,9 @@ final class TranslatorViewModel {
     }
 
     struct Result: Equatable {
-        var profile: LanguageProfile
+        /// The profile the card goes to; `nil` when there is none for `foreign` (translation only).
+        var profile: LanguageProfile?
+        var foreign: Language
         /// `false`: base → foreign, `true`: foreign → base.
         var reversed: Bool
         var input: String
@@ -39,6 +41,8 @@ final class TranslatorViewModel {
         }
     }
     var reversed = false
+    /// The foreign language of the translation, chosen independently of profiles.
+    private(set) var foreignLanguage: Language
     private(set) var result: Result?
     /// Note fields (editable before adding): the foreign text and its translation.
     var foreignText = ""
@@ -57,26 +61,35 @@ final class TranslatorViewModel {
     private var checkGeneration = 0
     private var checkedForeignText = ""
 
-    init(services: any AppServices) {
+    init(services: any AppServices, foreignLanguage: Language? = nil) {
         self.services = services
+        self.foreignLanguage = foreignLanguage ?? (services.baseLanguage.code == "ru" ? .with(code: "en") : .with(code: "ru"))
     }
 
     var baseLanguage: Language { services.baseLanguage }
 
-    func sourceLanguage(for profile: LanguageProfile?) -> Language {
-        reversed ? (profile?.language ?? baseLanguage) : baseLanguage
+    var sourceLanguage: Language { reversed ? foreignLanguage : baseLanguage }
+    var targetLanguage: Language { reversed ? baseLanguage : foreignLanguage }
+
+    /// Translating needs only the text and a language: a profile is needed for adding, not for translating.
+    var canTranslate: Bool {
+        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTranslating
     }
 
-    func targetLanguage(for profile: LanguageProfile?) -> Language {
-        reversed ? baseLanguage : (profile?.language ?? baseLanguage)
-    }
-
-    func canTranslate(with profile: LanguageProfile?) -> Bool {
-        profile != nil && !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTranslating
+    /// Chooses the foreign language: drops the current result (it belongs to the previous language), keeps the input.
+    /// Returns `false` when ignored (a translation is running).
+    @discardableResult
+    func selectLanguage(_ language: Language) -> Bool {
+        guard !isTranslating else { return false }
+        if language != foreignLanguage {
+            foreignLanguage = language
+            resetResult()
+        }
+        return true
     }
 
     var canAdd: Bool {
-        guard result != nil, !isAdding, !hasAdded else { return false }
+        guard let result, result.profile != nil, !isAdding, !hasAdded else { return false }
         guard !foreignText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !baseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         if case .checking = duplicateStatus { return false }
@@ -90,12 +103,14 @@ final class TranslatorViewModel {
 
     // MARK: Translating
 
+    /// `profile`: the one for `foreignLanguage` (or `nil`: translation only, no duplicate check, no adding).
     func translate(using profile: LanguageProfile?) async {
-        guard let profile, canTranslate(with: profile) else { return }
+        guard canTranslate else { return }
         isTranslating = true
         errorMessage = nil
-        let source = sourceLanguage(for: profile)
-        let target = targetLanguage(for: profile)
+        let source = sourceLanguage
+        let target = targetLanguage
+        let foreign = foreignLanguage
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         // The direction and the profile are fixed for this request; a reset meanwhile discards the answer.
         let direction = reversed
@@ -112,7 +127,7 @@ final class TranslatorViewModel {
         )
         // The stream is read in its own task so a reset can cancel it (and with it the HTTP request) at once.
         let reader = Task {
-            await readStream(request, profile: profile, direction: direction, input: text, generation: generation)
+            await readStream(request, profile: profile, foreign: foreign, direction: direction, input: text, generation: generation)
         }
         streamTask = reader
         await reader.value
@@ -124,7 +139,8 @@ final class TranslatorViewModel {
     /// Reads the answer stream: the result appears with the card fields and the duplicate check starts then.
     private func readStream(
         _ request: TranslationRequest,
-        profile: LanguageProfile,
+        profile: LanguageProfile?,
+        foreign: Language,
         direction: Bool,
         input: String,
         generation: Int
@@ -139,11 +155,12 @@ final class TranslatorViewModel {
                     result?.translation = update
                 } else if update.cardFieldsReady {
                     hasCardFields = true
-                    result = Result(profile: profile, reversed: direction, input: input, translation: update)
+                    result = Result(profile: profile, foreign: foreign, reversed: direction, input: input, translation: update)
                     hasAdded = false
                     applyTranslationToFields()
-                    // Do not wait for the description: the check needs only the card fields.
-                    duplicateTask = Task { await checkDuplicates() }
+                    // Do not wait for the description: the check needs only the card fields. Without a profile
+                    // there is no deck to check.
+                    if profile != nil { duplicateTask = Task { await checkDuplicates() } }
                 }
             }
             // A cancelled iteration ends silently, and so does a service that stops early.
@@ -171,12 +188,21 @@ final class TranslatorViewModel {
         current.selectedIndex = index
         result = current
         applyTranslationToFields()
+        if current.profile != nil { await checkDuplicates() }
+    }
+
+    /// A profile for the language appeared while its translation is on screen: the card can now be added.
+    func attachProfile(_ profile: LanguageProfile) async {
+        guard var current = result, current.profile == nil, !hasAdded,
+              current.foreign.code == profile.languageCode else { return }
+        current.profile = profile
+        result = current
         await checkDuplicates()
     }
 
     /// After editing the note fields: recheck when the foreign text changed.
     func commitEdits() async {
-        guard result != nil, !hasAdded, foreignText != checkedForeignText else { return }
+        guard result?.profile != nil, !hasAdded, foreignText != checkedForeignText else { return }
         await checkDuplicates()
     }
 
@@ -203,17 +229,17 @@ final class TranslatorViewModel {
     // MARK: Duplicates and adding
 
     func checkDuplicates() async {
-        guard let result else { return }
+        guard let result, let profile = result.profile else { return }
         checkGeneration += 1
         let generation = checkGeneration
         duplicateStatus = .checking
         checkedForeignText = foreignText
         do {
             let hits: [SearchHit]
-            if let field = result.profile.mapping.foreignField {
+            if let field = profile.mapping.foreignField {
                 hits = try await services.ankiService().findDuplicates(
                     of: foreignText,
-                    deck: result.profile.deckName,
+                    deck: profile.deckName,
                     fields: [field]
                 )
             } else {
@@ -228,7 +254,7 @@ final class TranslatorViewModel {
     }
 
     func add() async {
-        guard let result, canAdd else { return }
+        guard let result, let profile = result.profile, canAdd else { return }
         if foreignText != checkedForeignText {
             await checkDuplicates()
             // Edited text turned out to be a duplicate: let the user confirm with "Dodaj mimo to".
@@ -238,7 +264,6 @@ final class TranslatorViewModel {
         isAdding = true
         errorMessage = nil
         defer { isAdding = false }
-        let profile = result.profile
         let note = NewNote(
             notetypeID: profile.notetypeID,
             deckID: profile.deckID,
