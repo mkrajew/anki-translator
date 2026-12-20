@@ -1,6 +1,6 @@
 # Anki Translator — dokumentacja projektu
 
-Status: **v0.3.5** · 2026-12-20 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
+Status: **v0.3.6** · 2026-12-20 · zakres: założenia, wymagania, decyzje (plan implementacji i UI — osobne dokumenty)
 
 ---
 
@@ -199,18 +199,19 @@ Implementacja (v0.3):
 - Żądanie (v0.3.6): przy `reasoning.effort: none` także `max_output_tokens: 1500` (bezpiecznik; zwykła odpowiedź to 40–300 tokenów); przy innych wysiłkach bez limitu (obejmowałby tokeny rozumowania). Temperatura: domyślna serwera (1.0) — decyzja autora: woli różnorodność niż stałą kolejność; `temperature: 0` jest możliwe (parametr `temperature`, wysyłany tylko przy `none`), ale powtarza każde pominięcie sensu. Jedna współdzielona `URLSession` dla wszystkich tłumaczeń (ponowne użycie połączenia), 120 s ciszy w strumieniu przed timeoutem (wysokie wysiłki rozumowania).
 - Błędy: `response.refusal.done` / refusal w `completed` → `refused`; `response.incomplete` → `incomplete`; `response.failed` i zdarzenie `error` (płaskie lub zagnieżdżone `error`) → `rateLimited` / `quotaExceeded` / `invalidAPIKey` / `api(500)`; HTTP 401/429 przed strumieniem (429 `insufficient_quota` → `quotaExceeded`, „Brak środków na koncie OpenAI”); zdarzenie końcowe o nieoczekiwanym kształcie → odpowiedź z delt; strumień bez zdarzenia końcowego → `malformedResponse`; zerwane połączenie → `URLError` (wcześniejsze stany zostają dostarczone).
 - Fixtures: `Tests/AnkiCoreTests/Fixtures/sse-*.sse` — prawdziwe odpowiedzi `gpt-6-luna` (2 zapytania, 2026-12-20), z podmienionymi identyfikatorami; nagrywa `RecordSSEFixture` (wyłączony domyślnie, klucz z env).
-- **Obserwacje z testów na żywo (2026-12-20):** pierwszy prompt v0.3 (zbyt ostrożny, „nie wypełniaj na siłę”) dawał puste `alternatives` i `examples`; prompt v0.3.1 (styl czatu) wypisuje 3–5 opcji, ale dla gołego, wieloznacznego wejścia („kasa”) kolejność sensów zależała od losowania: serwer stosował domyślne `temperature: 1.0`. `gpt-6-luna` przy `effort: none` przyjmuje `temperature` (sprawdzone v0.3.6).
+- **Obserwacje z testów na żywo (2026-12-20):** pierwszy prompt v0.3 (zbyt ostrożny, „nie wypełniaj na siłę”) dawał puste `alternatives` i `examples`; prompt v0.3.1 (styl czatu) wypisuje 3–5 opcji, ale dla gołego, wieloznacznego wejścia („kasa”) kolejność sensów zależała od losowania: serwer stosował domyślne `temperature: 1.0`. `gpt-6-luna` przy `effort: none` przyjmuje `temperature` (sprawdzone v0.3.6). Fixtures pochodzą z pierwszego promptu — służą testom parsera i strumienia, nie jakości odpowiedzi.
 - **Ewaluacja promptu (v0.3.6):** `PromptEval` (wyłączony domyślnie, `RUN_PROMPT_EVAL=1`, klucz z env) — 32 wejścia PL⇄RU (wieloznaczne, z nazwanym sensem, potoczne, literówka, fonetyczne, pary, zdania), 7 z nich powtarzanych; ok. 44 zapytania, sprawdzenia strukturalne + raport Markdown ze wszystkimi odpowiedziami i tokenami. Wyniki (Luna, 44 zapytania):
 
   | Wariant | Słowa promptu PL→RU / RU→PL | Tokeny wejścia | Bez uwag | Stabilne 3 pierwsze opcje | Karta po |
   |---|---|---|---|---|---|
   | v0.3.5, T=1 (domyślna) | 550 / 480 | 881 / 777 | 39/44 | 1/7 | 0,52 s |
   | v0.3.5, T=0 | 550 / 480 | 881 / 777 | 38/44 | 7/7 | 0,37 s |
-  | **v0.3.6, T=0** | **362 / 328** | **632 / 589** | **43/44** | **7/7** | 0,33 s |
+  | Krótki prompt (odrzucony), T=0 | 362 / 328 | 632 / 589 | 43/44 | 7/7 | 0,33 s |
+  | **v0.3.6 (wydany): prompt v0.3.5 + 2 poprawki, T=1** | **558 / 479** | **890 / 775** | — (nowe sprawdzenia sensów) | 1/7 | 0,54 s |
 
   Przy T=0 błędy też są powtarzalne. Granica Luny: nie zawsze wymienia wszystkie sensy („zamek” bez `молния`, „babka” bez ciasta); Terra pokrywa je lepiej (ok. 3× wolniej). Dłuższe podpowiedzi o pokryciu sensów pogarszały stabilność i dodawały zmyślone opcje — odrzucone.
 
-  **Decyzja (2026-12-20):** krótki prompt v0.3.6 dawał mniej opcji (śr. 2,8 na słowo, „kasa” 3 zamiast 5) — ewaluacja wtedy tego nie mierzyła. Przywrócony prompt v0.3.5 z dwiema poprawkami sprzeczności (zdanie/lista w `translation`; przykład reguły potocznej „hajs” zamiast drugiej „kasy”), temperatura domyślna. Wynik: 558 / 479 słów, 890 / 775 tokenów wejścia, śr. 3,4 opcji na słowo, „kasa” 5 opcji; kolejność znowu losowa. Ewaluacja liczy teraz opcje i sprawdza obecność sensów. Fixtures pochodzą z pierwszego promptu — służą testom parsera i strumienia, nie jakości odpowiedzi.
+  **Decyzja (2026-12-20):** krótki prompt v0.3.6 dawał mniej opcji (śr. 2,8 na słowo, „kasa” 3 zamiast 5) — ewaluacja wtedy tego nie mierzyła. Przywrócony prompt v0.3.5 z dwiema poprawkami sprzeczności (zdanie/lista w `translation`; przykład reguły potocznej „hajs” zamiast drugiej „kasy”), temperatura domyślna. Wynik: 558 / 479 słów, 890 / 775 tokenów wejścia, śr. 3,4 opcji na słowo, „kasa” 5 opcji; kolejność znowu losowa. Ewaluacja liczy teraz opcje i sprawdza obecność sensów.
 - Koszt (pierwszy prompt v2): ~500 tokenów wejścia + ~70–100 wyjścia na zapytanie; po rozszerzeniu zakresu opcji (v0.3.1: kilka opcji z wyjaśnieniem, kilka przykładów) wyjście rośnie do kilkuset tokenów — nadal grosze.
 
 Reguły promptu (v0.3.1–v0.3.6, krótki prompt w roli „tutora”: *jak powiedzieć X po …*, potem pola; reguły zależne od kierunku wybiera kod):
@@ -287,7 +288,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | Wersja | Zakres | Uwagi autora |
 |---|---|---|
 | v0.2 ✅ | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
-| v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.5 | U5, U6, U10 (U9) |
+| v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.6 | U5, U6, U10 (U9) |
 | v0.4 | Dowolny język docelowy, automatyczny kierunek | U3, U4 |
 | v0.5 ✅ | Ikona aplikacji — wydana w v0.3.1 (powstała przed v0.4, numer „v0.5” zostaje tylko jako nazwa zadania) | U1 |
 | v0.6 | Nowa talia z aplikacji, czyszczenie profili po zmianie konta | U2 + backlog |
@@ -306,6 +307,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.3.3 | `638e7b7` | Precyzyjny tekst źródłowy opcji, tytuły inline |
 | v0.3.4 | `e10a53b` | Glosa po przecinku zamiast nawiasów |
 | v0.3.5 | `9acdd22` | Stabilna lista opcji, wybór rozwija w miejscu |
+| v0.3.6 | `bc93354` | Poprawki integracji OpenAI, prompt bez sprzeczności, ewaluacja na żywo |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
