@@ -8,9 +8,9 @@ public struct OpenAITranslationService: TranslationService {
     /// No reasoning tokens: fast and deterministic enough for translation. Some models reject `none` — pass nil.
     public static let defaultReasoningEffort = "none"
     public static let endpoint = URL(string: "https://api.openai.com/v1/responses")!
-    /// Sampling temperature, sent only with `reasoning.effort: none` (other efforts reject it). Low, so the
-    /// order of the options stays the same between requests (measured: `docs/PROJECT.md` §6.1).
-    public static let defaultTemperature = 0.0
+    /// Sampling temperature: `nil` keeps the server default (1.0), whose variety the author prefers; 0 would fix
+    /// the option order but also repeat every omission (`docs/PROJECT.md` §6.1). Sent only with `effort: none`.
+    public static let defaultTemperature: Double? = nil
     /// Safety cap against a runaway answer, sent only with `reasoning.effort: none`: with reasoning the cap
     /// would include the reasoning tokens. A normal answer takes 40–300 tokens.
     public static let maxOutputTokens = 1500

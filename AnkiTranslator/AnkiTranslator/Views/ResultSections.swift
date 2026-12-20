@@ -119,7 +119,8 @@ struct ResultSections: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(isOnly || viewModel.hasAdded || viewModel.isTranslating)
+        // Not `.disabled`: it dims the text, and a single option (or the list while it streams) looked inactive.
+        .allowsHitTesting(!(isOnly || viewModel.hasAdded || viewModel.isTranslating))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

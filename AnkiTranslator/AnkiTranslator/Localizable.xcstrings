@@ -121,6 +121,9 @@
         }
       }
     },
+    "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com." : {
+
+    },
     "Coś poszło nie tak. Spróbuj ponownie." : {
       "localizations" : {
         "pl" : {

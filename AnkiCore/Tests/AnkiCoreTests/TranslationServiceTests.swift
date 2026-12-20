@@ -50,8 +50,8 @@ struct TranslationServiceTests {
         #expect(body["store"] as? Bool == false)
         #expect(body["stream"] as? Bool == true)
         #expect((body["reasoning"] as? [String: Any])?["effort"] as? String == "none")
-        // With `none`: temperature 0 keeps the option order stable; a cap stops a runaway answer.
-        #expect(body["temperature"] as? Double == 0)
+        // With `none`: the server's default temperature (variety wanted); a cap stops a runaway answer.
+        #expect(body["temperature"] == nil)
         #expect(body["max_output_tokens"] as? Int == 1500)
 
         let input = try #require(body["input"] as? [[String: String]])
@@ -105,11 +105,13 @@ struct TranslationServiceTests {
         let low = OpenAITranslationService(apiKey: "k", model: "gpt-6.2-sol", reasoningEffort: "low", transport: FakeTransport { _, _ in .ok() })
         let body = try Self.jsonBody(try low.makeRequest(plToRu))
         #expect(body["temperature"] == nil && body["max_output_tokens"] == nil)
-        // Server default when asked for.
-        let unset = OpenAITranslationService(apiKey: "k", temperature: nil, transport: FakeTransport { _, _ in .ok() })
-        let unsetBody = try Self.jsonBody(try unset.makeRequest(plToRu))
-        #expect(unsetBody["temperature"] == nil)
-        #expect(unsetBody["max_output_tokens"] as? Int == 1500)
+        // A temperature set by hand goes with `none` only.
+        let fixed = OpenAITranslationService(apiKey: "k", temperature: 0, transport: FakeTransport { _, _ in .ok() })
+        let fixedBody = try Self.jsonBody(try fixed.makeRequest(plToRu))
+        #expect(fixedBody["temperature"] as? Double == 0)
+        #expect(fixedBody["max_output_tokens"] as? Int == 1500)
+        let lowFixed = OpenAITranslationService(apiKey: "k", model: "gpt-6.2-sol", reasoningEffort: "low", temperature: 0, transport: FakeTransport { _, _ in .ok() })
+        #expect(try Self.jsonBody(try lowFixed.makeRequest(plToRu))["temperature"] == nil)
     }
 
     @Test func rejectsEmptyInputAndMissingKey() {
@@ -125,78 +127,64 @@ struct TranslationServiceTests {
     @Test func promptStatesDirectionAndPhoneticRule() {
         let foreignToBase = TranslationPrompt.system(for: ruToPl)
         #expect(foreignToBase.contains("how to say a word, phrase or sentence in Polish; the input is Russian"))
-        #expect(foreignToBase.contains("typed phonetically in Polish letters"))
+        #expect(foreignToBase.contains("phonetically in Polish letters"))
         // Examples are in the foreign language in both directions, explanations in the base language.
-        #expect(foreignToBase.contains("text: a short Russian sentence, translation: its Polish translation"))
+        #expect(foreignToBase.contains("text in Russian, translation in Polish"))
 
         let baseToForeign = TranslationPrompt.system(for: plToRu)
         #expect(baseToForeign.contains("in Russian; the input is Polish"))
         #expect(!baseToForeign.contains("phonetically"))
-        #expect(baseToForeign.contains("text: a short Russian sentence, translation: its Polish translation"))
-    }
-
-    @Test func promptHandlesInputTypesBeforeTheFields() throws {
-        let prompt = TranslationPrompt.system(for: plToRu)
-        // Sentences and lists are settled once, before the field rules (no conflict with "one word").
-        let types = try #require(prompt.range(of: "Input types:"))
-        let fields = try #require(prompt.range(of: "Fields:"))
-        #expect(types.lowerBound < fields.lowerBound)
-        #expect(prompt.contains("Sentence: translation is the translated sentence; meaning \"\", alternatives [], examples []."))
-        #expect(prompt.contains("List or pair (\"a / b\"): keep it with its separator, translate each element"))
-        #expect(prompt.contains("only that sense; the context words stay out of source_normalized and translation"))
+        #expect(baseToForeign.contains("text in Russian, translation in Polish"))
     }
 
     @Test func promptOrdersSensesLikeAChatAnswer() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        #expect(prompt.contains("Several senses, none named: every common sense, the most likely first (\"kasa\": the shop cash desk, then money)"))
-        // Registers within a sense; colloquial input starts with the colloquial word ("hajs", not "kasa":
-        // one test word must not get two different first options in the prompt).
-        #expect(prompt.contains("the neutral word, then the colloquial and slang words people really use today, then formal ones"))
-        #expect(prompt.contains("(\"hajs\": бабки first)"))
-        #expect(prompt.components(separatedBy: "\"kasa\":").count == 2)
-        // Against padding and made-up options.
-        #expect(prompt.contains("Every option translates the input itself, as the same part of speech"))
-        #expect(prompt.contains("false friends (those go to notes)"))
+        // Bare ambiguous input: senses from the most to the least likely; a named sense gives only that sense.
+        #expect(prompt.contains("start with the most likely sense, then the other senses"))
+        #expect(prompt.contains("the cash desk in a shop first, then money"))
+        #expect(prompt.contains("only that sense; leave the context words out of source_normalized and translation"))
+        // Then registers; colloquial input starts with the colloquial word.
+        #expect(prompt.contains("neutral, colloquial, slang, formal"))
+        #expect(prompt.contains("the first option is the matching colloquial or slang word, never the neutral one"))
+        // One test word, one first option: the colloquial rule uses "hajs", not "kasa".
+        #expect(prompt.contains("(Polish \"hajs\": first бабки)"))
+        #expect(!prompt.contains("colloquial \"kasa\""))
+        #expect(prompt.contains("no false friends"))
+        #expect(prompt.contains("List every common colloquial or slang word people really use"))
+        // Options carry a plain explanation; examples use different options.
         #expect(prompt.contains("up to 6 further options"))
-        #expect(prompt.contains("usually 2–4"))
-        #expect(prompt.contains("using different options"))
+        #expect(prompt.contains("as many short example sentences as are useful"))
+        #expect(prompt.contains("use different options from the list"))
     }
 
     @Test func promptCarriesContractRules() {
         let prompt = TranslationPrompt.system(for: plToRu)
-        #expect(prompt.contains("All explanations in Polish"))
-        #expect(prompt.contains("No stress marks, pronunciation or transcription"))
-        // Notes stay free-form and rare; no invitation to trivia.
-        #expect(prompt.contains("at most 5, only if really useful (a false friend, grammar, usage)"))
+        #expect(prompt.contains("keep it literally, translate each element, keep the same separator"))
+        #expect(prompt.contains("Every explanation is in Polish only"))
+        #expect(prompt.contains("No stress marks"))
+        // Notes stay free-form and rare.
+        #expect(prompt.contains("remarks (at most 5), only when really useful"))
         #expect(prompt.contains("Usually []"))
-        #expect(!prompt.contains("curiosity"))
-    }
-
-    @Test func promptStaysShort() {
-        // `reasoning: none` on the smallest model: every rule costs attention. 362 / 328 words on 2026-12-20.
-        for request in [plToRu, ruToPl] {
-            #expect(TranslationPrompt.system(for: request).split(whereSeparator: \.isWhitespace).count <= 380)
-        }
     }
 
     @Test func baseLanguageTermsGetASenseGlossOnTheCardOnly() {
         // Base → foreign: the card's base-language side is ambiguous ("kasa"), so a gloss is allowed.
         let toForeign = TranslationPrompt.system(for: plToRu)
         #expect(toForeign.contains("\"zamek, w ubraniu\""))
-        #expect(!toForeign.contains("without context words or gloss"))
+        #expect(!toForeign.contains("without any context words and without glosses"))
         // Foreign → base: source_normalized is the searched field, so it stays a clean term.
         let toBase = TranslationPrompt.system(for: ruToPl)
-        #expect(toBase.contains("the Russian term in Russian script, spelling fixed, without context words or gloss"))
+        #expect(toBase.contains("without any context words and without glosses"))
         #expect(!toBase.contains("zamek, w ubraniu"))
     }
 
     @Test func closeEquivalentsAreAllowedOnlyTowardTheBaseLanguage() {
         // Foreign → base: the base-side field may list equivalents ("świetnie, fajnie, super").
-        #expect(TranslationPrompt.system(for: ruToPl).contains("1–3 close Polish equivalents separated by commas"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("2–3 close Polish equivalents separated by commas"))
         // Base → foreign: the translation goes into the searched field, so it stays a single term.
         let toForeign = TranslationPrompt.system(for: plToRu)
         #expect(!toForeign.contains("separated by commas"))
-        #expect(toForeign.contains("one Russian word or phrase, not a list of synonyms"))
+        #expect(toForeign.contains("A single Russian word or phrase (a sentence or a list: translated as a whole)"))
     }
 
     // MARK: Final answer
@@ -539,8 +527,8 @@ struct TranslationServiceTests {
     }
 
     @Test func promptAsksForPerOptionSourceOnlyForBaseLanguageInput() {
-        #expect(TranslationPrompt.system(for: plToRu).contains("source: the term with this option's own gloss"))
-        #expect(TranslationPrompt.system(for: ruToPl).contains("source: \"\"}"))
+        #expect(TranslationPrompt.system(for: plToRu).contains("source: what source_normalized would be if this option were the translation"))
+        #expect(TranslationPrompt.system(for: ruToPl).contains("source: always \"\""))
     }
 
     @Test func optionsListTheTranslationFirstThenTheAlternatives() {

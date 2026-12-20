@@ -8,7 +8,7 @@ import Testing
 ///     read -rs "OPENAI_API_KEY?Klucz OpenAI: " && echo && \
 ///       RUN_PROMPT_EVAL=1 swift test --filter PromptEval; unset OPENAI_API_KEY
 ///
-/// Optional: `PROMPT_EVAL_MODEL`, `PROMPT_EVAL_EFFORT`, `PROMPT_EVAL_OUT` (report folder, default: temp).
+/// Optional: `PROMPT_EVAL_MODEL`, `PROMPT_EVAL_EFFORT`, `PROMPT_EVAL_TEMPERATURE`, `PROMPT_EVAL_OUT` (report folder, default: temp).
 /// Checks are structural (form, script, empty sections, context words, stability of the option order);
 /// the report lists every answer for a read-through. Quality checks do not fail the test: the model is
 /// not deterministic, so the report gives the counts.
@@ -31,23 +31,29 @@ struct PromptEval {
         var forbidden: [String] = []
         /// Runs for the order-stability check.
         var repeats = 1
+        /// Senses that must be offered: each set needs one of its words among the options.
+        var senses: [Set<String>] = []
+        /// Fewest options (translation + alternatives) a rich answer has.
+        var minOptions = 1
     }
 
     static let cases: [Case] = [
         // Polish → Russian: ambiguous bare words (order stability).
-        Case(text: "kasa", source: ["kasa"], first: ["касса"], repeats: 3),
-        Case(text: "zamek", source: ["zamek"], repeats: 3),
-        Case(text: "korek", source: ["korek"], repeats: 3),
-        Case(text: "babka", source: ["babka"], repeats: 3),
-        Case(text: "pilot", source: ["pilot"], repeats: 3),
+        Case(text: "kasa", source: ["kasa"], first: ["касса"], repeats: 3,
+             senses: [["касса"], ["деньги"], ["бабки", "бабло", "лавэ", "капуста"]], minOptions: 4),
+        Case(text: "zamek", source: ["zamek"], repeats: 3, senses: [["замок"], ["молния"]], minOptions: 2),
+        Case(text: "korek", source: ["korek"], repeats: 3, senses: [["пробка"]]),
+        Case(text: "babka", source: ["babka"], repeats: 3, senses: [["бабушка", "бабка"], ["кекс", "баба", "кулич"]], minOptions: 2),
+        Case(text: "pilot", source: ["pilot"], repeats: 3, senses: [["пульт"], ["пилот", "лётчик", "летчик"]], minOptions: 2),
         Case(text: "wyjście", source: ["wyjście"]),
         // A sense named in the input.
         Case(text: "zamek w bluzie", source: ["zamek"], first: ["молния"], forbidden: ["bluz"]),
-        Case(text: "kasa w sensie pieniądze", source: ["kasa"], first: ["бабки", "бабло", "деньги"], forbidden: ["sensie"]),
+        Case(text: "kasa w sensie pieniądze", source: ["kasa"], first: ["бабки", "бабло", "деньги"], forbidden: ["sensie"],
+             senses: [["деньги"], ["бабки"], ["бабло"]], minOptions: 4),
         Case(text: "korek na drodze", source: ["korek"], first: ["пробка"], forbidden: ["drodze"]),
         Case(text: "odloty w sensie lotniska", source: ["odloty"], first: ["вылеты", "вылет"], forbidden: ["lotnisk", "sensie"]),
         // Colloquial and slang input starts with a colloquial word.
-        Case(text: "hajs", source: ["hajs"], first: ["бабки", "бабло", "лавэ", "капуста"]),
+        Case(text: "hajs", source: ["hajs"], first: ["бабки", "бабло", "лавэ", "капуста"], minOptions: 3),
         Case(text: "zajebiście", source: ["zajebiście"]),
         Case(text: "spoko", source: ["spoko"]),
         Case(text: "ogarnąć", source: ["ogarnąć"]),
@@ -90,6 +96,7 @@ struct PromptEval {
         let key = try #require(Self.environment["OPENAI_API_KEY"])
         let model = Self.environment["PROMPT_EVAL_MODEL"] ?? OpenAITranslationService.defaultModel
         let effort = Self.environment["PROMPT_EVAL_EFFORT"] ?? OpenAIModels.effort(preferred: OpenAIModels.noReasoning, for: model)
+        let temperature = Self.environment["PROMPT_EVAL_TEMPERATURE"].flatMap(Double.init) ?? OpenAITranslationService.defaultTemperature
         let jobs = Self.cases.indices.flatMap { index in Array(repeating: index, count: Self.cases[index].repeats) }
         let shared = URLSessionTransport(timeout: 120)
 
@@ -101,7 +108,7 @@ struct PromptEval {
                 let index = jobs[next]
                 next += 1
                 group.addTask {
-                    await Self.run(Self.cases[index], index: index, key: key, model: model, effort: effort, transport: shared)
+                    await Self.run(Self.cases[index], index: index, key: key, model: model, effort: effort, temperature: temperature, transport: shared)
                 }
             }
             for _ in 0..<6 { start() }
@@ -112,7 +119,7 @@ struct PromptEval {
         }
         runs.sort { $0.caseIndex < $1.caseIndex }
 
-        let report = Self.report(runs, model: model, effort: effort)
+        let report = Self.report(runs, model: model, effort: effort, temperature: temperature)
         let folder = Self.environment["PROMPT_EVAL_OUT"].map { URL(filePath: $0) } ?? FileManager.default.temporaryDirectory
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)).replacingOccurrences(of: ":", with: "")
@@ -122,9 +129,9 @@ struct PromptEval {
         #expect(runs.allSatisfy { $0.error == nil }, "API errors: \(runs.compactMap(\.error))")
     }
 
-    static func run(_ testCase: Case, index: Int, key: String, model: String, effort: String?, transport: URLSessionTransport) async -> Run {
+    static func run(_ testCase: Case, index: Int, key: String, model: String, effort: String?, temperature: Double?, transport: URLSessionTransport) async -> Run {
         let recorder = UsageRecorder(base: transport)
-        let service = OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort, transport: recorder)
+        let service = OpenAITranslationService(apiKey: key, model: model, reasoningEffort: effort, temperature: temperature, transport: recorder)
         let request = testCase.foreignInput
             ? TranslationRequest(text: testCase.text, sourceLanguage: "Russian", targetLanguage: "Polish", baseLanguage: "Polish")
             : TranslationRequest(text: testCase.text, sourceLanguage: "Polish", targetLanguage: "Russian", baseLanguage: "Polish")
@@ -186,6 +193,12 @@ struct PromptEval {
             if !c.source.contains(source) { problems.append("source_normalized: \(t.sourceNormalized)") }
         }
         if !c.first.isEmpty, !c.first.contains(t.translation.lowercased()) { problems.append("pierwsza opcja: \(t.translation)") }
+        // Part of a word counts ("замок-молния" offers молния).
+        let offered = t.options.map { $0.text.lowercased() }
+        for sense in c.senses where !sense.contains(where: { word in offered.contains { $0.contains(word) } }) {
+            problems.append("brak sensu: \(sense.sorted().joined(separator: "/"))")
+        }
+        if t.options.count < c.minOptions { problems.append("mało opcji: \(t.options.count) < \(c.minOptions)") }
         for word in c.forbidden {
             // The gloss may name the sense ("kasa, pieniądze"); the term and the translation may not.
             if (head(t.sourceNormalized) + " " + t.translation).lowercased().contains(word) { problems.append("kontekst na karcie: \(word)") }
@@ -219,7 +232,7 @@ struct PromptEval {
 
     // MARK: Report
 
-    static func report(_ runs: [Run], model: String, effort: String?) -> String {
+    static func report(_ runs: [Run], model: String, effort: String?, temperature: Double?) -> String {
         let ok = runs.filter { $0.error == nil }
         func average(_ values: [Double]) -> String {
             values.isEmpty ? "–" : String(format: "%.2f", values.reduce(0, +) / Double(values.count))
@@ -231,7 +244,7 @@ struct PromptEval {
         let inputRU = ok.filter { cases[$0.caseIndex].foreignInput }.map { Double($0.inputTokens) }
 
         var lines = [
-            "# Prompt eval — \(model), effort \(effort ?? "–")",
+            "# Prompt eval — \(model), effort \(effort ?? "–"), temperature \(temperature.map { "\($0)" } ?? "domyślna (1)")",
             "",
             "| | |", "|---|---|",
             "| Zapytania | \(runs.count) (błędy API: \(runs.count - ok.count)) |",
@@ -240,6 +253,7 @@ struct PromptEval {
             "| Prompt RU→PL | \(words(promptRU)) słów, \(promptRU.count) znaków |",
             "| Tokeny wejścia (śr.) PL→RU / RU→PL | \(average(inputPL)) / \(average(inputRU)) |",
             "| Tokeny wyjścia (śr.) | \(average(ok.map { Double($0.outputTokens) })) |",
+            "| Opcje na słowo (śr., bez zdań i par) | \(average(ok.filter { cases[$0.caseIndex].kind == .term }.compactMap { $0.translation.map { Double($0.options.count) } })) |",
             "| Karta po (śr., s) | \(average(ok.compactMap(\.cardSeconds))) |",
             "| Całość (śr., s) | \(average(ok.map(\.totalSeconds))) |",
         ]
