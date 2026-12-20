@@ -241,12 +241,12 @@
         }
       }
     },
-    "Inne opcje — dotknij, aby wybrać" : {
+    "Dotknij innej opcji, aby ją wybrać" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inne opcje — dotknij, aby wybrać"
+            "value" : "Dotknij innej opcji, aby ją wybrać"
           }
         }
       }

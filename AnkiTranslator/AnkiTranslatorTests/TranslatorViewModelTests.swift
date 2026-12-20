@@ -62,18 +62,31 @@ struct TranslatorViewModelTests {
         #expect(viewModel.canAdd)
     }
 
-    @Test func selectingAlternativeSwapsTranslationAndRechecks() async {
+    @Test func selectingAnOptionKeepsTheListOrderAndRechecks() async {
         viewModel.input = "lotnisko"
         await viewModel.translate(using: .russian)
-        await viewModel.selectAlternative(at: 0)
-        #expect(viewModel.result?.translation.translation == "аэродром")
-        #expect(viewModel.result?.translation.meaning == "teren do lotów, mniejszy")
-        // The previous translation takes the place of the chosen one, with its own meaning and source text.
-        #expect(viewModel.result?.translation.alternatives == [
-            Alternative(text: "аэропорт", source: "lotnisko", meaning: "Miejsce startów i lądowań samolotów"),
-        ])
+        let optionsBefore = viewModel.result?.translation.options
+        #expect(viewModel.result?.selected.text == "аэропорт")
+        await viewModel.selectOption(at: 1)
+        // Only the selection moves; the list itself is untouched.
+        #expect(viewModel.result?.translation.options == optionsBefore)
+        #expect(viewModel.result?.selectedIndex == 1)
+        #expect(viewModel.result?.selected.text == "аэродром")
         #expect(viewModel.foreignText == "аэродром")
         #expect(services.anki.duplicateQueries.map(\.text) == ["аэропорт", "аэродром"])
+        // Back to the first option.
+        await viewModel.selectOption(at: 0)
+        #expect(viewModel.foreignText == "аэропорт")
+        #expect(viewModel.result?.translation.options == optionsBefore)
+    }
+
+    @Test func selectingTheSelectedOptionOrOutOfRangeDoesNothing() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        await viewModel.selectOption(at: 0)
+        await viewModel.selectOption(at: 7)
+        #expect(viewModel.result?.selectedIndex == 0)
+        #expect(services.anki.duplicateQueries.count == 1)
     }
 
     @Test func editedFieldsAreRecheckedOnlyWhenForeignTextChanged() async {
@@ -214,15 +227,15 @@ struct TranslatorViewModelTests {
         viewModel.input = "kasa"
         await viewModel.translate(using: .russian)
         #expect(viewModel.baseText == "kasa, w sklepie")
-        await viewModel.selectAlternative(at: 0)
+        await viewModel.selectOption(at: 1)
         #expect(viewModel.foreignText == "бабки")
         #expect(viewModel.baseText == "kasa, pieniądze")
-        // Back to the first option: the old source text returns with it.
-        await viewModel.selectAlternative(at: 0)
+        // Back to the first option: its source text returns with it.
+        await viewModel.selectOption(at: 0)
         #expect(viewModel.foreignText == "касса")
         #expect(viewModel.baseText == "kasa, w sklepie")
-        // An option without its own source text keeps the current one.
-        await viewModel.selectAlternative(at: 1)
+        // An option without its own source text uses the common one.
+        await viewModel.selectOption(at: 2)
         #expect(viewModel.foreignText == "деньги")
         #expect(viewModel.baseText == "kasa, w sklepie")
     }
@@ -278,8 +291,8 @@ struct TranslatorViewModelTests {
         #expect(viewModel.baseText == "port lotniczy")
         #expect(viewModel.isTranslating)
         // Choosing an alternative waits for the end of the stream (the list is still growing).
-        await viewModel.selectAlternative(at: 0)
-        #expect(viewModel.result?.translation.translation == "аэропорт")
+        await viewModel.selectOption(at: 1)
+        #expect(viewModel.result?.selectedIndex == 0)
 
         var last = viewModel.result?.translation ?? Translation()
         last.isComplete = true
@@ -358,8 +371,8 @@ struct TranslatorViewModelTests {
         #expect(viewModel.result?.translation.translation == "аэропорт")
         #expect(viewModel.errorMessage == "Nie udało się pobrać pełnego opisu.")
         // The alternatives list may be truncated: no swapping.
-        await viewModel.selectAlternative(at: 0)
-        #expect(viewModel.result?.translation.translation == "аэропорт")
+        await viewModel.selectOption(at: 1)
+        #expect(viewModel.result?.selectedIndex == 0)
         #expect(!viewModel.isTranslating)
     }
 

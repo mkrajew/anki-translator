@@ -20,7 +20,8 @@ struct ResultSections: View {
                 examplesCard(result.translation.examples)
                 remarksCard(result.translation.notes)
             }
-            .animation(.default, value: result.translation)
+            .animation(.snappy, value: result.translation)
+            .animation(.snappy, value: result.selectedIndex)
         }
     }
 
@@ -57,78 +58,81 @@ struct ResultSections: View {
         }
     }
 
+    /// One list of all options in the model's order. The selected option is expanded (large word, full
+    /// description) and goes on the card; the others stay compact where they are.
     private func translationCard(_ result: TranslatorViewModel.Result) -> some View {
         let target = result.reversed ? viewModel.baseLanguage : result.profile.language
-        let translation = result.translation
+        let options = result.translation.options
         return Card {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     CardLabel(verbatim: target.localizedName(), tint: .accentColor)
                     Spacer()
                     Button("Kopiuj tłumaczenie", systemImage: "doc.on.doc") {
-                        UIPasteboard.general.string = translation.translation
+                        UIPasteboard.general.string = result.selected.text
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.circle)
                     .controlSize(.small)
                 }
-                Text(translation.translation)
-                    .font(.system(size: 32, weight: .semibold))
-                    .textSelection(.enabled)
-                if !translation.meaning.isEmpty {
-                    Text(translation.meaning)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                .padding(.bottom, 8)
+                ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                    if index > 0 { Divider() }
+                    optionRow(option, isSelected: index == result.selectedIndex, isOnly: options.count == 1) {
+                        Task { await viewModel.selectOption(at: index) }
+                    }
                 }
                 if viewModel.isTranslating {
                     ProgressView()
                         .controlSize(.small)
                         .accessibilityLabel("Pobieram opis")
+                        .padding(.top, 10)
                 }
-                if !translation.alternatives.isEmpty {
-                    alternativesList(translation.alternatives)
+                if options.count > 1 {
+                    Text("Dotknij innej opcji, aby ją wybrać")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 10)
                 }
             }
         }
     }
 
-    /// Tapping a row swaps it with the main translation (and its meaning).
-    private func alternativesList(_ alternatives: [Alternative]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Inne opcje — dotknij, aby wybrać")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 4)
-            ForEach(Array(alternatives.enumerated()), id: \.offset) { index, alternative in
-                Divider()
-                Button {
-                    Task { await viewModel.selectAlternative(at: index) }
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(alternative.text)
-                                .font(.title3)
-                                .foregroundStyle(.primary)
-                            if !alternative.meaning.isEmpty {
-                                Text(alternative.meaning)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: "arrow.up.arrow.down")
-                            .font(.footnote)
-                            .foregroundStyle(.tertiary)
+    private func optionRow(
+        _ option: Alternative,
+        isSelected: Bool,
+        isOnly: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: isSelected ? 6 : 2) {
+                    Text(option.text)
+                        .font(isSelected ? .system(size: 32, weight: .semibold) : .title3)
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                    if !option.meaning.isEmpty {
+                        Text(option.meaning)
+                            .font(isSelected ? .subheadline : .footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(isSelected ? nil : 1)
                     }
-                    .padding(.vertical, 8)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .disabled(viewModel.hasAdded || viewModel.isTranslating)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if !isOnly {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(isSelected ? .title3 : .body)
+                        .foregroundStyle(isSelected ? Color.accentColor : Color(.tertiaryLabel))
+                        .padding(.top, isSelected ? 6 : 2)
+                }
             }
+            .padding(.vertical, isSelected ? 12 : 8)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(isOnly || viewModel.hasAdded || viewModel.isTranslating)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder

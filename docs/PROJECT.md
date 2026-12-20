@@ -346,7 +346,7 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
 | Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
 | Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
-| Alternatywy | Lista „Inne opcje” (słowo, wyjaśnienie); wybór zamienia miejscami z głównym tłumaczeniem razem z opisem i tekstem źródłowym karty (`source`) (można wrócić) i ponawia sprawdzenie duplikatu. Nieaktywne do końca strumienia (lista jeszcze rośnie) |
+| Opcje | Jedna lista w karcie tłumaczenia: pierwsza opcja modelu i alternatywy w stałej kolejności (`Translation.options`). Wybrana opcja jest rozwinięta (duże słowo, pełny opis, znacznik), pozostałe zwinięte (słowo + jedna linia opisu). Dotknięcie przesuwa tylko zaznaczenie (`Result.selectedIndex`), lista się nie zmienia; pole obce i bazowe notatki oraz sprawdzenie duplikatu podążają za wyborem (tekst źródłowy z `source` opcji, a gdy pusty — wspólny `source_normalized`). Nieaktywne do końca strumienia (lista jeszcze rośnie) i po dodaniu
 | Duplikat | 1 zapytanie `findDuplicates` (pole obce, talia profilu). Błąd sprawdzenia (np. 429) nie blokuje dodania — status „Nie sprawdzono duplikatów” |
 | Pola notatki | `FieldMapping.values(foreign:translation:)`; kierunek PL→RU: pole obce = tłumaczenie, pole tłumaczenia = tekst znormalizowany; RU→PL odwrotnie |
 | Sesja AnkiWeb | Ciasteczka (JSON `AnkiWebSession`) w Keychain (`ankiweb.session`); `AnkiWebClient.onSessionChange` zapisuje je po logowaniu i zmianie ciasteczek; start bez logowania; 403 → automatyczne logowanie hasłem i zapis nowej sesji; wylogowanie usuwa sesję |
@@ -358,7 +358,7 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 
 ### Ograniczenia (stan v0.3)
 
-- Po zamianie na alternatywę przykłady zostają te od pierwotnego tłumaczenia (ilustrują słowo, które trafiło na listę wariantów).
+- Przykłady nie zależą od wybranej opcji — model dobiera je tak, by używały różnych opcji z listy.
 - Prompt v2 po poprawce (przykłady/alternatywy) nie był jeszcze sprawdzony na żywym API; przejście UI na iPhonie dla przykładów z §6.1 — do wykonania przez autora.
 - Typ cloze rozpoznawany po nazwie (`Cloze`) — AnkiWeb nie podaje rodzaju typu.
 - Zmiana pól typu notatki na AnkiWeb po zapisaniu profilu → edytuj profil (lista pól to migawka).

@@ -417,4 +417,15 @@ struct TranslationServiceTests {
         #expect(TranslationPrompt.system(for: plToRu).contains("source: what source_normalized would be if this option were the translation"))
         #expect(TranslationPrompt.system(for: ruToPl).contains("source: always \"\""))
     }
+
+    @Test func optionsListTheTranslationFirstThenTheAlternatives() {
+        let translation = Translation(
+            sourceNormalized: "kasa, w sklepie", translation: "касса", meaning: "kasa sklepowa",
+            alternatives: [Alternative(text: "бабки", source: "kasa, forsa", meaning: "potocznie")]
+        )
+        #expect(translation.options == [
+            Alternative(text: "касса", source: "kasa, w sklepie", meaning: "kasa sklepowa"),
+            Alternative(text: "бабки", source: "kasa, forsa", meaning: "potocznie"),
+        ])
+    }
 }

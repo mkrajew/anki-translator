@@ -23,6 +23,14 @@ final class TranslatorViewModel {
         var reversed: Bool
         var input: String
         var translation: Translation
+        /// Index into `translation.options`: 0 is the model's first option. The list order never changes.
+        var selectedIndex = 0
+
+        /// The option that goes on the card.
+        var selected: Alternative {
+            let options = translation.options
+            return options.indices.contains(selectedIndex) ? options[selectedIndex] : options[0]
+        }
     }
 
     var input = "" {
@@ -154,21 +162,12 @@ final class TranslatorViewModel {
             : ErrorMessage.text(for: error)
     }
 
-    /// Makes `alternatives[index]` the translation; the previous translation (with its meaning and source text) takes its place.
-    /// Not while the answer is still streaming: the list is still growing.
-    func selectAlternative(at index: Int) async {
+    /// Selects an option (0 is the first, then the alternatives in the model's order). The list keeps its order;
+    /// only the selection and the card fields change. Not while the answer is still streaming: the list is still growing.
+    func selectOption(at index: Int) async {
         guard var current = result, !hasAdded, !isTranslating, current.translation.isComplete,
-              current.translation.alternatives.indices.contains(index) else { return }
-        let chosen = current.translation.alternatives[index]
-        current.translation.alternatives[index] = Alternative(
-            text: current.translation.translation,
-            source: current.translation.sourceNormalized,
-            meaning: current.translation.meaning
-        )
-        current.translation.translation = chosen.text
-        current.translation.meaning = chosen.meaning
-        // The card's source text follows the chosen option's sense ("kasa (w sklepie)" → "kasa (pieniądze)").
-        if !chosen.source.isEmpty { current.translation.sourceNormalized = chosen.source }
+              current.translation.options.indices.contains(index), index != current.selectedIndex else { return }
+        current.selectedIndex = index
         result = current
         applyTranslationToFields()
         await checkDuplicates()
@@ -252,15 +251,18 @@ final class TranslatorViewModel {
         }
     }
 
+    /// The card follows the selected option: its word and, for a base-language input, its own source text
+    /// ("kasa, forsa"); an option without one keeps the common source text.
     private func applyTranslationToFields() {
         guard let result else { return }
-        let translation = result.translation
+        let option = result.selected
+        let source = option.source.isEmpty ? result.translation.sourceNormalized : option.source
         if result.reversed {
-            foreignText = translation.sourceNormalized
-            baseText = translation.translation
+            foreignText = source
+            baseText = option.text
         } else {
-            foreignText = translation.translation
-            baseText = translation.sourceNormalized
+            foreignText = option.text
+            baseText = source
         }
     }
 }

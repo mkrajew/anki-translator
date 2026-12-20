@@ -102,6 +102,12 @@ public struct Translation: Sendable, Equatable, Codable {
         case translation, meaning, alternatives, examples, notes
     }
 
+    /// All the ways to say it in the model's order: `translation` first (with `sourceNormalized` as its card
+    /// source text), then the alternatives. The screen lists them in this order and only moves the selection.
+    public var options: [Alternative] {
+        [Alternative(text: translation, source: sourceNormalized, meaning: meaning)] + alternatives
+    }
+
     /// Both card fields have arrived: the duplicate check and the note preview can start.
     public var cardFieldsReady: Bool { !sourceNormalized.isEmpty && !translation.isEmpty }
 }
