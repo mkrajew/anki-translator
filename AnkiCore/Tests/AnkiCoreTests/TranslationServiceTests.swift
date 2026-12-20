@@ -144,12 +144,12 @@ struct TranslationServiceTests {
     @Test func baseLanguageTermsGetASenseGlossOnTheCardOnly() {
         // Base → foreign: the card's base-language side is ambiguous ("kasa"), so a gloss is allowed.
         let toForeign = TranslationPrompt.system(for: plToRu)
-        #expect(toForeign.contains("\"zamek (w ubraniu)\""))
+        #expect(toForeign.contains("\"zamek, w ubraniu\""))
         #expect(!toForeign.contains("without any context words and without glosses"))
         // Foreign → base: source_normalized is the searched field, so it stays a clean term.
         let toBase = TranslationPrompt.system(for: ruToPl)
         #expect(toBase.contains("without any context words and without glosses"))
-        #expect(!toBase.contains("zamek (w ubraniu)"))
+        #expect(!toBase.contains("zamek, w ubraniu"))
     }
 
     @Test func closeEquivalentsAreAllowedOnlyTowardTheBaseLanguage() {
@@ -403,14 +403,14 @@ struct TranslationServiceTests {
 
     @Test func optionsCarryTheirOwnCardSourceText() async throws {
         let json = """
-        {"source_normalized":"kasa (w sklepie)","translation":"касса","meaning":"kasa sklepowa",\
-        "alternatives":[{"text":"бабки","source":"kasa (pieniądze)","meaning":"potocznie: kasa"},\
-        {"text":"деньги","source":" kasa (pieniądze) ","meaning":"neutralnie: pieniądze"}],\
+        {"source_normalized":"kasa, w sklepie","translation":"касса","meaning":"kasa sklepowa",\
+        "alternatives":[{"text":"бабки","source":"kasa, pieniądze","meaning":"potocznie: kasa"},\
+        {"text":"деньги","source":" kasa, pieniądze ","meaning":"neutralnie: pieniądze"}],\
         "examples":[],"notes":[]}
         """
         let result = try await service(SSE.stream(json, chunk: 5)).translate(plToRu)
-        #expect(result.sourceNormalized == "kasa (w sklepie)")
-        #expect(result.alternatives.map(\.source) == ["kasa (pieniądze)", "kasa (pieniądze)"])
+        #expect(result.sourceNormalized == "kasa, w sklepie")
+        #expect(result.alternatives.map(\.source) == ["kasa, pieniądze", "kasa, pieniądze"])
     }
 
     @Test func promptAsksForPerOptionSourceOnlyForBaseLanguageInput() {

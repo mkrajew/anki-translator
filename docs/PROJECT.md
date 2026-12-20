@@ -176,7 +176,7 @@ Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z pro
   "source_normalized": "zamek",
   "translation": "молния",
   "meaning": "zamek błyskawiczny (w ubraniu, torbie)",
-  "alternatives": [{ "text": "застёжка", "source": "zamek (ogólnie)", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
+  "alternatives": [{ "text": "застёжка", "source": "zamek, ogólnie", "meaning": "ogólnie: zapięcie (guziki, rzepy, zamek)" }],
   "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
   "notes": [{ "label": "Uwaga", "text": "„Zamek” do drzwi i budowla to po rosyjsku inne słowo: замок" }]
 }
@@ -184,10 +184,10 @@ Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z pro
 
 | Pole | Na kartę | Zawartość | Puste, gdy |
 |---|---|---|---|
-| `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa w nawiasie, np. `kasa (pieniądze)`, `zamek (w ubraniu)` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów | — |
+| `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa po przecinku (nie w nawiasie), np. `kasa, pieniądze`, `zamek, w ubraniu` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów | — |
 | `translation` | ✅ | **Pierwsza opcja**: tłumaczenie w języku docelowym, bez akcentów. Dla gołego, wieloznacznego wejścia — najbardziej prawdopodobny sens („kasa” → `касса`), dla wejścia potocznego — odpowiednik potoczny („kasa w sensie pieniądze” → `бабки`) | — |
 | `meaning` | — | Proste wyjaśnienie po polsku, kilka słów: odpowiedniki + sens + rejestr, gdy nie neutralny („kasa sklepowa, fiskalna”, „potocznie: kasa, hajs”) | wejście to zdanie |
-| `alternatives` | — | ≤ 6 × `{text, source, meaning}` (limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `source`: tekst `source_normalized`, jaki trafia na kartę po wybraniu tej opcji (każda opcja ma własny dopisek sensu: `kasa (pieniądze)` przy `бабки`, `kasa (w sklepie)` przy `касса`; dla obcego wejścia `""`). `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
+| `alternatives` | — | ≤ 6 × `{text, source, meaning}` (limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `source`: tekst `source_normalized`, jaki trafia na kartę po wybraniu tej opcji (każda opcja ma własny dopisek sensu: `kasa, pieniądze` przy `бабки`, `kasa, w sklepie` przy `касса`; dla obcego wejścia `""`). `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
 | `examples` | — | tyle, ile zaproponuje model (zwykle 2–4; limit bezpieczeństwa 6) × `{text, translation}`: `text` zawsze w języku obcym, `translation` w bazowym; krótkie; używają różnych opcji z listy | para/lista terminów; zdanie |
 | `notes` | — | 0–5 × `{label, text}` (tyle, ile zaproponuje model) — **model sam decyduje**, czy jest coś naprawdę wartego uwagi (fałszywy przyjaciel, gramatyka, ciekawostka; lista otwarta). `label`: krótki nagłówek po polsku, `text`: 1–2 zdania. Zwykle puste — porównanie opcji niosą opisy `meaning` | nic wartego uwagi |
 
@@ -206,10 +206,10 @@ Reguły promptu (v0.3.1, krótki prompt w roli „tutora”: *jak powiedzieć X 
 - Lista/para („przyloty / odloty”) → zachowaj dosłownie, tłumacz każdy element, ten sam separator. Forma zostaje (słowo → słowo, zdanie → zdanie).
 - Wszystkie objaśnienia wyłącznie po polsku (język bazowy), słowa obce tylko jako omawiane terminy; bez akcentów (aplikacja usuwa też znaki akcentu z terminów). Bez wymowy / transkrypcji (autor jej nie potrzebuje).
 - Kierunek obcy → bazowy: `translation` (pole bazowe, nie jest szukane przy duplikatach) może mieć do 3 bliskich równoważników po przecinku („świetnie, fajnie, super”). Bazowy → obcy: jeden termin (pole obce służy do duplikatów).
-- `source_normalized` dla języka bazowego z wieloznacznym terminem: dopisek w nawiasie (`kasa (pieniądze)`); dla obcego — czysty termin.
+- `source_normalized` dla języka bazowego z wieloznacznym terminem: dopisek po przecinku (`kasa, pieniądze`); dla obcego — czysty termin.
 - `notes`: tylko gdy naprawdę przydatne (zwykle puste, limit 5); swobodne etykiety.
 
-Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI). Kolumna „Karta”: strona bazowa dostaje od v0.3.1 dopisek sensu, np. `zamek (w ubraniu)`, `zamek (budowla)`, `odloty (lotnisko)`; kolumna „Ekran” to szkic z v0.3 — zakres opcji i przykładów wg reguł wyżej:
+Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI). Kolumna „Karta”: strona bazowa dostaje od v0.3.1 dopisek sensu, np. `zamek, w ubraniu`, `zamek, budowla`, `odloty, lotnisko`; kolumna „Ekran” to szkic z v0.3 — zakres opcji i przykładów wg reguł wyżej:
 
 | Wejście | Kierunek | Karta | Ekran (skrót) |
 |---|---|---|---|
