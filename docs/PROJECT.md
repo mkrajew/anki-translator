@@ -211,15 +211,87 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
-| 5. Iteracje | Auto-kierunek, inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
+| 5. Iteracje | v0.2–v0.6 (plan niżej), potem: inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje |
 
-### Backlog fazy 5 (z testów v0.1)
+### Plan fazy 5 (uzgodniony 2026-12-20)
 
-| Pozycja | Opis |
-|---|---|
-| Walidacja klucza OpenAI | Przy zapisie klucza wykonać próbne tłumaczenie losowego słowa (np. wylosowane z krótkiej listy) i od razu pokazać „zły klucz” zamiast czekać do pierwszego tłumaczenia. Koszt: 1 tanie zapytanie |
-| Czyszczenie profili przy zmianie konta | Po zalogowaniu na inne konto AnkiWeb stare profile (ID talii/typów z poprzedniego konta) są nieprawidłowe — usuwać je lub pytać użytkownika. **Wrócić do tego później** |
-| Zapis sesji AnkiWeb | Zapisać `AnkiWebSession` w Keychain, żeby uruchomienie nie wymagało automatycznego logowania w tle (2 żądania) |
+Źródło: backlog z testów v0.1 + uwagi autora (U1–U10). Każda wersja: `swift test` → build → `code-reviewer` → commit → instalacja na iPhonie → test autora → **OK autora przed następną wersją**.
+
+| Wersja | Zakres | Uwagi autora |
+|---|---|---|
+| v0.2 | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
+| v0.3 | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming | U5, U6, U10 (U9) |
+| v0.4 | Dowolny język docelowy, automatyczny kierunek | U3, U4 |
+| v0.5 | Ikona aplikacji | U1 |
+| v0.6 | Nowa talia z aplikacji, czyszczenie profili po zmianie konta | U2 + backlog |
+
+Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
+
+#### v0.2 — poprawki z testów
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 2.1 | „Nowe tłumaczenie” w każdym stanie wyniku (U7) | Przycisk ✕ na karcie źródła (obok „edytuj”) — czyści wejście i wynik, fokus na pole, klawiatura. Dotychczasowy przycisk „Nowe tłumaczenie” po dodaniu zostaje | Test VM: `startNewTranslation()` z wyniku przed dodaniem; ręcznie na iPhonie |
+| 2.2 | Zapis sesji AnkiWeb (`AnkiCore`) | `AnkiWebClient`: powiadomienie o zmianie sesji (closure `onSessionChange`) po logowaniu i po odświeżeniu ciasteczek; bez zależności od Keychain | Fake transport: start z zapisaną sesją → 0 zapytań logowania; 403 → logowanie → ponowienie → powiadomienie z nową sesją |
+| 2.3 | Zapis sesji AnkiWeb (aplikacja) | `AppEnvironment`: odczyt `ankiweb.session` (JSON `AnkiWebSession`) przy tworzeniu klienta; zapis w `onSessionChange` i po `signIn`; nieczytelny zapis → ignoruj, zwykłe logowanie. Usuwanie przy wylogowaniu — już jest | Testy `AppEnvironment` z `SecretStore` w pamięci |
+| 2.4 | Czas życia sesji (za zgodą autora) | `probe.py`: 1 logowanie, odczyt `exp` z ciasteczka (JWT), bez zapisu na koncie → `docs/ANKIWEB.md` §5 | — |
+| 2.5 | Walidacja klucza OpenAI | Przy zapisie: próbne tłumaczenie słowa z krótkiej listy. 401 → „Nieprawidłowy klucz”, klucz niezapisany; brak sieci / 429 → zapis z informacją „nie sprawdzono”. Sprawdza też nazwę modelu | Testy VM z atrapą tłumacza (OK / 401 / brak sieci) |
+| 2.6 | Dokumentacja | §12 „Ograniczenia v0.1”: usunąć rozwiązane punkty | — |
+
+Wynik: **v0.2 na iPhonie**.
+
+#### v0.3 — nowa odpowiedź modelu
+
+Zmienia F1 („tylko tłumaczenie, bez komentarzy”) → nowa decyzja D12: **ekran: rozbudowany opis; karta: tylko termin + tłumaczenie**.
+
+Kontrakt v2 (kolejność pól = kolejność generowania → przy streamingu karta jest gotowa pierwsza):
+
+```json
+{
+  "source_normalized": "zamek",
+  "translation": "молния",
+  "meaning": "zamek błyskawiczny (w ubraniu, torbie)",
+  "alternatives": [{ "text": "замок", "meaning": "zamek do drzwi; budowla" }],
+  "examples": [{ "text": "Застегни молнию.", "translation": "Zapnij zamek." }],
+  "note": "„замок” i „молния” to fałszywi przyjaciele przy tłumaczeniu z PL"
+}
+```
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 3.1 | Kontrakt v2 w §6 | Schemat j.w.; reguły promptu: kontekst w wejściu („zamek w bluzie”, „odloty w sensie lotniska”) wpływa na tłumaczenie, ale **nie trafia** do `source_normalized`; wejście typu „przyloty / odloty” zostaje dosłownie; opisy w języku bazowym; 1–2 przykłady; `note` puste, gdy nic ciekawego; limity długości | Akceptacja autora przed kodem |
+| 3.2 | `AnkiCore`: model i parser v2 | `Translation` + `Alternative {text, meaning}`, `Example`; przycięcie list jak dziś | Testy dekodowania na zapisanych odpowiedziach (fixtures) |
+| 3.3 | `AnkiCore`: streaming | Responses API `stream: true` (SSE) → `AsyncThrowingStream` częściowych wyników; parser niekompletnego JSON. Nagranie prawdziwej odpowiedzi SSE do fixture — 1 zapytanie kluczem autora, **za zgodą** | Testy na fixture SSE: kolejne stany częściowe, błąd w trakcie, `incomplete` |
+| 3.4 | UI wyniku | Tłumaczenie + `meaning` od razu; pod spodem przykłady, warianty z opisem (dotknięcie = zamiana, jak dziś), `note`. Podgląd notatki bez zmian (2 pola). Sprawdzenie duplikatu startuje, gdy `source_normalized` + `translation` są kompletne, nie po końcu strumienia | Testy VM ze strumieniem z atrapy; ręcznie: „zamek w bluzie”, „odloty w sensie lotniska”, „przyloty / odloty”, zdanie |
+| 3.5 | Dokumentacja | F1, §6, D12, §12 | — |
+
+Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas do pełnego opisu — łagodzi streaming.
+
+#### v0.4 — języki i kierunek
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 4.1 | Dowolny język docelowy (U3) | Wybór języka niezależny od profili: pasek „PL ⇄ [język]”, lista wszystkich języków (`Locale`), ostatnio używane na górze. Profil dobierany po języku; kilka profili dla języka → wybór; brak profilu → tłumaczenie działa, zamiast „Dodaj do Anki” informacja „Brak profilu dla X” + skrót do utworzenia | Testy VM: z profilem / bez / dwa profile |
+| 4.2 | Automatyczny kierunek (U4) | Pole schematu `input_language: "base" \| "target"`. Pismo wejścia inne niż języka bazowego (np. cyrylica) → kierunek pewny; to samo pismo → decyduje model (zapis fonetyczny: `dom` = „dom” czy `дом`). Wykryty kierunek widoczny; dotknięcie = odwróć i przetłumacz ponownie. Ręczna zamiana zostaje | Testy heurystyki pisma (`AnkiCore`); ręcznie: `dom`, `priwiet`, `привет`, `cześć` |
+| 4.3 | Dokumentacja | F1, D5, D3 | — |
+
+#### v0.5 — ikona
+
+| # | Zadanie | Szczegóły |
+|---|---|---|
+| 5.1 | Koncepcje | 2–3 projekty do wyboru (podgląd w artefakcie) |
+| 5.2 | Warstwy | Wybrany projekt jako warstwy SVG/PNG → autor składa ikonę Liquid Glass w Icon Composer → plik `.icon` w projekcie (możliwa minimalna zmiana ustawień projektu + `xcprojformatter`) |
+
+#### v0.6 — talie i profile
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 6.1 | Profile per konto | `ProfileRecord` zapamiętuje konto AnkiWeb. Logowanie na inne konto → pytanie „Usunąć profile konta X?” (usuń / zostaw); profile innego konta nieaktywne | Testy VM; migracja SwiftData (istniejące profile → bieżące konto) |
+| 6.2 | Nowa talia (U2) | W edytorze profilu: „Nowa talia…” → nazwa → `create-deck` → odświeżenie listy → wybór. Typ notatki: istniejący (AnkiWeb nie tworzy typów) | `AnkiCore`: test na fixture; na żywo tylko `_tmp_test`, usunięta po teście |
+
+#### Później (bez zmian)
+
+Inteligentne duplikaty (F3), historia tłumaczeń, Share Extension, TestFlight (konto Apple Developer — decyzja autora), kolejka offline, automatyczne tagi, TTS.
 
 ## 12. UI (faza 4)
 
