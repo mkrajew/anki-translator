@@ -116,6 +116,9 @@ struct ShareView: View {
                 if let message = translator.errorMessage {
                     Banner(systemImage: "exclamationmark.triangle.fill", tint: .red) { Text(message) }
                 }
+                #if DEBUG
+                Text(verbatim: model.diagnostics).font(.caption2).foregroundStyle(.tertiary)
+                #endif
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)

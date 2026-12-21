@@ -23,9 +23,9 @@ final class ShareViewController: UIViewController {
             model: model,
             container: try? SharedStorage.makeModelContainer(createIfMissing: false),
             loadText: {
-                let text = await SharedText.load(from: items)
-                model.diagnostics = SharedText.describe(items)
-                return text
+                let loaded = await SharedText.loadDetailed(from: items)
+                model.diagnostics = SharedText.describe(items) + (loaded.map { " → " + $0.source } ?? "")
+                return loaded?.text
             },
             close: { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }
         )

@@ -25,25 +25,43 @@ enum SharedText {
     /// representation that is not a `String` object, as rich text, or only in the item's attributed content
     /// (Safari, Notes), so every way is tried in turn.
     static func load(from items: [NSExtensionItem]) async -> String? {
+        await loadDetailed(from: items)?.text
+    }
+
+    /// Like `load`, with the way the text was obtained (for the debug line). Every candidate is checked:
+    /// an archive or a wrongly decoded blob is skipped in favour of the next way.
+    static func loadDetailed(from items: [NSExtensionItem]) async -> (text: String, source: String)? {
         let providers = items.flatMap { $0.attachments ?? [] }
+        for provider in providers where provider.canLoadObject(ofClass: NSAttributedString.self) {
+            if let text = await loadAttributed(from: provider), isPlausible(text) { return (text, "attributed") }
+        }
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-            // Raw bytes first, UTF-8 before the rest: the `String` object of a provider whose type claims UTF-16
+            // Raw bytes, UTF-8 before the rest: the `String` object of a provider whose type claims UTF-16
             // reads UTF-8 bytes as UTF-16 and returns CJK garbage (seen with Safari).
             let types = provider.registeredTypeIdentifiers
                 .filter { UTType($0)?.conforms(to: .plainText) == true }
                 .sorted { rank($0) < rank($1) }
             for type in types {
-                if let data = await loadData(from: provider, type: type), let text = decode(data) { return text }
+                if let data = await loadData(from: provider, type: type), let text = decode(data), isPlausible(text) {
+                    return (text, "data:\(type)")
+                }
             }
-            if provider.canLoadObject(ofClass: String.self), let text = await loadString(from: provider) { return text }
-        }
-        for provider in providers where provider.canLoadObject(ofClass: NSAttributedString.self) {
-            if let text = await loadAttributed(from: provider), !text.isEmpty { return text }
+            if provider.canLoadObject(ofClass: String.self), let text = await loadString(from: provider), isPlausible(text) {
+                return (text, "string")
+            }
         }
         for item in items {
-            if let text = item.attributedContentText?.string, !text.isEmpty { return text }
+            if let text = item.attributedContentText?.string, isPlausible(text) { return (text, "contentText") }
         }
         return nil
+    }
+
+    /// Text, not an archive or a mis-decoded blob: no property-list header, no replacement or control characters.
+    static func isPlausible(_ text: String) -> Bool {
+        guard !text.isEmpty, !text.hasPrefix("bplist00"), !text.contains("NSKeyedArchiver") else { return false }
+        return !text.unicodeScalars.contains { scalar in
+            scalar == "\u{FFFD}" || (scalar.value < 0x20 && scalar != "\n" && scalar != "\t" && scalar != "\r")
+        }
     }
 
     /// Type identifiers of what was shared (no content), for the "nothing to translate" message.

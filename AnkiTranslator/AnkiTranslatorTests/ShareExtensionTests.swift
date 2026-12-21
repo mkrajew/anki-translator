@@ -53,6 +53,27 @@ struct ShareExtensionTests {
         #expect(SharedText.decode(Data("bplist00garbage".utf8)) == nil)
     }
 
+    @Test func rejectsArchivesAndGarbage() {
+        #expect(!SharedText.isPlausible("bplist00\u{27}X$version"))
+        #expect(!SharedText.isPlausible("a\u{FFFD}b"))
+        #expect(!SharedText.isPlausible(""))
+        #expect(SharedText.isPlausible("Drukarka do etykiet\nżółć"))
+    }
+
+    @Test func loadsAnArchivedAttributedStringProvider() async throws {
+        let archived = try NSKeyedArchiver.archivedData(
+            withRootObject: NSAttributedString(string: "Drukarka do etykiet"), requiringSecureCoding: true
+        )
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf16ExternalPlainText.identifier, visibility: .all) { completion in
+            completion(archived, nil)
+            return nil
+        }
+        let item = NSExtensionItem()
+        item.attachments = [provider]
+        #expect(await SharedText.load(from: [item]) == "Drukarka do etykiet")
+    }
+
     @Test func loadsUTF8DataRegisteredUnderUTF16Type() async {
         let provider = NSItemProvider()
         provider.registerDataRepresentation(forTypeIdentifier: UTType.utf16ExternalPlainText.identifier, visibility: .all) { completion in
