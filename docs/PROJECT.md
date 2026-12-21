@@ -37,6 +37,10 @@ Aplikacja iOS do szybkiego tłumaczenia słów, zwrotów i zdań przez LLM i dod
 - **Historia:** każde udane (zakończone) tłumaczenie trafia do historii razem z pełnym wynikiem; przerwane i błędne — nie. To samo wejście w tych samych językach i kierunku aktualizuje wpis (nowy wynik, nowa data). Limit 500 wpisów (najstarsze znikają). Przycisk zegara w pasku tłumacza: lista (najnowsze u góry, wyszukiwanie po wejściu i opcjach, usuwanie przesunięciem, „Wyczyść historię” z potwierdzeniem). Dotknięcie wpisu pokazuje wynik na ekranie tłumacza **bez zapytania do OpenAI**; profil dobierany po języku, duplikat sprawdzany jak zwykle. Znacznik ✓ przy wpisie = karta dodana. Pokazywane są wpisy dla bieżącego języka bazowego.
 - **Wymowa:** głośnik przy opcjach (gdy celem jest język obcy), przy przykładach i przy terminie źródłowym (gdy źródłem jest język obcy). Czyta tylko tekst obcy, głosem systemowym o najwyższej jakości dla języka; bez głosu przycisk jest ukryty; ponowne dotknięcie zatrzymuje, dotknięcie innego zastępuje.
 
+### F7. Udostępnianie tekstu (Share Extension, v0.6)
+- Zaznaczony tekst w Safari lub innej aplikacji → **Udostępnij → Anki Translator**: w okienku rozszerzenia od razu rusza tłumaczenie (streaming), z opcjami, przykładami, uwagami i sprawdzeniem duplikatu; „Dodaj do Anki” jak w aplikacji; wybór języka i talii (profilu); kierunek ręcznie (dotknięcie karty źródła → zamień → Przetłumacz); „Zamknij”. Wynik trafia do historii.
+- Przyjmowany jest zwykły tekst (do 300 znaków; dłuższy jest skracany z informacją). Sam link → komunikat „To jest link, nie tekst”. Brak konta AnkiWeb lub klucza OpenAI → „Otwórz aplikację, aby się zalogować”. Profili i logowania w rozszerzeniu nie ma.
+
 ### F2. Profile (dopasowanie do typów notatek użytkownika)
 AnkiWeb nie udostępnia tworzenia typów notatek, więc aplikacja dopasowuje się do istniejących.
 
@@ -68,7 +72,7 @@ Wynik w UI: „już jest: `замок — zamek`” / brak. Dodanie duplikatu do
 - Konto AnkiWeb (e-mail/hasło), klucz OpenAI, model, język bazowy, profile.
 
 ### Później (poza MVP)
-Historia tłumaczeń, kolejka offline, automatyczne tagi, rozszerzenie „Udostępnij” (Share Extension), wymowa (TTS).
+Kolejka offline, automatyczne tagi. (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)
 
 ## 4. Integracja z AnkiWeb
 
@@ -278,6 +282,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, swobodne uwagi — model sam wybiera, co warto powiedzieć (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
 | D13 | Historia (v0.5) | SwiftData (`HistoryRecord`), wynik jako JSON (`Translation`) — otwarcie bez zapytania; zapis po zakończeniu strumienia; klucz = języki + kierunek + znormalizowane wejście; limit 500. Lokalnie; **usuwana razem z profilami przy wylogowaniu** (arkusz „Wylogować?” podaje liczbę profili i wpisów, rozwijany opis „Co z historią tłumaczeń?”) |
 | D14 | Wymowa (v0.5) | `AVSpeechSynthesizer` w aplikacji (nie w `AnkiCore`); wybór głosu i tekstów wydzielony (`VoiceChooser`, `SpeechController` + protokół `SpeechSynthesizing`) i testowany z atrapą. Bez TTS z OpenAI (koszt, sieć) |
+| D15 | Share Extension i wspólne dane (v0.6) | Wariant A: rozszerzenie tłumaczy samo (OpenAI + AnkiWeb z okienka), bez przekazywania tekstu do aplikacji. Dane wspólne: Keychain w grupie `<team>.com.mkrajew.AnkiTranslator.shared`, `UserDefaults` i SwiftData w App Group `group.com.mkrajew.AnkiTranslator`; ten sam kod widoków i view-modeli (folder `Shared/`, dwa targety). Migracja ze starych miejsc tylko w aplikacji (rozszerzenie nie widzi starej grupy Keychain i nie tworzy bazy, żeby nie zasłonić starej; błąd przeniesienia bazy = aplikacja zostaje przy starej do następnego uruchomienia) — do czasu pierwszego uruchomienia aplikacji po aktualizacji rozszerzenie pokaże „Otwórz aplikację”. Sesja AnkiWeb w Keychain jest wspólna, więc odświeżenie sesji w rozszerzeniu jest widoczne w aplikacji. Profile tworzy się tylko w aplikacji |
 
 ## 11. Roadmapa
 
@@ -301,7 +306,8 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | v0.4 ✅ | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
 | ikona ✅ | Ikona aplikacji — wydana w v0.3.1 (dawne „v0.5”; numer v0.5 jest teraz historią i wymową) | U1 |
 | v0.5 ✅ | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
-| v0.6 ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2; osobnej wersji v0.6 nie będzie | U2 + backlog |
+| talie i profile ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2 | U2 + backlog |
+| v0.6 | Share Extension (wariant A): tłumaczenie w okienku „Udostępnij”, wspólne dane aplikacji i rozszerzenia | decyzja autora |
 
 ### Wydania
 
@@ -380,7 +386,21 @@ Decyzje: historia zapisuje tylko **udane, zakończone** tłumaczenia (nie przerw
 | 5.1 | Koncepcje | 2–3 projekty do wyboru (podgląd w artefakcie) |
 | 5.2 | Warstwy | Wybrany projekt jako warstwy SVG/PNG → autor składa ikonę Liquid Glass w Icon Composer → plik `.icon` w projekcie (możliwa minimalna zmiana ustawień projektu + `xcprojformatter`) |
 
-#### v0.6 — talie i profile
+#### v0.6 — Share Extension (wariant A)
+
+Zaznaczasz tekst (Safari, inna aplikacja) → Udostępnij → Anki Translator → **tłumaczenie w okienku rozszerzenia**, bez otwierania aplikacji; stamtąd „Dodaj do Anki”. Wspólne: Keychain, profile, ustawienia, historia. Gałąź `claude/share-extension-9841a9`; bez wydania do OK autora.
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 8.0 ✅ | Krok 0: podpis | Target `AnkiTranslatorShare` + App Group `group.com.mkrajew.AnkiTranslator` + grupa Keychain `<team>.com.mkrajew.AnkiTranslator.shared` (`Config/*.entitlements`, `Config/Share-Info.plist`); build `generic/platform=iOS` z `-allowProvisioningUpdates`. **Wynik:** darmowe konto (zespół `D29QBPLP69`) dostaje profile z obiema capabilities dla aplikacji i rozszerzenia (iPhone autora zarejestrowany, ważność 7 dni jak dotąd) | Build + `codesign -d --entitlements` |
+| 8.1 ✅ | Wspólny kod | Folder `AnkiTranslator/Shared/` należy do obu targetów (model, `TranslatorViewModel`, `ResultSections`, `Components`, `LanguagePickerView`, katalog tekstów); części ekranu tłumacza wyciągnięte do `TranslatorParts.swift` (`DirectionCard`, `DeckMenu`, `NoProfileChip`, `TranslatorActionButton`) — aplikacja i rozszerzenie używają tych samych widoków | Build obu targetów |
+| 8.2 ✅ | Wspólne dane | `SharedData` / `SharedDataMigration` (`AnkiCore`): `UserDefaults` w grupie, baza SwiftData w kontenerze grupy (`AnkiTranslator.store`), Keychain z jawną grupą. Migracja przy starcie aplikacji (idempotentna, nic nie kasuje przed udaną kopią; stara baza zostaje jako kopia): ustawienia z `.standard`, baza z `default.store`, sekrety ze starej grupy (App ID) do wspólnej | `swift test`: ustawienia, pliki bazy (+ `-wal`), nadpisanie, sekrety (atrapa), błąd zapisu |
+| 8.3 ✅ | Rozszerzenie | `ShareViewController` → `ShareView`: odbiór zwykłego tekstu (`SharedText`), link → komunikat, brak konta/klucza → „Otwórz aplikację, aby się zalogować”; tłumaczenie od razu (streaming), opcje, przykłady, uwagi, duplikat, „Dodaj do Anki”, wybór języka i talii, kierunek ręcznie (dotknięcie karty źródła → zamień → Przetłumacz), „Zamknij”; wpisy trafiają do historii | Testy `ShareModel`, `SharedText`, view-model z atrapami, wspólna baza dwoma kontenerami |
+| 8.4 ✅ | Dokumentacja | F7, D15, §12, README, INSTALL | — |
+
+Poza zakresem v0.6: tworzenie profili i logowanie w rozszerzeniu (tylko w aplikacji), automatyczny kierunek (D5), rozszerzenie dla samych linków.
+
+#### Talie i profile ✅ (dawne „v0.6”, wydane w v0.4.1–v0.4.2)
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
@@ -395,7 +415,7 @@ Inteligentne duplikaty (F3), Share Extension, TestFlight (konto Apple Developer 
 
 ## 12. UI (faza 4)
 
-Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logika wspólna: `AnkiCore` (`FieldMapping`, `Language`, protokoły `AnkiNoteService` i `SecretStore`).
+Kod: `AnkiTranslator/AnkiTranslator/` (tylko aplikacja), `AnkiTranslator/Shared/` (aplikacja + rozszerzenie), `AnkiTranslator/AnkiTranslatorShare/` (tylko rozszerzenie). Logika wspólna: `AnkiCore` (`FieldMapping`, `Language`, protokoły `AnkiNoteService` i `SecretStore`).
 
 | Element | Realizacja |
 |---|---|
@@ -416,9 +436,13 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
 | Historia | `HistoryStore` (SwiftData, `HistoryRecording` dla view-modelu): `TranslatorViewModel.history` zapisuje `HistoryEntry` po zakończeniu strumienia, `markAdded` po dodaniu karty; `open(_:using:)` pokazuje wpis bez zapytania. `HistoryView` (`@Query`, wyszukiwanie, usuwanie, czyszczenie) otwierany z paska narzędzi; `TranslatorView.openFromHistory` ustawia język i profil |
 | Wymowa | `SpeechController` (`@Observable`, w środowisku widoku wyniku) + `SystemSpeechSynthesizer`; `SpeakButton` w `ResultSections`; sesja audio `.playback` / `.spokenAudio` (działa przy wyciszeniu dzwonka), `duckOthers` |
+| Share Extension (v0.6) | `AnkiTranslatorShare` (`com.apple.share-services`, reguła: tekst `public.plain-text`): `ShareViewController` hostuje `ShareView`; `ShareModel` (stan: ładowanie / gotowe / problem) wkłada tekst do `TranslatorViewModel`, tłumaczenie startuje od razu. Ekran składa te same widoki co aplikacja (`DirectionCard`, `DeckMenu`, `ResultSections`, `TranslatorActionButton`). `NoProfileChip` bez akcji (profile tylko w aplikacji). Baza i ustawienia z kontenera grupy (`SharedStorage`) |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
 ### Ograniczenia (stan v0.3)
+
+- (v0.6) Rozszerzenie nie było uruchamiane na iPhonie przez agenta (telefon offline); sprawdzono podpis, osadzenie w `.app` i testy logiki. Limit pamięci rozszerzeń (ok. 120 MB) — nie mierzony; rozszerzenie nie ładuje niczego poza widokiem, bazą i syntezatorem mowy.
+- (v0.6) Widok historii w działającej aplikacji nie odświeża się sam po zapisie z rozszerzenia, jeśli aplikacja była w tle — po ponownym otwarciu ekranu historii wpis jest widoczny.
 
 - Przykłady nie zależą od wybranej opcji — model dobiera je tak, by używały różnych opcji z listy.
 - Prompt v2 po poprawce (przykłady/alternatywy) nie był jeszcze sprawdzony na żywym API; przejście UI na iPhonie dla przykładów z §6.1 — do wykonania przez autora.

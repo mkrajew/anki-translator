@@ -49,7 +49,7 @@ final class AppEnvironment: AppServices {
 
     init(
         settings: AppSettings = AppSettings(),
-        secrets: any SecretStore = KeychainStore(),
+        secrets: any SecretStore = SharedData.keychainStores().shared,
         makeAnkiService: @escaping @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService = {
             AnkiWebClient(credentials: $0, session: $1 ?? AnkiWebSession(), onSessionChange: $2)
         },

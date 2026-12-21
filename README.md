@@ -8,7 +8,7 @@
   Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
 </p>
 
-Status: **v0.5.0** (działa na iPhonie, instalacja przez Xcode). Następne w planie: inteligentne duplikaty, Share Extension; automatyczny kierunek odłożony.
+Status: **v0.5.0** (działa na iPhonie, instalacja przez Xcode). Na gałęzi `claude/share-extension-9841a9` (niewydane): v0.6 — Share Extension. Następne w planie: inteligentne duplikaty; automatyczny kierunek odłożony.
 
 ## Co robi
 

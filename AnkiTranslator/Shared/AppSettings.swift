@@ -2,7 +2,7 @@ import AnkiCore
 import Foundation
 import Observation
 
-/// Non-secret settings (UserDefaults). Secrets live in the Keychain (`AppEnvironment`).
+/// Non-secret settings (UserDefaults in the App Group, shared with the Share Extension). Secrets live in the Keychain (`AppEnvironment`).
 @Observable
 final class AppSettings {
     private let defaults: UserDefaults
@@ -32,7 +32,7 @@ final class AppSettings {
         didSet { defaults.set(onboardingCompleted, forKey: Keys.onboardingCompleted) }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = SharedData.defaults()) {
         self.defaults = defaults
         baseLanguageCode = defaults.string(forKey: Keys.baseLanguage) ?? Language.polish.code
         model = defaults.string(forKey: Keys.model) ?? OpenAITranslationService.defaultModel
@@ -50,6 +50,12 @@ final class AppSettings {
         foreignLanguageCode = language.code
         recentLanguageCodes = Language.recording(language.code, in: recentLanguageCodes)
     }
+
+    /// Every key the app stores (for migration from `UserDefaults.standard`).
+    static let storedKeys = [
+        Keys.baseLanguage, Keys.model, Keys.reasoningEffort, Keys.foreignLanguage,
+        Keys.recentLanguages, Keys.selectedProfile, Keys.onboardingCompleted,
+    ]
 
     private enum Keys {
         static let baseLanguage = "baseLanguage"

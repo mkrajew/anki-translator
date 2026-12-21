@@ -17,9 +17,12 @@ public struct KeychainStore: Sendable {
     }
 
     public let service: String
+    /// Keychain access group (shared by the app and the Share Extension); `nil` = the default group of the process.
+    public let accessGroup: String?
 
-    public init(service: String = "com.mkrajew.AnkiTranslator") {
+    public init(service: String = "com.mkrajew.AnkiTranslator", accessGroup: String? = nil) {
         self.service = service
+        self.accessGroup = accessGroup
     }
 
     /// Adds or replaces the value.
@@ -72,10 +75,31 @@ public struct KeychainStore: Sendable {
     }
 
     private func baseQuery(_ account: String) -> [String: Any] {
-        [
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
+        if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
+        return query
+    }
+
+    /// The access group new items land in (the first `keychain-access-groups` entitlement), found by adding
+    /// and removing a probe item; `nil` when the process has no such group (unsigned build, tests on macOS).
+    public static func defaultAccessGroup() -> String? {
+        let probe: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.mkrajew.AnkiTranslator.probe",
+            kSecAttrAccount as String: UUID().uuidString,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecReturnAttributes as String: true,
+        ]
+        var result: CFTypeRef?
+        guard SecItemAdd(probe as CFDictionary, &result) == errSecSuccess,
+              let attributes = result as? [String: Any] else { return nil }
+        var delete = probe
+        delete[kSecReturnAttributes as String] = nil
+        SecItemDelete(delete as CFDictionary)
+        return attributes[kSecAttrAccessGroup as String] as? String
     }
 }

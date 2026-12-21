@@ -22,6 +22,14 @@ Wymagania: Mac z Xcode 27, iPhone z iOS 27, kabel USB-C (pierwsze połączenie),
 2. Wklej własny klucz API OpenAI (`sk-…`).
 3. Utwórz pierwszy profil: język obcy, talia, typ notatki (np. `Language`), pola — aplikacja podpowie przypisanie po nazwach pól.
 
+## Udostępnianie tekstu (od v0.6)
+
+Aplikacja zawiera rozszerzenie „Udostępnij” (target `AnkiTranslatorShare`, wspólna grupa danych `group.com.mkrajew.AnkiTranslator`). Xcode podpisuje oba targety automatycznie tym samym zespołem; przy zmienionym Bundle Identifier zmień też grupę App Group w `Config/*.entitlements` i `SharedData.appGroupIdentifier` (`AnkiCore`).
+
+1. Zainstaluj aplikację z Xcode (⌘R) i **uruchom ją raz** — przenosi dane do wspólnej grupy (nic nie tracisz).
+2. Safari: zaznacz słowo lub zdanie → **Udostępnij**.
+3. Jeśli nie ma ikony Anki Translator: przewiń rząd aplikacji w arkuszu w prawo → **Więcej** (lub „Edytuj akcje”) → włącz **Anki Translator**; opcjonalnie przypnij do ulubionych.
+
 ## Ograniczenia darmowego Apple ID
 
 | Ograniczenie | Skutek |

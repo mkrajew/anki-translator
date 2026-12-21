@@ -2,7 +2,7 @@ import AnkiCore
 import Foundation
 
 extension AppEnvironment {
-    /// Production wiring; `-FakeServices` (Debug builds) swaps in offline fakes for UI walkthroughs.
+    /// Debug builds with `-FakeServices` swap in offline fakes for UI walkthroughs.
     static var usesFakeServices: Bool {
         #if DEBUG
         ProcessInfo.processInfo.arguments.contains("-FakeServices")
@@ -17,6 +17,7 @@ extension AppEnvironment {
             return DebugFakes.makeEnvironment()
         }
         #endif
+        SharedStorage.migrateLegacyData()
         return AppEnvironment()
     }
 }

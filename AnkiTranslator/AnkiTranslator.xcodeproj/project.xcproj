@@ -20,6 +20,7 @@
   "files": [
     { "kind": "folder", "path": "AnkiTranslator", "target-membership": [ "AnkiTranslator" ] },
     { "kind": "folder", "path": "AnkiTranslatorShare", "target-membership": [ "AnkiTranslatorShare" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "AnkiTranslator", "AnkiTranslatorShare" ] },
     { "kind": "folder", "path": "AnkiTranslatorTests", "target-membership": [ "AnkiTranslatorTests" ] },
     { "kind": "folder", "path": "AnkiTranslatorUITests", "target-membership": [ "AnkiTranslatorUITests" ] },
     {

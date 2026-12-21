@@ -28,8 +28,7 @@ struct TranslatorView: View {
     private var profile: LanguageProfile? { profile(for: viewModel.foreignLanguage.code) }
 
     private func profile(for code: String) -> LanguageProfile? {
-        let forLanguage = records.map(\.profile).filter { $0.languageCode == code }
-        return forLanguage.first { $0.id.uuidString == env.settings.selectedProfileID } ?? forLanguage.first
+        LanguageProfile.choose(for: code, from: records.map(\.profile), selectedID: env.settings.selectedProfileID)
     }
 
     var body: some View {
@@ -37,9 +36,18 @@ struct TranslatorView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let profile {
-                        deckMenu(current: profile)
+                        DeckMenu(
+                            current: profile,
+                            profiles: profiles,
+                            onSelect: { env.settings.selectedProfileID = $0.uuidString },
+                            isDisabled: viewModel.isTranslating || viewModel.isAdding
+                        )
                     } else {
-                        noProfileChip
+                        NoProfileChip(
+                            language: viewModel.foreignLanguage,
+                            isDisabled: viewModel.isTranslating,
+                            action: { profileLanguage = viewModel.foreignLanguage }
+                        )
                     }
                     if viewModel.result != nil {
                         ResultSections(
@@ -79,7 +87,12 @@ struct TranslatorView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                actionButton
+                TranslatorActionButton(
+                    viewModel: viewModel,
+                    onTranslate: translate,
+                    onNewTranslation: startNewTranslation,
+                    onAdd: add
+                )
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
                     .background(.bar)
@@ -130,7 +143,7 @@ struct TranslatorView: View {
 
     private var inputSections: some View {
         VStack(spacing: 14) {
-            directionCard
+            DirectionCard(viewModel: viewModel) { showLanguagePicker = true }
             Card {
                 VStack(alignment: .leading, spacing: 10) {
                     CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
@@ -152,49 +165,6 @@ struct TranslatorView: View {
         }
     }
 
-    /// "PL ⇄ [język]": the base language is fixed, the foreign one is chosen from the list of all languages.
-    private var directionCard: some View {
-        let source = viewModel.sourceLanguage
-        let target = viewModel.targetLanguage
-        return Card {
-            HStack {
-                languageSlot("z", source, isForeign: viewModel.reversed)
-                    .frame(maxWidth: .infinity)
-                Button {
-                    withAnimation { viewModel.swapDirection() }
-                } label: {
-                    Image(systemName: "arrow.left.arrow.right")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                        .background(Color.accentColor.opacity(0.12), in: Circle())
-                }
-                .disabled(viewModel.isTranslating)
-                .accessibilityLabel("Zamień kierunek tłumaczenia")
-                languageSlot("na", target, isForeign: !viewModel.reversed)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func languageSlot(_ caption: LocalizedStringKey, _ language: Language, isForeign: Bool) -> some View {
-        let label = VStack(spacing: 2) {
-            Text(caption).font(.caption).foregroundStyle(.secondary)
-            HStack(spacing: 4) {
-                Text(language.localizedName()).font(.headline)
-                if isForeign { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary) }
-            }
-        }
-        if isForeign {
-            Button { showLanguagePicker = true } label: { label.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .disabled(viewModel.isTranslating)
-                .accessibilityLabel("Wybierz język: \(language.localizedName())")
-        } else {
-            label
-        }
-    }
-
     private var hint: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "lightbulb")
@@ -204,52 +174,6 @@ struct TranslatorView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 6)
-    }
-
-    private func deckMenu(current: LanguageProfile) -> some View {
-        Menu {
-            // Several profiles for the language: the user chooses; others are not offered.
-            Picker("Profil", selection: Binding(
-                get: { current.id },
-                set: { env.settings.selectedProfileID = $0.uuidString }
-            )) {
-                ForEach(profiles) { profile in
-                    Text("\(profile.deckName) · \(profile.notetypeName)").tag(profile.id)
-                }
-            }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "rectangle.stack").foregroundStyle(Color.accentColor)
-                Text("Talia **\(current.deckName)**")
-                Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary)
-            }
-            .font(.subheadline)
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .disabled(viewModel.isTranslating || viewModel.isAdding)
-    }
-
-    /// No profile for the chosen language: translating still works; the chip leads to creating one.
-    private var noProfileChip: some View {
-        Button { profileLanguage = viewModel.foreignLanguage } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "rectangle.stack.badge.plus").foregroundStyle(Color.accentColor)
-                Text("Brak profilu dla języka: \(viewModel.foreignLanguage.localizedName())")
-                Text("Utwórz").fontWeight(.semibold).foregroundStyle(Color.accentColor)
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .background(Color(.secondarySystemGroupedBackground), in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .disabled(viewModel.isTranslating)
     }
 
     private func chooseLanguage(_ language: Language) {
@@ -269,66 +193,6 @@ struct TranslatorView: View {
     private func fixForeignLanguageIfEqualToBase() {
         guard viewModel.foreignLanguage.code == viewModel.baseLanguage.code else { return }
         chooseLanguage(.defaultForeign(base: viewModel.baseLanguage))
-    }
-
-    // MARK: Bottom button
-
-    @ViewBuilder
-    private var actionButton: some View {
-        if viewModel.result == nil {
-            Button(action: translate) {
-                Group {
-                    if viewModel.isTranslating {
-                        ProgressView()
-                    } else {
-                        Label("Przetłumacz", systemImage: "character.bubble")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canTranslate)
-        } else if viewModel.result?.profile == nil {
-            // No profile for this language: nothing to add; the banner under the translation leads to creating one.
-            Button(action: startNewTranslation) {
-                Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-        } else if viewModel.hasAdded {
-            Button(action: startNewTranslation) {
-                Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-        } else {
-            // One button for every status (a different branch would be a new view and blink on every recheck).
-            let isDuplicate = if case .duplicate = viewModel.duplicateStatus { true } else { false }
-            // While a recheck runs (another option chosen) the button keeps its look and only ignores taps;
-            // `.disabled` would dim it on every switch.
-            let isRechecking = viewModel.isCheckingDuplicates && viewModel.duplicateStatus != .checking
-            Button(action: add) {
-                // The same structure for both labels, so a status change swaps text, not views.
-                addLabel(isDuplicate ? "Dodaj mimo to" : "Dodaj do Anki", systemImage: isDuplicate ? "exclamationmark.triangle" : "plus")
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(isDuplicate ? .orange : .accentColor)
-            .disabled(!viewModel.canAdd && !isRechecking)
-            .allowsHitTesting(viewModel.canAdd)
-            .transaction { $0.animation = nil }
-        }
-    }
-
-    @ViewBuilder
-    private func addLabel(_ title: LocalizedStringKey, systemImage: String? = nil) -> some View {
-        Group {
-            if viewModel.isAdding {
-                ProgressView()
-            } else if let systemImage {
-                Label(title, systemImage: systemImage)
-            } else {
-                Text(title)
-            }
-        }
-        .frame(maxWidth: .infinity)
     }
 
     /// Clears input and result, then focuses the input (after the field has appeared).

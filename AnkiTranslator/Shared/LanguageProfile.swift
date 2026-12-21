@@ -65,3 +65,12 @@ final class ProfileRecord {
         translationField = profile.mapping.translationField
     }
 }
+
+extension LanguageProfile {
+    /// The profile for the language: the selected one when it belongs to the language, else the first for the
+    /// language (profiles in creation order); `nil` without any.
+    static func choose(for languageCode: String, from profiles: [LanguageProfile], selectedID: String) -> LanguageProfile? {
+        let forLanguage = profiles.filter { $0.languageCode == languageCode }
+        return forLanguage.first { $0.id.uuidString == selectedID } ?? forLanguage.first
+    }
+}
