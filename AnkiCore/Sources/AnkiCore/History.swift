@@ -37,11 +37,19 @@ public struct HistoryEntry: Equatable, Sendable {
         return "\(baseCode)|\(foreignCode)|\(reversed ? "r" : "f")|\(text)"
     }
 
-    /// Search over the input and every way of saying it (case and diacritics ignored).
+    /// Search over the input and every way of saying it (case and diacritics ignored, also `ł`, `đ`, `ø`).
     public func matches(_ query: String) -> Bool {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let query = Self.folded(query.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !query.isEmpty else { return true }
         let haystack = [input, translation.sourceNormalized] + translation.options.map(\.text)
-        return haystack.contains { $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        return haystack.contains { Self.folded($0).contains(query) }
+    }
+
+    /// Lowercase, no accents; the letters that do not decompose into base + accent are mapped by hand.
+    static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "ł", with: "l")
+            .replacingOccurrences(of: "đ", with: "d")
+            .replacingOccurrences(of: "ø", with: "o")
     }
 }

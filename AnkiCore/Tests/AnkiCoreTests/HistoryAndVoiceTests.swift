@@ -31,6 +31,9 @@ struct HistoryEntryTests {
 
     @Test func searchIgnoresDiacritics() {
         #expect(entry("gęś", translation: "гусь").matches("ges"))
+        #expect(entry("żółć", translation: "желчь").matches("ZOLC"))
+        #expect(entry("Łódź", translation: "Лодзь").matches("lodz"))
+        #expect(entry("lodz", translation: "Лодзь").matches("łódź"))
     }
 }
 

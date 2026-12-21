@@ -390,6 +390,8 @@ Decyzje: historia zapisuje tylko **udane, zakończone** tłumaczenia (nie przerw
 
 Inteligentne duplikaty (F3), Share Extension, TestFlight (konto Apple Developer — decyzja autora), kolejka offline, automatyczne tagi. (Historia i TTS — v0.5.)
 
+**Porządki techniczne (bez wpływu na użytkownika):** `TranslatorView` tworzy `TranslatorViewModel` w `init`, więc nowy (wyrzucany) egzemplarz powstaje przy każdym przeliczeniu widoku nadrzędnego — przenieść do `@State` z leniwą inicjalizacją albo do `AppEnvironment`, jak `SpeechController` (v0.5). Wyszukiwanie w historii: litery bez rozkładu na akcent mapowane ręcznie (`ł`, `đ`, `ø`) — inne (np. `ß`, `æ`) ewentualnie później.
+
 ## 12. UI (faza 4)
 
 Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logika wspólna: `AnkiCore` (`FieldMapping`, `Language`, protokoły `AnkiNoteService` i `SecretStore`).
