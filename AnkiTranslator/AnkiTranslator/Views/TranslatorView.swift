@@ -69,7 +69,11 @@ struct TranslatorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Historia", systemImage: "clock") { showHistory = true }
+                    Button("Historia", systemImage: "clock") {
+                        // Drop the keyboard first: otherwise the bottom bar keeps its place while the sheet is open.
+                        inputFocused = false
+                        showHistory = true
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
@@ -296,14 +300,16 @@ struct TranslatorView: View {
                 Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-        } else if case .duplicate = viewModel.duplicateStatus {
-            Button(action: add) { addLabel("Dodaj mimo to") }
-                .buttonStyle(.bordered)
-                .disabled(!viewModel.canAdd)
         } else {
-            Button(action: add) { addLabel("Dodaj do Anki", systemImage: "plus") }
-                .buttonStyle(.borderedProminent)
-                .disabled(!viewModel.canAdd)
+            // One button for every status (a different branch would be a new view and blink on every recheck).
+            let isDuplicate = if case .duplicate = viewModel.duplicateStatus { true } else { false }
+            Button(action: add) {
+                if isDuplicate { addLabel("Dodaj mimo to") } else { addLabel("Dodaj do Anki", systemImage: "plus") }
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(isDuplicate ? .orange : .accentColor)
+            .disabled(!viewModel.canAdd)
+            .animation(.snappy, value: isDuplicate)
         }
     }
 

@@ -50,6 +50,9 @@ final class TranslatorViewModel {
     var foreignText = ""
     var baseText = ""
     private(set) var duplicateStatus: DuplicateStatus = .checking
+    /// A check is running. When the card changes (another option, edited text) the previous status stays on the
+    /// screen meanwhile, so the banner and the button do not flicker; adding waits for the check.
+    private(set) var isCheckingDuplicates = false
     private(set) var isTranslating = false
     private(set) var isAdding = false
     private(set) var hasAdded = false
@@ -96,6 +99,7 @@ final class TranslatorViewModel {
         guard let result, result.profile != nil, !isAdding, !hasAdded else { return false }
         guard !foreignText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !baseText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        if isCheckingDuplicates { return false }
         if case .checking = duplicateStatus { return false }
         return true
     }
@@ -211,7 +215,7 @@ final class TranslatorViewModel {
         current.selectedIndex = index
         result = current
         applyTranslationToFields()
-        if current.profile != nil { await checkDuplicates() }
+        if current.profile != nil { await checkDuplicates(keepingStatus: true) }
     }
 
     /// Shows a translation from the history: no request to OpenAI, the duplicate check and the profile work as usual.
@@ -246,7 +250,7 @@ final class TranslatorViewModel {
     /// After editing the note fields: recheck when the foreign text changed.
     func commitEdits() async {
         guard result?.profile != nil, !hasAdded, foreignText != checkedForeignText else { return }
-        await checkDuplicates()
+        await checkDuplicates(keepingStatus: true)
     }
 
     /// Back to editing the source text (keeps the input).
@@ -264,6 +268,7 @@ final class TranslatorViewModel {
         streamTask?.cancel()
         isTranslating = false
         checkGeneration += 1
+        isCheckingDuplicates = false
         result = nil
         hasAdded = false
         errorMessage = nil
@@ -271,11 +276,12 @@ final class TranslatorViewModel {
 
     // MARK: Duplicates and adding
 
-    func checkDuplicates() async {
+    func checkDuplicates(keepingStatus: Bool = false) async {
         guard let result, let profile = result.profile else { return }
         checkGeneration += 1
         let generation = checkGeneration
-        duplicateStatus = .checking
+        isCheckingDuplicates = true
+        if !keepingStatus { duplicateStatus = .checking }
         checkedForeignText = foreignText
         do {
             let hits: [SearchHit]
@@ -289,9 +295,11 @@ final class TranslatorViewModel {
                 hits = []
             }
             guard generation == checkGeneration else { return }
+            isCheckingDuplicates = false
             duplicateStatus = hits.isEmpty ? .new : .duplicate(hits)
         } catch {
             guard generation == checkGeneration else { return }
+            isCheckingDuplicates = false
             duplicateStatus = .unavailable(ErrorMessage.text(for: error))
         }
     }

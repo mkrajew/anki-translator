@@ -156,6 +156,7 @@ struct AnkiAccountView: View {
     @State private var signOutError = false
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [ProfileRecord]
+    @Query private var history: [HistoryRecord]
 
     var body: some View {
         Form {
@@ -165,7 +166,7 @@ struct AnkiAccountView: View {
             Section {
                 Button("Wyloguj", role: .destructive) { confirmSignOut = true }
                 if signOutError {
-                    Label("Nie udało się usunąć profili, więc nie wylogowano. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
+                    Label("Nie udało się usunąć profili i historii, więc nie wylogowano. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
                 }
             } footer: {
@@ -175,10 +176,11 @@ struct AnkiAccountView: View {
         .navigationTitle("AnkiWeb")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $confirmSignOut) {
-            SignOutConfirmation(profileCount: profiles.count) {
+            SignOutConfirmation(profileCount: profiles.count, historyCount: history.count) {
                 // Sign out only after the profiles are gone: otherwise the old account's IDs would stay active.
                 do {
                     try modelContext.delete(model: ProfileRecord.self)
+                    try modelContext.delete(model: HistoryRecord.self)
                     try modelContext.save()
                     env.signOutOfAnki()
                 } catch {
@@ -194,6 +196,7 @@ struct AnkiAccountView: View {
 /// "Are you sure?" before signing out: profiles are deleted with the sign-out; an expandable note says what they are.
 private struct SignOutConfirmation: View {
     let profileCount: Int
+    let historyCount: Int
     let onConfirm: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -201,16 +204,21 @@ private struct SignOutConfirmation: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Czy na pewno chcesz się wylogować? Twoje profile (\(profileCount)) zostaną usunięte.")
+                    Text("Czy na pewno chcesz się wylogować? Twoje profile (\(profileCount)) i historia tłumaczeń (\(historyCount)) zostaną usunięte.")
                         .font(.headline)
                     DisclosureGroup("Co to są profile?") {
                         Text("Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
+                    DisclosureGroup("Co z historią tłumaczeń?") {
+                        Text("Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section {
-                    Button("Wyloguj i usuń profile", role: .destructive) {
+                    Button("Wyloguj i usuń dane", role: .destructive) {
                         dismiss()
                         onConfirm()
                     }

@@ -24,6 +24,7 @@ struct ResultSections: View {
             }
             .animation(.snappy, value: result.translation)
             .animation(.snappy, value: result.selectedIndex)
+            .animation(.snappy, value: viewModel.duplicateStatus)
         }
     }
 
