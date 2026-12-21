@@ -37,6 +37,24 @@ struct ShareExtensionTests {
         #expect(await SharedText.load(from: [item]) == "аэропорт")
     }
 
+    @Test func decodesUTF8EvenWhenTheTypeClaimsUTF16() {
+        // Safari hands over UTF-8 bytes under a UTF-16 type: they must not turn into CJK characters.
+        #expect(SharedText.decode(Data("ожидаемая доставка".utf8)) == "ожидаемая доставка")
+        #expect(SharedText.decode("zażółć".data(using: .utf16)!) == "zażółć")
+        #expect(SharedText.decode(Data()) == nil)
+    }
+
+    @Test func loadsUTF8DataRegisteredUnderUTF16Type() async {
+        let provider = NSItemProvider()
+        provider.registerDataRepresentation(forTypeIdentifier: UTType.utf16ExternalPlainText.identifier, visibility: .all) { completion in
+            completion(Data("ожидаемая доставка".utf8), nil)
+            return nil
+        }
+        let item = NSExtensionItem()
+        item.attachments = [provider]
+        #expect(await SharedText.load(from: [item]) == "ожидаемая доставка")
+    }
+
     @Test func fallsBackToTheItemsAttributedContent() async {
         let item = NSExtensionItem()
         item.attributedContentText = NSAttributedString(string: "zaznaczony tekst")

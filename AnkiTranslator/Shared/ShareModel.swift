@@ -27,8 +27,15 @@ enum SharedText {
     static func load(from items: [NSExtensionItem]) async -> String? {
         let providers = items.flatMap { $0.attachments ?? [] }
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+            // Raw bytes first, UTF-8 before the rest: the `String` object of a provider whose type claims UTF-16
+            // reads UTF-8 bytes as UTF-16 and returns CJK garbage (seen with Safari).
+            let types = provider.registeredTypeIdentifiers
+                .filter { UTType($0)?.conforms(to: .plainText) == true }
+                .sorted { rank($0) < rank($1) }
+            for type in types {
+                if let data = await loadData(from: provider, type: type), let text = decode(data) { return text }
+            }
             if provider.canLoadObject(ofClass: String.self), let text = await loadString(from: provider) { return text }
-            if let data = await loadData(from: provider, type: UTType.plainText.identifier), let text = decode(data) { return text }
         }
         for provider in providers where provider.canLoadObject(ofClass: NSAttributedString.self) {
             if let text = await loadAttributed(from: provider), !text.isEmpty { return text }
@@ -46,8 +53,21 @@ enum SharedText {
         return (types + (hasContent ? ["contentText"] : [])).joined(separator: ", ")
     }
 
-    private static func decode(_ data: Data) -> String? {
-        String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16)
+    private static func rank(_ type: String) -> Int {
+        switch type {
+        case UTType.utf8PlainText.identifier: 0
+        case UTType.plainText.identifier: 1
+        default: 2
+        }
+    }
+
+    /// UTF-16 only with a byte order mark; otherwise UTF-8 (the usual case, also for types that claim UTF-16).
+    static func decode(_ data: Data) -> String? {
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            return String(data: data, encoding: .utf16)
+        }
+        let text = String(data: data, encoding: .utf8)
+        return text?.isEmpty == false ? text : nil
     }
 
     private static func loadString(from provider: NSItemProvider) async -> String? {
