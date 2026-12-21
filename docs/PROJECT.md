@@ -72,7 +72,7 @@ Wynik w UI: „już jest: `замок — zamek`” / brak. Dodanie duplikatu do
 - Konto AnkiWeb (e-mail/hasło), klucz OpenAI, model, język bazowy, profile.
 
 ### Później (poza MVP)
-Kolejka offline, automatyczne tagi. (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)
+Kolejka offline, automatyczne tagi ([#1](https://github.com/mkrajew/anki-translator/issues/1)). Pomysły na później: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues). (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)
 
 ## 4. Integracja z AnkiWeb
 
@@ -339,7 +339,7 @@ Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już 
 | 2.1 | „Nowe tłumaczenie” w każdym stanie wyniku (U7) | Przycisk ✕ na karcie źródła (obok „edytuj”) — czyści wejście i wynik, fokus na pole, klawiatura. Dotychczasowy przycisk „Nowe tłumaczenie” po dodaniu zostaje | Test VM: `startNewTranslation()` z wyniku przed dodaniem; ręcznie na iPhonie |
 | 2.2 | Zapis sesji AnkiWeb (`AnkiCore`) | `AnkiWebClient`: powiadomienie o zmianie sesji (closure `onSessionChange`) po logowaniu i po odświeżeniu ciasteczek; bez zależności od Keychain | Fake transport: start z zapisaną sesją → 0 zapytań logowania; 403 → logowanie → ponowienie → powiadomienie z nową sesją |
 | 2.3 | Zapis sesji AnkiWeb (aplikacja) | `AppEnvironment`: odczyt `ankiweb.session` (JSON `AnkiWebSession`) przy tworzeniu klienta; zapis w `onSessionChange` i po `signIn`; nieczytelny zapis → ignoruj, zwykłe logowanie. Usuwanie przy wylogowaniu — już jest | Testy `AppEnvironment` z `SecretStore` w pamięci |
-| 2.4 | Czas życia sesji (za zgodą autora) | `probe.py`: 1 logowanie, odczyt `exp` z ciasteczka (JWT), bez zapisu na koncie → `docs/ANKIWEB.md` §5 | — |
+| ~~2.4~~ | ~~Czas życia sesji~~ — **skreślone** (decyzja autora 2026-12-21): niepotrzebne, wygasła sesja → automatyczne ponowne logowanie (v0.2) | — | — |
 | 2.5 | Walidacja klucza OpenAI | Przy zapisie: próbne tłumaczenie słowa z krótkiej listy. 401 → „Nieprawidłowy klucz”, klucz niezapisany; brak sieci / 429 → zapis z informacją „nie sprawdzono”. Sprawdza też nazwę modelu | Testy VM z atrapą tłumacza (OK / 401 / brak sieci) |
 | 2.6 | Dokumentacja | §12 „Ograniczenia v0.1”: usunąć rozwiązane punkty | — |
 

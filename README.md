@@ -103,4 +103,4 @@ Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny
 
 ## Licencja
 
-Projekt prywatny, wszelkie prawa zastrzeżone. Brak pliku `LICENSE`.
+Wszelkie prawa zastrzeżone — bez zgody autora nie wolno używać, kopiować, zmieniać ani rozpowszechniać kodu ([`LICENSE`](LICENSE)). Wyjątek: klient AnkiWeb oparty na [`htlin222/ankiweb-add-card`](https://github.com/htlin222/ankiweb-add-card) (MIT, [`tools/ankiweb/LICENSE-anki.py`](tools/ankiweb/LICENSE-anki.py)).

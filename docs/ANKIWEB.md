@@ -57,6 +57,5 @@ deck:"<talia>" ("<PoleObce>:re:(?i)<wzorzec>" OR "<PolePolskie>:re:(?i)<wzorzec>
 
 ## 5. Do weryfikacji później
 
-- Czas życia sesji (cookie JWT) — kiedy wraca 403.
 - Zachowanie przy dodaniu z pustym polem wymaganym przez szablon (karta niegenerowana).
 - Czy wystarcza domyślny User-Agent `URLSession` (teraz: UA przeglądarki z `anki.py`, z którym weryfikowano protokół).
