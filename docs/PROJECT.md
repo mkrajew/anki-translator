@@ -300,7 +300,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.6 | U5, U6, U10 (U9) |
 | v0.4 ✅ | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
 | ikona ✅ | Ikona aplikacji — wydana w v0.3.1 (dawne „v0.5”; numer v0.5 jest teraz historią i wymową) | U1 |
-| v0.5 ✅ (do testu) | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
+| v0.5 ✅ | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
 | v0.6 ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2; osobnej wersji v0.6 nie będzie | U2 + backlog |
 
 ### Wydania
@@ -321,6 +321,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.4.0 | `4cb0562` | Dowolny język docelowy, profil po języku, tłumaczenie bez profilu |
 | v0.4.1 | `e0985cc` | Nowa talia z edytora profilu (6.2) |
 | v0.4.2 | `9bb4aa4` | Wylogowanie usuwa profile (6.1, uproszczone) |
+| v0.5.0 | `91778de` | Historia tłumaczeń, wymowa (TTS), wylogowanie usuwa też historię |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
