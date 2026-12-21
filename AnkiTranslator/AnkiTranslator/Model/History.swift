@@ -2,34 +2,6 @@ import AnkiCore
 import Foundation
 import SwiftData
 
-/// One translation as the history shows it (value type for view models; `HistoryRecord` is its storage).
-nonisolated struct HistoryEntry: Equatable, Sendable {
-    var input: String
-    var baseCode: String
-    var foreignCode: String
-    /// `false`: base → foreign, `true`: foreign → base.
-    var reversed: Bool
-    var translation: Translation
-    var addedToAnki = false
-    var date: Date = .now
-
-    /// Same input in the same languages and direction is the same entry.
-    var key: String { Self.key(input: input, baseCode: baseCode, foreignCode: foreignCode, reversed: reversed) }
-
-    static func key(input: String, baseCode: String, foreignCode: String, reversed: Bool) -> String {
-        let text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return "\(baseCode)|\(foreignCode)|\(reversed ? "r" : "f")|\(text)"
-    }
-
-    /// Search over the input and every way of saying it.
-    func matches(_ query: String) -> Bool {
-        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return true }
-        let haystack = ([input, translation.sourceNormalized] + translation.options.map(\.text))
-        return haystack.contains { $0.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-    }
-}
-
 @Model
 final class HistoryRecord {
     @Attribute(.unique) var key: String

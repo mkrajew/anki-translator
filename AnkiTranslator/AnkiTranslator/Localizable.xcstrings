@@ -150,6 +150,9 @@
     "Co to są profile?" : {
 
     },
+    "Co z historią tłumaczeń?" : {
+
+    },
     "Coś poszło nie tak. Spróbuj ponownie." : {
       "localizations" : {
         "pl" : {
@@ -160,8 +163,15 @@
         }
       }
     },
-    "Czy na pewno chcesz się wylogować? Twoje profile (%lld) zostaną usunięte." : {
-
+    "Czy na pewno chcesz się wylogować? Twoje profile (%lld) i historia tłumaczeń (%lld) zostaną usunięte." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Czy na pewno chcesz się wylogować? Twoje profile (%1$lld) i historia tłumaczeń (%2$lld) zostaną usunięte."
+          }
+        }
+      }
     },
     "Dane logowania zostają w pęku kluczy (Keychain) na tym iPhonie i są wysyłane tylko do AnkiWeb." : {
       "localizations" : {
@@ -278,6 +288,9 @@
       }
     },
     "Historia" : {
+
+    },
+    "Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb." : {
 
     },
     "Język" : {
@@ -448,7 +461,7 @@
         }
       }
     },
-    "Nie udało się usunąć profili, więc nie wylogowano. Spróbuj ponownie." : {
+    "Nie udało się usunąć profili i historii, więc nie wylogowano. Spróbuj ponownie." : {
 
     },
     "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb." : {
@@ -999,7 +1012,7 @@
         }
       }
     },
-    "Wyloguj i usuń profile" : {
+    "Wyloguj i usuń dane" : {
 
     },
     "z" : {

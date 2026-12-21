@@ -9,7 +9,6 @@ struct TranslatorView: View {
     @State private var showSettings = false
     @State private var showLanguagePicker = false
     @State private var showHistory = false
-    @State private var speech = SpeechController()
     @Environment(\.modelContext) private var modelContext
     /// Language for which the new-profile form is open (shortcut from "Brak profilu").
     @State private var profileLanguage: Language?
@@ -48,8 +47,8 @@ struct TranslatorView: View {
                             onNewTranslation: startNewTranslation,
                             onCreateProfile: { profileLanguage = $0 }
                         )
-                        .environment(speech)
-                        .onDisappear { speech.stop() }
+                        .environment(env.speech)
+                        .onDisappear { env.speech.stop() }
                     } else {
                         inputSections
                     }
@@ -260,7 +259,7 @@ struct TranslatorView: View {
     /// Shows a history entry on this screen (its language and direction too); no request to OpenAI.
     private func openFromHistory(_ entry: HistoryEntry) {
         guard entry.baseCode == viewModel.baseLanguage.code else { return }
-        speech.stop()
+        env.speech.stop()
         env.settings.chooseForeignLanguage(.with(code: entry.foreignCode))
         let target = profile(for: entry.foreignCode)
         Task { await viewModel.open(entry, using: target) }
@@ -303,13 +302,18 @@ struct TranslatorView: View {
         } else {
             // One button for every status (a different branch would be a new view and blink on every recheck).
             let isDuplicate = if case .duplicate = viewModel.duplicateStatus { true } else { false }
+            // While a recheck runs (another option chosen) the button keeps its look and only ignores taps;
+            // `.disabled` would dim it on every switch.
+            let isRechecking = viewModel.isCheckingDuplicates && viewModel.duplicateStatus != .checking
             Button(action: add) {
-                if isDuplicate { addLabel("Dodaj mimo to") } else { addLabel("Dodaj do Anki", systemImage: "plus") }
+                // The same structure for both labels, so a status change swaps text, not views.
+                addLabel(isDuplicate ? "Dodaj mimo to" : "Dodaj do Anki", systemImage: isDuplicate ? "exclamationmark.triangle" : "plus")
             }
             .buttonStyle(.borderedProminent)
             .tint(isDuplicate ? .orange : .accentColor)
-            .disabled(!viewModel.canAdd)
-            .animation(.snappy, value: isDuplicate)
+            .disabled(!viewModel.canAdd && !isRechecking)
+            .allowsHitTesting(viewModel.canAdd)
+            .transaction { $0.animation = nil }
         }
     }
 

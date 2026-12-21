@@ -33,6 +33,8 @@ final class AppEnvironment: AppServices {
     nonisolated static let openAITransport = URLSessionTransport(timeout: 120)
 
     let settings: AppSettings
+    /// One speech engine for the whole app (a view would create a new one on every rebuild).
+    let speech = SpeechController()
     private let secrets: any SecretStore
     /// (credentials, saved session, session-change callback) → service.
     private let makeAnkiService: @Sendable (AnkiWebCredentials, AnkiWebSession?, @escaping @Sendable (AnkiWebSession) -> Void) -> any AnkiNoteService

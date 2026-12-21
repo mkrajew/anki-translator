@@ -85,16 +85,6 @@ struct HistoryStoreTests {
         store.clear()
         #expect(try all().isEmpty)
     }
-
-    @Test func searchMatchesInputAndEveryOption() {
-        var saved = entry("lotnisko", translation: "аэропорт")
-        saved.translation.alternatives = [Alternative(text: "Аэродром")]
-        #expect(saved.matches(""))
-        #expect(saved.matches("LOTN"))
-        #expect(saved.matches("аэропорт"))
-        #expect(saved.matches("аэродром"))
-        #expect(!saved.matches("kasa"))
-    }
 }
 
 @MainActor
@@ -260,17 +250,5 @@ struct SpeechTests {
     @Test func emptyTextIsNotSpoken() {
         controller.toggle("  ", languageCode: "ru", id: "a")
         #expect(synthesizer.spoken.isEmpty)
-    }
-
-    @Test func choosesTheBestVoiceForTheLanguage() {
-        let voices = [
-            VoiceInfo(identifier: "a", language: "ru-RU", quality: 1),
-            VoiceInfo(identifier: "b", language: "ru-RU", quality: 3),
-            VoiceInfo(identifier: "c", language: "en-US", quality: 3),
-            VoiceInfo(identifier: "d", language: "rue-UA", quality: 3),
-        ]
-        #expect(VoiceChooser.best(for: "ru", in: voices)?.identifier == "b")
-        #expect(VoiceChooser.best(for: "de", in: voices) == nil)
-        #expect(VoiceChooser.best(for: "RU", in: voices)?.identifier == "b")
     }
 }

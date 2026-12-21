@@ -1,25 +1,7 @@
+import AnkiCore
 import AVFoundation
 import Foundation
 import Observation
-
-/// A voice as the chooser sees it (a value, so the choice can be tested without `AVFoundation`).
-struct VoiceInfo: Equatable, Sendable {
-    var identifier: String
-    /// BCP-47, e.g. `ru-RU`.
-    var language: String
-    /// Higher is better (default 1, enhanced 2, premium 3).
-    var quality: Int
-}
-
-enum VoiceChooser {
-    /// The best installed voice for a language code (`ru`); `nil` when there is none — the speaker button is then hidden.
-    static func best(for languageCode: String, in voices: [VoiceInfo]) -> VoiceInfo? {
-        let code = languageCode.lowercased()
-        return voices
-            .filter { $0.language.lowercased() == code || $0.language.lowercased().hasPrefix(code + "-") }
-            .max { $0.quality < $1.quality }
-    }
-}
 
 /// What the controller needs from a speech engine; `SystemSpeechSynthesizer` is the real one.
 @MainActor
@@ -100,11 +82,23 @@ final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpeechSynth
         guard let voice = voice(for: languageCode) else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        current = ObjectIdentifier(utterance)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        synthesizer.speak(utterance)
+        let id = ObjectIdentifier(utterance)
+        current = id
+        // The session is activated asynchronously (the synchronous call can block the main thread). The category
+        // is set while the session is inactive, once.
+        if !isCategorySet {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+            isCategorySet = true
+        }
+        Task {
+            _ = try? await AVAudioSession.sharedInstance().activate(options: [])
+            // Stopped or replaced while the session was starting.
+            guard current == id else { return }
+            synthesizer.speak(utterance)
+        }
     }
+
+    private var isCategorySet = false
 
     func stop() {
         current = nil
@@ -123,7 +117,10 @@ final class SystemSpeechSynthesizer: NSObject, SpeechSynthesizing, AVSpeechSynth
 
     private func finished(_ id: ObjectIdentifier) {
         // A stopped utterance reports too (late): the session is released once nothing is being spoken.
-        if !synthesizer.isSpeaking { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        // Released unless a newer utterance has taken over (a stopped one reports late).
+        if current == nil || id == current {
+            Task { _ = try? await AVAudioSession.sharedInstance().deactivate(options: .notifyOthersOnDeactivation) }
+        }
         guard id == current else { return }
         current = nil
         onFinish?()
