@@ -10,8 +10,17 @@ final class ShareViewController: UIViewController {
         // The sheet is a card over the host app: keep the system background.
         view.backgroundColor = .systemGroupedBackground
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
+        // Built once here (not in a SwiftUI `init`, which may run many times).
+        let environment = AppEnvironment()
+        let code = environment.settings.foreignLanguageCode
+        let model = ShareModel(
+            translator: TranslatorViewModel(services: environment, foreignLanguage: code.isEmpty ? nil : .with(code: code)),
+            isSignedIn: environment.isSignedInToAnki,
+            hasAPIKey: environment.hasAPIKey
+        )
         let root = ShareRootView(
-            environment: AppEnvironment(),
+            environment: environment,
+            model: model,
             container: try? SharedStorage.makeModelContainer(createIfMissing: false),
             loadText: { await SharedText.load(from: items) },
             close: { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }

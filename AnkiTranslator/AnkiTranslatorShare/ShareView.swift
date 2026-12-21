@@ -5,13 +5,14 @@ import SwiftUI
 /// Root of the extension sheet: without the shared store nothing works (history and profiles live there).
 struct ShareRootView: View {
     let environment: AppEnvironment
+    let model: ShareModel
     let container: ModelContainer?
     let loadText: () async -> String?
     let close: () -> Void
 
     var body: some View {
         if let container {
-            ShareView(environment: environment, loadText: loadText, close: close)
+            ShareView(environment: environment, model: model, loadText: loadText, close: close)
                 .modelContainer(container)
         } else {
             NavigationStack {
@@ -25,26 +26,13 @@ struct ShareRootView: View {
 /// The translator in the share sheet: the shared text is translated at once (streaming), the card can be added.
 struct ShareView: View {
     let environment: AppEnvironment
+    let model: ShareModel
     let loadText: () async -> String?
     let close: () -> Void
 
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
     @Environment(\.modelContext) private var modelContext
-    @State private var model: ShareModel
     @State private var showLanguagePicker = false
-
-    init(environment: AppEnvironment, loadText: @escaping () async -> String?, close: @escaping () -> Void) {
-        self.environment = environment
-        self.loadText = loadText
-        self.close = close
-        let code = environment.settings.foreignLanguageCode
-        let translator = TranslatorViewModel(services: environment, foreignLanguage: code.isEmpty ? nil : .with(code: code))
-        _model = State(initialValue: ShareModel(
-            translator: translator,
-            isSignedIn: environment.isSignedInToAnki,
-            hasAPIKey: environment.hasAPIKey
-        ))
-    }
 
     private var translator: TranslatorViewModel { model.translator }
 
