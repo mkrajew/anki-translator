@@ -27,6 +27,8 @@ final class TranslatorViewModel {
         var translation: Translation
         /// Index into `translation.options`: 0 is the model's first option. The list order never changes.
         var selectedIndex = 0
+        /// Key of the history entry this result belongs to (to flag it when the card is added).
+        var historyKey = ""
 
         /// The option that goes on the card.
         var selected: Alternative {
@@ -52,6 +54,8 @@ final class TranslatorViewModel {
     private(set) var isAdding = false
     private(set) var hasAdded = false
     var errorMessage: String?
+    /// Where finished translations are saved; `nil` (tests, previews) saves nothing.
+    var history: (any HistoryRecording)?
 
     private let services: any AppServices
     /// Bumped by every new request and every reset: older streams stop touching the state.
@@ -155,7 +159,14 @@ final class TranslatorViewModel {
                     result?.translation = update
                 } else if update.cardFieldsReady {
                     hasCardFields = true
-                    result = Result(profile: profile, foreign: foreign, reversed: direction, input: input, translation: update)
+                    result = Result(
+                        profile: profile,
+                        foreign: foreign,
+                        reversed: direction,
+                        input: input,
+                        translation: update,
+                        historyKey: HistoryEntry.key(input: input, baseCode: baseLanguage.code, foreignCode: foreign.code, reversed: direction)
+                    )
                     hasAdded = false
                     applyTranslationToFields()
                     // Do not wait for the description: the check needs only the card fields. Without a profile
@@ -165,7 +176,19 @@ final class TranslatorViewModel {
             }
             // A cancelled iteration ends silently, and so does a service that stops early.
             guard generation == requestGeneration, !Task.isCancelled else { return }
-            if !isComplete { reportFailure(TranslationError.malformedResponse, hasCardFields: hasCardFields) }
+            if !isComplete {
+                reportFailure(TranslationError.malformedResponse, hasCardFields: hasCardFields)
+            } else if let result {
+                // Only a finished answer is worth keeping: a broken-off or failed one is not saved.
+                history?.save(HistoryEntry(
+                    input: result.input,
+                    baseCode: baseLanguage.code,
+                    foreignCode: result.foreign.code,
+                    reversed: result.reversed,
+                    translation: result.translation,
+                    addedToAnki: hasAdded
+                ))
+            }
         } catch {
             guard generation == requestGeneration, !Task.isCancelled, !(error is CancellationError) else { return }
             reportFailure(error, hasCardFields: hasCardFields)
@@ -189,6 +212,26 @@ final class TranslatorViewModel {
         result = current
         applyTranslationToFields()
         if current.profile != nil { await checkDuplicates() }
+    }
+
+    /// Shows a translation from the history: no request to OpenAI, the duplicate check and the profile work as usual.
+    /// Ignored for an entry of another base language (the screen shows the current base language).
+    func open(_ entry: HistoryEntry, using profile: LanguageProfile?) async {
+        guard entry.baseCode == baseLanguage.code else { return }
+        resetResult()
+        foreignLanguage = .with(code: entry.foreignCode)
+        reversed = entry.reversed
+        input = entry.input
+        result = Result(
+            profile: profile,
+            foreign: foreignLanguage,
+            reversed: entry.reversed,
+            input: entry.input,
+            translation: entry.translation,
+            historyKey: entry.key
+        )
+        applyTranslationToFields()
+        if profile != nil { await checkDuplicates() }
     }
 
     /// A profile for the language appeared while its translation is on screen: the card can now be added.
@@ -272,6 +315,7 @@ final class TranslatorViewModel {
         do {
             try await services.ankiService().addNote(note)
             hasAdded = true
+            history?.markAdded(key: result.historyKey)
         } catch {
             errorMessage = ErrorMessage.text(for: error)
         }

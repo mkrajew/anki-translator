@@ -19,7 +19,7 @@ struct ResultSections: View {
                 translationCard(result)
                 statusBanner(result)
                 noteCard(result)
-                examplesCard(result.translation.examples)
+                examplesCard(result.translation.examples, languageCode: result.foreign.code)
                 remarksCard(result.translation.notes)
             }
             .animation(.snappy, value: result.translation)
@@ -50,6 +50,14 @@ struct ResultSections: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(viewModel.hasAdded)
+                if result.reversed {
+                    // The input is in the foreign language: the cleaned-up term is what gets read.
+                    SpeakButton(
+                        text: result.translation.sourceNormalized.isEmpty ? result.input : result.translation.sourceNormalized,
+                        languageCode: result.foreign.code,
+                        id: "source"
+                    )
+                }
                 Button("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: onNewTranslation)
                     .labelStyle(.iconOnly)
                     .font(.title3)
@@ -81,8 +89,15 @@ struct ResultSections: View {
                 .padding(.bottom, 8)
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
                     if index > 0 { Divider() }
-                    optionRow(option, isSelected: index == result.selectedIndex, isOnly: options.count == 1) {
-                        Task { await viewModel.selectOption(at: index) }
+                    HStack(alignment: .top, spacing: 8) {
+                        optionRow(option, isSelected: index == result.selectedIndex, isOnly: options.count == 1) {
+                            Task { await viewModel.selectOption(at: index) }
+                        }
+                        // Only text in the foreign language is read: the options are, when translating into it.
+                        if !result.reversed {
+                            SpeakButton(text: option.text, languageCode: result.foreign.code, id: "option-\(index)")
+                                .padding(.top, index == result.selectedIndex ? 14 : 6)
+                        }
                     }
                 }
                 if viewModel.isTranslating {
@@ -127,7 +142,7 @@ struct ResultSections: View {
     }
 
     @ViewBuilder
-    private func examplesCard(_ examples: [Example]) -> some View {
+    private func examplesCard(_ examples: [Example], languageCode: String) -> some View {
         if !examples.isEmpty {
             Card {
                 VStack(alignment: .leading, spacing: 0) {
@@ -135,14 +150,19 @@ struct ResultSections: View {
                         .padding(.bottom, 4)
                     ForEach(Array(examples.enumerated()), id: \.offset) { index, example in
                         if index > 0 { Divider() }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(example.text)
-                                .textSelection(.enabled)
-                            if !example.translation.isEmpty {
-                                Text(example.translation)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                        HStack(alignment: .top, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(example.text)
+                                    .textSelection(.enabled)
+                                if !example.translation.isEmpty {
+                                    Text(example.translation)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
+                            Spacer(minLength: 0)
+                            // Examples are always in the foreign language.
+                            SpeakButton(text: example.text, languageCode: languageCode, id: "example-\(index)")
                         }
                         .padding(.vertical, 8)
                     }
@@ -271,6 +291,28 @@ struct ResultSections: View {
                     .padding(.vertical, 10)
                 }
             }
+        }
+    }
+}
+
+/// Speaker button: reads `text` with the system voice for the language; tapping again stops. Hidden when the
+/// device has no voice for the language.
+struct SpeakButton: View {
+    let text: String
+    let languageCode: String
+    let id: String
+    @Environment(SpeechController.self) private var speech
+
+    var body: some View {
+        if speech.canSpeak(languageCode: languageCode) {
+            let isSpeaking = speech.speakingID == id
+            Button(isSpeaking ? "Zatrzymaj" : "Odczytaj", systemImage: isSpeaking ? "stop.fill" : "speaker.wave.2") {
+                speech.toggle(text, languageCode: languageCode, id: id)
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .controlSize(.small)
         }
     }
 }

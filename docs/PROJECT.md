@@ -33,6 +33,10 @@ Aplikacja iOS do szybkiego tłumaczenia słów, zwrotów i zdań przez LLM i dod
 - Bez akcentów (np. ударение w RU).
 - **Później (odłożone, D5):** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny).
 
+### F6. Historia i wymowa (v0.5)
+- **Historia:** każde udane (zakończone) tłumaczenie trafia do historii razem z pełnym wynikiem; przerwane i błędne — nie. To samo wejście w tych samych językach i kierunku aktualizuje wpis (nowy wynik, nowa data). Limit 500 wpisów (najstarsze znikają). Przycisk zegara w pasku tłumacza: lista (najnowsze u góry, wyszukiwanie po wejściu i opcjach, usuwanie przesunięciem, „Wyczyść historię” z potwierdzeniem). Dotknięcie wpisu pokazuje wynik na ekranie tłumacza **bez zapytania do OpenAI**; profil dobierany po języku, duplikat sprawdzany jak zwykle. Znacznik ✓ przy wpisie = karta dodana. Pokazywane są wpisy dla bieżącego języka bazowego.
+- **Wymowa:** głośnik przy opcjach (gdy celem jest język obcy), przy przykładach i przy terminie źródłowym (gdy źródłem jest język obcy). Czyta tylko tekst obcy, głosem systemowym o najwyższej jakości dla języka; bez głosu przycisk jest ukryty; ponowne dotknięcie zatrzymuje, dotknięcie innego zastępuje.
+
 ### F2. Profile (dopasowanie do typów notatek użytkownika)
 AnkiWeb nie udostępnia tworzenia typów notatek, więc aplikacja dopasowuje się do istniejących.
 
@@ -272,6 +276,8 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | D10 | UI | Opcja A (natywny iOS: systemowa czcionka, szare tło grupowane, białe karty, systemowy niebieski #0064D2); wynik na tym samym ekranie co tłumacz; [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) |
 | D11 | Model OpenAI | Responses API + Structured Outputs; domyślnie `gpt-6-luna`, `reasoning.effort: none`; model i rozumowanie wybierane z list w ustawieniach (v0.3.2): Luna (domyślny), Terra, Sol, Astra; Sol i Astra nie mają `none` (minimum `low`) — aplikacja dobiera najniższe dopuszczalne, a preferencję zostawia na później. Pomiar (17 słów, 2026-12-20): Luna karta po 0,4–0,6 s i ułamek grosza za zapytanie; Terra karta po 1,1–1,5 s, całość 2,5–4,5 s, ok. 1 gr, bogatsze listy; Sol 5 s / ok. 2 gr; Astra 8 s / ok. 8 gr. Prosty prompt „jak powiedzieć X” wypadł gorzej niż obecny (kontekst na karcie, zła kolejność rejestru, brak uwag) |
 | D12 | Zawartość odpowiedzi | Ekran: znaczenie, przykłady, warianty z opisem, swobodne uwagi — model sam wybiera, co warto powiedzieć (pomijane, gdy nic nie wnoszą); karta: tylko termin + tłumaczenie; streaming (§6.1) |
+| D13 | Historia (v0.5) | SwiftData (`HistoryRecord`), wynik jako JSON (`Translation`) — otwarcie bez zapytania; zapis po zakończeniu strumienia; klucz = języki + kierunek + znormalizowane wejście; limit 500. Lokalnie, nie jest usuwana przy wylogowaniu (to nie dane konta) |
+| D14 | Wymowa (v0.5) | `AVSpeechSynthesizer` w aplikacji (nie w `AnkiCore`); wybór głosu i tekstów wydzielony (`VoiceChooser`, `SpeechController` + protokół `SpeechSynthesizing`) i testowany z atrapą. Bez TTS z OpenAI (koszt, sieć) |
 
 ## 11. Roadmapa
 
@@ -293,7 +299,8 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | v0.2 ✅ | Poprawki: „Nowe tłumaczenie” zawsze, zapis sesji AnkiWeb, walidacja klucza OpenAI | U7 + backlog |
 | v0.3 ✅ | Nowa odpowiedź modelu: kontekst, opis, przykłady, opisane warianty, streaming; poprawki v0.3.1–v0.3.6 | U5, U6, U10 (U9) |
 | v0.4 ✅ | Dowolny język docelowy (4.1 ✅); automatyczny kierunek (4.2) **odłożony** | U3 (U4 odłożone) |
-| v0.5 ✅ | Ikona aplikacji — wydana w v0.3.1 (powstała przed v0.4, numer „v0.5” zostaje tylko jako nazwa zadania) | U1 |
+| ikona ✅ | Ikona aplikacji — wydana w v0.3.1 (dawne „v0.5”; numer v0.5 jest teraz historią i wymową) | U1 |
+| v0.5 ✅ (do testu) | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
 | v0.6 ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2; osobnej wersji v0.6 nie będzie | U2 + backlog |
 
 ### Wydania
@@ -352,7 +359,20 @@ Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas
 | 4.2 ⏸ odłożone | Automatyczny kierunek (U4) — decyzja autora: kierunek zostaje ręczny, prompt bez przebudowy (D5). Pierwotny pomysł: pole schematu `input_language: "base" \| "target"`. Pismo wejścia inne niż języka bazowego (np. cyrylica) → kierunek pewny; to samo pismo → decyduje model (zapis fonetyczny: `dom` = „dom” czy `дом`). Wykryty kierunek widoczny; dotknięcie = odwróć i przetłumacz ponownie. Ręczna zamiana zostaje | Testy heurystyki pisma (`AnkiCore`); ręcznie: `dom`, `priwiet`, `привет`, `cześć` |
 | 4.3 ✅ | Dokumentacja | F1, D3, D5, §11, §12 | — |
 
-#### v0.5 — ikona ✅ (wydana w v0.3.1)
+#### v0.5 — historia i wymowa
+
+Decyzje: historia zapisuje tylko **udane, zakończone** tłumaczenia (nie przerwane, nie błędne); wpis zawiera pełny wynik, więc otwarcie z historii **nie wysyła zapytania do OpenAI**; powtórzone wejście (te same języki i kierunek) aktualizuje wpis; limit 500 wpisów (najstarsze usuwane). Wymowa: systemowa (`AVSpeechSynthesizer`), tylko tekst w języku obcym, bez głosu dla języka → przycisk ukryty.
+
+| # | Zadanie | Szczegóły | Testy / weryfikacja |
+|---|---|---|---|
+| 7.1 ✅ | Model historii | `HistoryRecord` (SwiftData: klucz, wejście, języki, kierunek, `Translation` jako JSON, data, „dodano do Anki”); `HistoryStore` (zapis/aktualizacja, `markAdded`, usuwanie, czyszczenie, limit 500); wyszukiwanie po wejściu i tłumaczeniach | Testy `HistoryStore` na SwiftData w pamięci: zapis, powtórka, limit, usuwanie, wyszukiwanie |
+| 7.2 ✅ | Zapis z tłumacza | `TranslatorViewModel`: zapis po zakończeniu strumienia (nie po błędzie / przerwaniu / resecie); `markAdded` po dodaniu karty; `open(entry:profile:)` pokazuje wynik bez zapytania, z kontrolą duplikatu i profilem po języku | Testy VM: zapis po sukcesie, brak po błędzie i resecie, otwarcie bez zapytania, dodanie z historii |
+| 7.3 ✅ | Ekran historii | Przycisk w pasku narzędzi tłumacza → lista (najnowsze na górze, wyszukiwanie, usuwanie przesunięciem, „Wyczyść historię” z potwierdzeniem); dotknięcie otwiera wynik | Ręcznie na iPhonie |
+| 7.4 ✅ | Logika wymowy | `SpeechController` (`@Observable`) + protokół `SpeechSynthesizing`; wybór głosu (`VoiceChooser`: najwyższa jakość dla języka), wybór tekstów do czytania; ponowne dotknięcie zatrzymuje, nowe zastępuje poprzednie | Testy z atrapą syntezatora: start / stop / zastąpienie / brak głosu |
+| 7.5 ✅ | Przyciski głośnika | Przy opcjach (gdy cel to język obcy), przykładach i terminie źródłowym (gdy źródło to język obcy); ukryte bez głosu; zatrzymanie przy resecie wyniku | Ręcznie na iPhonie (symulator bez głosów) |
+| 7.6 ✅ | Dokumentacja | F1/F6, D13–D14, §11, §12, README, wydanie | — |
+
+#### Ikona ✅ (dawne „v0.5”, wydana w v0.3.1)
 
 | # | Zadanie | Szczegóły |
 |---|---|---|
@@ -368,7 +388,7 @@ Ryzyka: dłuższa odpowiedź = większy koszt (nadal grosze na zapytanie) i czas
 
 #### Później (bez zmian)
 
-Inteligentne duplikaty (F3), historia tłumaczeń, Share Extension, TestFlight (konto Apple Developer — decyzja autora), kolejka offline, automatyczne tagi, TTS.
+Inteligentne duplikaty (F3), Share Extension, TestFlight (konto Apple Developer — decyzja autora), kolejka offline, automatyczne tagi. (Historia i TTS — v0.5.)
 
 ## 12. UI (faza 4)
 
@@ -391,6 +411,8 @@ Kod: `AnkiTranslator/AnkiTranslator/` (`Model/`, `ViewModels/`, `Views/`). Logik
 | Model i rozumowanie | Dwie listy wyboru w ustawieniach (`OpenAIModels` w `AnkiCore`: modele i dopuszczalne `reasoning.effort`). Wartość spoza listy (wpisana ręcznie w starszej wersji) zostaje jako dodatkowa pozycja i nie dostaje `effort`. Przy zmianie modelu wybór rozumowania jest korygowany do dopuszczalnego (zapamiętana preferencja wraca po powrocie na model z `none`) |
 | Błędy | `ErrorMessage` — polskie komunikaty (brak sieci, zły login, zły klucz, 429 AnkiWeb/OpenAI, błąd tłumaczenia) |
 | Teksty | `Localizable.xcstrings`, język źródłowy `pl` (klucz = polski tekst); tłumaczenia na inne języki — później. Xcode z CLI nie uzupełnia katalogu — nowe teksty dodaje Xcode w IDE |
+| Historia | `HistoryStore` (SwiftData, `HistoryRecording` dla view-modelu): `TranslatorViewModel.history` zapisuje `HistoryEntry` po zakończeniu strumienia, `markAdded` po dodaniu karty; `open(_:using:)` pokazuje wpis bez zapytania. `HistoryView` (`@Query`, wyszukiwanie, usuwanie, czyszczenie) otwierany z paska narzędzi; `TranslatorView.openFromHistory` ustawia język i profil |
+| Wymowa | `SpeechController` (`@Observable`, w środowisku widoku wyniku) + `SystemSpeechSynthesizer`; `SpeakButton` w `ResultSections`; sesja audio `.playback` / `.spokenAudio` (działa przy wyciszeniu dzwonka), `duckOthers` |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
 ### Ograniczenia (stan v0.3)

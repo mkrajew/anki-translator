@@ -10,6 +10,6 @@ struct AnkiTranslatorApp: App {
             RootView()
                 .environment(environment)
         }
-        .modelContainer(for: ProfileRecord.self, inMemory: AppEnvironment.usesFakeServices)
+        .modelContainer(for: [ProfileRecord.self, HistoryRecord.self], inMemory: AppEnvironment.usesFakeServices)
     }
 }

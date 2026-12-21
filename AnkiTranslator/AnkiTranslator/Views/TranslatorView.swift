@@ -8,6 +8,9 @@ struct TranslatorView: View {
     @State private var viewModel: TranslatorViewModel
     @State private var showSettings = false
     @State private var showLanguagePicker = false
+    @State private var showHistory = false
+    @State private var speech = SpeechController()
+    @Environment(\.modelContext) private var modelContext
     /// Language for which the new-profile form is open (shortcut from "Brak profilu").
     @State private var profileLanguage: Language?
     @FocusState private var inputFocused: Bool
@@ -23,8 +26,11 @@ struct TranslatorView: View {
     }
 
     /// The chosen profile when it belongs to the language, else the first one for the language; `nil` without any.
-    private var profile: LanguageProfile? {
-        profiles.first { $0.id.uuidString == env.settings.selectedProfileID } ?? profiles.first
+    private var profile: LanguageProfile? { profile(for: viewModel.foreignLanguage.code) }
+
+    private func profile(for code: String) -> LanguageProfile? {
+        let forLanguage = records.map(\.profile).filter { $0.languageCode == code }
+        return forLanguage.first { $0.id.uuidString == env.settings.selectedProfileID } ?? forLanguage.first
     }
 
     var body: some View {
@@ -42,6 +48,8 @@ struct TranslatorView: View {
                             onNewTranslation: startNewTranslation,
                             onCreateProfile: { profileLanguage = $0 }
                         )
+                        .environment(speech)
+                        .onDisappear { speech.stop() }
                     } else {
                         inputSections
                     }
@@ -60,6 +68,9 @@ struct TranslatorView: View {
             .navigationTitle("Tłumacz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Historia", systemImage: "clock") { showHistory = true }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
                 }
@@ -83,10 +94,14 @@ struct TranslatorView: View {
                 onSelect: chooseLanguage
             )
         }
+        .sheet(isPresented: $showHistory) {
+            HistoryView(baseLanguage: viewModel.baseLanguage, onSelect: openFromHistory)
+        }
         .sheet(item: $profileLanguage) { language in
             NewProfileSheet(language: language)
         }
         .task {
+            viewModel.history = HistoryStore(context: modelContext)
             // Update from v0.3: the language follows the profile that was selected before.
             if env.settings.foreignLanguageCode.isEmpty {
                 let selected = records.first { $0.id.uuidString == env.settings.selectedProfileID } ?? records.first
@@ -96,6 +111,8 @@ struct TranslatorView: View {
         }
         .onChange(of: env.settings.baseLanguageCode) { fixForeignLanguageIfEqualToBase() }
         .onChange(of: profile) { _, new in
+            // Opening a history entry switches the language, and with it the profile: the result is already right.
+            if let result = viewModel.result, result.profile == new { return }
             // A profile created from the "no profile" banner joins the translation that is already on screen.
             if let new, let result = viewModel.result, result.profile == nil {
                 Task { await viewModel.attachProfile(new) }
@@ -234,6 +251,15 @@ struct TranslatorView: View {
 
     private func chooseLanguage(_ language: Language) {
         if viewModel.selectLanguage(language) { env.settings.chooseForeignLanguage(language) }
+    }
+
+    /// Shows a history entry on this screen (its language and direction too); no request to OpenAI.
+    private func openFromHistory(_ entry: HistoryEntry) {
+        guard entry.baseCode == viewModel.baseLanguage.code else { return }
+        speech.stop()
+        env.settings.chooseForeignLanguage(.with(code: entry.foreignCode))
+        let target = profile(for: entry.foreignCode)
+        Task { await viewModel.open(entry, using: target) }
     }
 
     /// The base language may have been changed in Settings to the chosen foreign one: pick another.

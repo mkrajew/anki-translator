@@ -148,3 +148,24 @@ extension LanguageProfile {
         mapping: FieldMapping(fieldNames: ["Foreign", "Polish"], foreignField: "Foreign", translationField: "Polish")
     )
 }
+
+@MainActor
+final class FakeHistory: HistoryRecording {
+    private(set) var saved: [HistoryEntry] = []
+    private(set) var added: [String] = []
+    func save(_ entry: HistoryEntry) { saved.append(entry) }
+    func markAdded(key: String) { added.append(key) }
+}
+
+@MainActor
+final class FakeSynthesizer: SpeechSynthesizing {
+    var onFinish: (@MainActor () -> Void)?
+    var languagesWithVoice: Set<String> = ["ru"]
+    private(set) var spoken: [(text: String, language: String)] = []
+    private(set) var stopCount = 0
+    func hasVoice(for languageCode: String) -> Bool { languagesWithVoice.contains(languageCode) }
+    func speak(_ text: String, languageCode: String) { spoken.append((text, languageCode)) }
+    func stop() { stopCount += 1 }
+    /// The engine reaching the end of the utterance.
+    func finish() { onFinish?() }
+}

@@ -1,12 +1,25 @@
 {
   "sourceLanguage" : "pl",
   "strings" : {
+    "·" : {
+
+    },
     "%@ · %@" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
           }
         }
       }
@@ -93,6 +106,9 @@
           }
         }
       }
+    },
+    "Brak historii" : {
+
     },
     "Brak klucza OpenAI. Dodaj go w Ustawieniach." : {
       "localizations" : {
@@ -198,6 +214,9 @@
         }
       }
     },
+    "Dodano do Anki" : {
+
+    },
     "Dodano do talii **%@**. Zsynchronizuj Anki na komputerze, aby zobaczyć nowe karty." : {
       "localizations" : {
         "pl" : {
@@ -257,6 +276,9 @@
           }
         }
       }
+    },
+    "Historia" : {
+
     },
     "Język" : {
       "localizations" : {
@@ -551,6 +573,9 @@
         }
       }
     },
+    "Odczytaj" : {
+
+    },
     "Ostatnie" : {
 
     },
@@ -730,6 +755,9 @@
     "Szukaj języka" : {
 
     },
+    "Szukaj w historii" : {
+
+    },
     "Talia" : {
       "localizations" : {
         "pl" : {
@@ -806,6 +834,9 @@
     "Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki." : {
 
     },
+    "Tu pojawią się Twoje tłumaczenia." : {
+
+    },
     "Typ notatki" : {
       "localizations" : {
         "pl" : {
@@ -876,6 +907,9 @@
         }
       }
     },
+    "Usunie wszystkie wpisy. Karty w Anki zostają." : {
+
+    },
     "Utwórz" : {
 
     },
@@ -920,6 +954,12 @@
           }
         }
       }
+    },
+    "Wyczyść historię" : {
+
+    },
+    "Wyczyścić historię?" : {
+
     },
     "Wylogować z AnkiWeb?" : {
       "extractionState" : "stale",
@@ -1012,6 +1052,9 @@
         }
       }
     },
+    "Zamknij" : {
+
+    },
     "Zapisz" : {
       "localizations" : {
         "pl" : {
@@ -1051,6 +1094,9 @@
           }
         }
       }
+    },
+    "Zatrzymaj" : {
+
     }
   },
   "version" : "1.0"
