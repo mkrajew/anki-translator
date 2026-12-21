@@ -24,6 +24,8 @@ Wpisujesz słowo, zwrot lub zdanie (opcjonalnie z kontekstem, np. „zamek w blu
 | Streaming | Pola karty pojawiają się pierwsze, reszta opisu dopisuje się w trakcie odpowiedzi (Responses API, SSE) |
 | Wykrywanie duplikatów | Normalizacja (wielkość liter, HTML, interpunkcja, akcenty) + zapytanie do AnkiWeb przed dodaniem; dodanie duplikatu możliwe po potwierdzeniu |
 | Profile pól | Profil = język obcy + talia + typ notatki + mapowanie pól; aplikacja dopasowuje się do istniejących typów notatek (podpowiedź mapowania po nazwach pól) |
+| Historia | Udane tłumaczenia zapisane lokalnie (do 500), wyszukiwanie, otwarcie bez nowego zapytania do OpenAI, znacznik dodanej karty; usuwana przy wylogowaniu |
+| Wymowa | Głośnik przy tekście w języku obcym (opcje, przykłady, termin źródłowy), głos systemowy; ukryty, gdy brak głosu dla języka |
 | Wybór modelu | Modele i poziom rozumowania OpenAI z listy w ustawieniach |
 | Sekrety | Hasło AnkiWeb, sesja i klucz OpenAI tylko w Keychain; własny klucz każdego użytkownika, brak serwera, brak analityki |
 
