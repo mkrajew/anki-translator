@@ -44,6 +44,15 @@ struct ShareExtensionTests {
         #expect(SharedText.decode(Data()) == nil)
     }
 
+    @Test func unpacksAnArchivedAttributedString() throws {
+        // Notes and Safari hand the selection over as an archived attributed string (a binary plist).
+        let archived = try NSKeyedArchiver.archivedData(
+            withRootObject: NSAttributedString(string: "Drukarka do etykiet"), requiringSecureCoding: true
+        )
+        #expect(SharedText.decode(archived) == "Drukarka do etykiet")
+        #expect(SharedText.decode(Data("bplist00garbage".utf8)) == nil)
+    }
+
     @Test func loadsUTF8DataRegisteredUnderUTF16Type() async {
         let provider = NSItemProvider()
         provider.registerDataRepresentation(forTypeIdentifier: UTType.utf16ExternalPlainText.identifier, visibility: .all) { completion in

@@ -62,7 +62,12 @@ enum SharedText {
     }
 
     /// UTF-16 only with a byte order mark; otherwise UTF-8 (the usual case, also for types that claim UTF-16).
+    /// A binary property list is an archived `NSAttributedString` (Notes, Safari): its text is unpacked.
     static func decode(_ data: Data) -> String? {
+        if data.starts(with: Array("bplist00".utf8)) {
+            let text = (try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSAttributedString.self, from: data))?.string
+            return text?.isEmpty == false ? text : nil
+        }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
             return String(data: data, encoding: .utf16)
         }
