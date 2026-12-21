@@ -14,6 +14,16 @@
         }
       }
     },
+    "%@ / %@" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ → %@" : {
       "localizations" : {
         "pl" : {
@@ -870,6 +880,9 @@
         }
       }
     },
+    "Udostępniony tekst był dłuższy niż %@ znaków i został skrócony." : {
+
+    },
     "Ustawienia" : {
       "localizations" : {
         "pl" : {
@@ -924,6 +937,9 @@
 
     },
     "Utwórz" : {
+
+    },
+    "Utwórz go w aplikacji" : {
 
     },
     "Utwórz profil" : {

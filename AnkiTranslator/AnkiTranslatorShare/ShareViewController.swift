@@ -22,7 +22,11 @@ final class ShareViewController: UIViewController {
             environment: environment,
             model: model,
             container: try? SharedStorage.makeModelContainer(createIfMissing: false),
-            loadText: { await SharedText.load(from: items) },
+            loadText: {
+                let text = await SharedText.load(from: items)
+                model.diagnostics = SharedText.describe(items)
+                return text
+            },
             close: { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }
         )
         let host = UIHostingController(rootView: root)

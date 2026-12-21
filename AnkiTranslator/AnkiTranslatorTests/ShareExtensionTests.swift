@@ -37,6 +37,14 @@ struct ShareExtensionTests {
         #expect(await SharedText.load(from: [item]) == "аэропорт")
     }
 
+    @Test func fallsBackToTheItemsAttributedContent() async {
+        let item = NSExtensionItem()
+        item.attributedContentText = NSAttributedString(string: "zaznaczony tekst")
+        item.attachments = [NSItemProvider(object: URL(string: "https://example.com")! as NSURL)]
+        #expect(await SharedText.load(from: [item]) == "zaznaczony tekst")
+        #expect(SharedText.describe([item]).contains("contentText"))
+    }
+
     @Test func loadsNothingWithoutTextAttachment() async {
         let item = NSExtensionItem()
         item.attachments = [NSItemProvider(object: URL(string: "https://example.com")! as NSURL)]

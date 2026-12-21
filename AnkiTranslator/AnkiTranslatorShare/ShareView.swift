@@ -55,7 +55,7 @@ struct ShareView: View {
                 case .loading:
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .problem(let problem):
-                    ShareProblemView(problem: problem)
+                    ShareProblemView(problem: problem, diagnostics: model.diagnostics)
                 case .ready:
                     readyContent
                 }
@@ -183,12 +183,16 @@ struct ShareView: View {
 /// Why the sheet cannot translate; the cure is always in the app.
 struct ShareProblemView: View {
     let problem: ShareModel.Problem
+    var diagnostics = ""
 
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon).font(.largeTitle).foregroundStyle(.secondary)
             Text(title).font(.headline)
             Text(detail).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if problem == .noText, !diagnostics.isEmpty {
+                Text(verbatim: diagnostics).font(.caption2).foregroundStyle(.tertiary).multilineTextAlignment(.center)
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

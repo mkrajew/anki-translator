@@ -21,17 +21,50 @@ enum SharedText {
         return .text(text)
     }
 
-    /// The first plain-text attachment of the shared items (a selection in Safari or another app).
+    /// The shared text. Apps hand it over differently: as a plain-text attachment (Messages), as a text
+    /// representation that is not a `String` object, as rich text, or only in the item's attributed content
+    /// (Safari, Notes), so every way is tried in turn.
     static func load(from items: [NSExtensionItem]) async -> String? {
-        for provider in items.flatMap({ $0.attachments ?? [] }) where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) && provider.canLoadObject(ofClass: String.self) {
-            if let text = await loadString(from: provider) { return text }
+        let providers = items.flatMap { $0.attachments ?? [] }
+        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+            if provider.canLoadObject(ofClass: String.self), let text = await loadString(from: provider) { return text }
+            if let data = await loadData(from: provider, type: UTType.plainText.identifier), let text = decode(data) { return text }
+        }
+        for provider in providers where provider.canLoadObject(ofClass: NSAttributedString.self) {
+            if let text = await loadAttributed(from: provider), !text.isEmpty { return text }
+        }
+        for item in items {
+            if let text = item.attributedContentText?.string, !text.isEmpty { return text }
         }
         return nil
+    }
+
+    /// Type identifiers of what was shared (no content), for the "nothing to translate" message.
+    static func describe(_ items: [NSExtensionItem]) -> String {
+        let types = items.flatMap { $0.attachments ?? [] }.flatMap(\.registeredTypeIdentifiers)
+        let hasContent = items.contains { ($0.attributedContentText?.length ?? 0) > 0 }
+        return (types + (hasContent ? ["contentText"] : [])).joined(separator: ", ")
+    }
+
+    private static func decode(_ data: Data) -> String? {
+        String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16)
     }
 
     private static func loadString(from provider: NSItemProvider) async -> String? {
         await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: String.self) { text, _ in continuation.resume(returning: text) }
+        }
+    }
+
+    private static func loadAttributed(from provider: NSItemProvider) async -> String? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: NSAttributedString.self) { text, _ in continuation.resume(returning: (text as? NSAttributedString)?.string) }
+        }
+    }
+
+    private static func loadData(from provider: NSItemProvider, type: String) async -> Data? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: type) { data, _ in continuation.resume(returning: data) }
         }
     }
 }
@@ -57,6 +90,8 @@ final class ShareModel {
     private(set) var state = State.loading
     /// The shared text was longer than the translator accepts and was cut.
     private(set) var wasShortened = false
+    /// Types of what was shared, shown with "no text" (helps when an app hands text over in an unexpected way).
+    var diagnostics = ""
     private let isSignedIn: Bool
     private let hasAPIKey: Bool
 
