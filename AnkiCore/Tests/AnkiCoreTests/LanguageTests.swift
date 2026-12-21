@@ -22,6 +22,12 @@ struct LanguageTests {
         #expect(Language.with(code: "xx-unknown").englishName == "xx-unknown")
     }
 
+    @Test func defaultForeignIsEnglishOrFrenchForEnglishBase() {
+        #expect(Language.defaultForeign(base: .polish).code == "en")
+        #expect(Language.defaultForeign(base: .with(code: "ru")).code == "en")
+        #expect(Language.defaultForeign(base: .with(code: "en")).code == "fr")
+    }
+
     @Test func pickerPutsRecentFirstAndExcludesBase() {
         let pl = Locale(identifier: "pl")
         let result = Language.picker(recent: ["de", "ru", "de", "pl"], excluding: "pl", locale: pl)

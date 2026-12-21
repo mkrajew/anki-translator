@@ -25,7 +25,7 @@ final class ProfileEditorViewModel {
         self.services = services
         editingID = profile?.id
         language = profile?.language ?? preset
-            ?? (services.baseLanguage.code == "ru" ? Language.with(code: "en") : Language.with(code: "ru"))
+            ?? .defaultForeign(base: services.baseLanguage)
         selectedDeckID = profile?.deckID
         selectedNotetypeID = profile?.notetypeID
         mapping = profile?.mapping ?? FieldMapping(fieldNames: [])

@@ -55,6 +55,11 @@ public struct Language: Sendable, Hashable, Identifiable {
         return Language(code: code, englishName: name)
     }
 
+    /// The foreign language preselected before the user chooses one: English, or French when English is the base.
+    public static func defaultForeign(base: Language) -> Language {
+        with(code: base.code == "en" ? "fr" : "en")
+    }
+
     /// Languages for a picker: `recent` codes first (most recent first), then the rest by name in `locale`;
     /// `excluding` leaves out one code (e.g. the base language). `query` filters by the localized or English name.
     public static func picker(

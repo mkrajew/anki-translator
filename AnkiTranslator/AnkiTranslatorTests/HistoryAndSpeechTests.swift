@@ -94,7 +94,7 @@ struct TranslatorHistoryTests {
     var viewModel: TranslatorViewModel
 
     init() {
-        viewModel = TranslatorViewModel(services: services)
+        viewModel = TranslatorViewModel(services: services, foreignLanguage: .with(code: "ru"))
         viewModel.history = history
     }
 

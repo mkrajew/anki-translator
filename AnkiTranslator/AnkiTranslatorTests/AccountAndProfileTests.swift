@@ -91,7 +91,7 @@ struct ProfileEditorViewModelTests {
     let services = FakeServices()
 
     @Test func newProfileStartsFromCurrentDeckAndSuggestsMapping() async {
-        let viewModel = ProfileEditorViewModel(services: services)
+        let viewModel = ProfileEditorViewModel(services: services, language: .with(code: "ru"))
         await viewModel.load()
         #expect(viewModel.selectedDeckID == 11)
         #expect(viewModel.selectedNotetypeID == 1)

@@ -268,7 +268,7 @@ struct TranslatorView: View {
     /// The base language may have been changed in Settings to the chosen foreign one: pick another.
     private func fixForeignLanguageIfEqualToBase() {
         guard viewModel.foreignLanguage.code == viewModel.baseLanguage.code else { return }
-        chooseLanguage(.with(code: viewModel.baseLanguage.code == "en" ? "ru" : "en"))
+        chooseLanguage(.defaultForeign(base: viewModel.baseLanguage))
     }
 
     // MARK: Bottom button

@@ -9,7 +9,7 @@ struct TranslatorViewModelTests {
     var viewModel: TranslatorViewModel
 
     init() {
-        viewModel = TranslatorViewModel(services: services)
+        viewModel = TranslatorViewModel(services: services, foreignLanguage: .with(code: "ru"))
     }
 
     @Test func translatesBaseToForeignAndMarksNew() async {

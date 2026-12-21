@@ -70,7 +70,7 @@ final class TranslatorViewModel {
 
     init(services: any AppServices, foreignLanguage: Language? = nil) {
         self.services = services
-        self.foreignLanguage = foreignLanguage ?? (services.baseLanguage.code == "ru" ? .with(code: "en") : .with(code: "ru"))
+        self.foreignLanguage = foreignLanguage ?? .defaultForeign(base: services.baseLanguage)
     }
 
     var baseLanguage: Language { services.baseLanguage }
