@@ -31,7 +31,7 @@ Aplikacja iOS do szybkiego tłumaczenia słów, zwrotów i zdań przez LLM i dod
 - Odpowiedź: do v0.2 **tylko tłumaczenie**; od v0.3 na ekranie także znaczenie, przykłady, opisane warianty i uwaga, a na kartę trafia nadal tylko termin + tłumaczenie (D12, §6.1). Slang, mowa potoczna i kontekst obsługiwane przez LLM.
 - Od v0.3 wejście może zawierać kontekst („zamek w bluzie”) — nie trafia na kartę.
 - Bez akcentów (np. ударение w RU).
-- **Później (odłożone, D5):** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny).
+- **Później (odłożone, D5):** automatyczne wykrywanie kierunku (PL / obcy / zapis fonetyczny) — [#4](https://github.com/mkrajew/anki-translator/issues/4).
 
 ### F6. Historia i wymowa (v0.5)
 - **Historia:** każde udane (zakończone) tłumaczenie trafia do historii razem z pełnym wynikiem; przerwane i błędne — nie. To samo wejście w tych samych językach i kierunku aktualizuje wpis (nowy wynik, nowa data). Limit 500 wpisów (najstarsze znikają). Przycisk zegara w pasku tłumacza: lista (najnowsze u góry, wyszukiwanie po wejściu i opcjach, usuwanie przesunięciem, „Wyczyść historię” z potwierdzeniem). Dotknięcie wpisu pokazuje wynik na ekranie tłumacza **bez zapytania do OpenAI**; profil dobierany po języku, duplikat sprawdzany jak zwykle. Znacznik ✓ przy wpisie = karta dodana. Pokazywane są wpisy dla bieżącego języka bazowego.
@@ -57,7 +57,7 @@ Profil = `język obcy + talia + typ notatki + mapowanie pól`:
 
 ### F3. Wykrywanie duplikatów
 - **MVP:** normalizacja (lowercase, bez HTML, interpunkcji, akcentów, `ё→е`) + zapytanie regex per pole (`"Pole:re:(?i)…"`, szczegóły: `docs/ANKIWEB.md` §3) → dopasowanie znormalizowane.
-- **Później** (porównanie „inteligentne”):
+- **Później** (porównanie „inteligentne”, [#2](https://github.com/mkrajew/anki-translator/issues/2)):
   1. Fuzzy lokalnie (Levenshtein / trigramy) → top-N kandydatów.
   2. Dopasowanie po formie bazowej (lemma) z LLM.
   3. Werdykt LLM: `duplicate` / `related` / `new`.
@@ -72,7 +72,7 @@ Wynik w UI: „już jest: `замок — zamek`” / brak. Dodanie duplikatu do
 - Konto AnkiWeb (e-mail/hasło), klucz OpenAI, model, język bazowy, profile.
 
 ### Później (poza MVP)
-Kolejka offline, automatyczne tagi ([#1](https://github.com/mkrajew/anki-translator/issues/1)). Pomysły na później: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues). (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)
+Kolejka offline ([#3](https://github.com/mkrajew/anki-translator/issues/3)), automatyczne tagi ([#1](https://github.com/mkrajew/anki-translator/issues/1)). Pomysły na później: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues). (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)
 
 ## 4. Integracja z AnkiWeb
 
@@ -258,7 +258,7 @@ Przykłady referencyjne (PL ⇄ RU; przypadki testowe promptu i UI). Kolumna „
 | Etap | Sposób |
 |---|---|
 | Teraz | Xcode → własny iPhone, darmowe Apple ID (ponowna instalacja co 7 dni) |
-| Udostępnienie znajomym | Apple Developer Program + TestFlight (autor założy konto, gdy będzie potrzebne) |
+| Udostępnienie znajomym | Apple Developer Program + TestFlight (autor założy konto, gdy będzie potrzebne) — [#5](https://github.com/mkrajew/anki-translator/issues/5) |
 
 ## 9. Poza zakresem (MVP)
 
@@ -293,7 +293,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
-| 5. Iteracje | v0.2–v0.6 (plan niżej; v0.2, v0.3.x i ikona ✅), potem: inteligentne duplikaty, historia, Share Extension, TestFlight | Kolejne wersje ([wydania](#wydania)) |
+| 5. Iteracje ✅ | v0.2–v0.6 (plan niżej, wszystko wydane). Dalsze pomysły: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues) | Kolejne wersje ([wydania](#wydania)) |
 
 ### Plan fazy 5 (uzgodniony 2026-12-20)
 
@@ -410,7 +410,7 @@ Poza zakresem v0.6: tworzenie profili i logowanie w rozszerzeniu (tylko w aplika
 
 #### Później (bez zmian)
 
-Inteligentne duplikaty (F3), Share Extension, TestFlight (konto Apple Developer — decyzja autora), kolejka offline, automatyczne tagi. (Historia i TTS — v0.5.)
+Inteligentne duplikaty [#2](https://github.com/mkrajew/anki-translator/issues/2), kolejka offline [#3](https://github.com/mkrajew/anki-translator/issues/3), automatyczny kierunek [#4](https://github.com/mkrajew/anki-translator/issues/4), TestFlight [#5](https://github.com/mkrajew/anki-translator/issues/5), automatyczne tagi [#1](https://github.com/mkrajew/anki-translator/issues/1). (Historia i TTS — v0.5, Share Extension — v0.6.)
 
 **Porządki techniczne (bez wpływu na użytkownika):** `TranslatorView` tworzy `TranslatorViewModel` w `init`, więc nowy (wyrzucany) egzemplarz powstaje przy każdym przeliczeniu widoku nadrzędnego — przenieść do `@State` z leniwą inicjalizacją albo do `AppEnvironment`, jak `SpeechController` (v0.5). Wyszukiwanie w historii: litery bez rozkładu na akcent mapowane ręcznie (`ł`, `đ`, `ø`) — inne (np. `ß`, `æ`) ewentualnie później.
 
