@@ -307,7 +307,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | ikona ✅ | Ikona aplikacji — wydana w v0.3.1 (dawne „v0.5”; numer v0.5 jest teraz historią i wymową) | U1 |
 | v0.5 ✅ | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
 | talie i profile ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2 | U2 + backlog |
-| v0.6 | Share Extension (wariant A): tłumaczenie w okienku „Udostępnij”, wspólne dane aplikacji i rozszerzenia | decyzja autora |
+| v0.6 ✅ | Share Extension (wariant A): tłumaczenie w okienku „Udostępnij”, wspólne dane aplikacji i rozszerzenia | decyzja autora |
 
 ### Wydania
 
@@ -328,6 +328,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.4.1 | `e0985cc` | Nowa talia z edytora profilu (6.2) |
 | v0.4.2 | `9bb4aa4` | Wylogowanie usuwa profile (6.1, uproszczone) |
 | v0.5.0 | `91778de` | Historia tłumaczeń, wymowa (TTS), wylogowanie usuwa też historię |
+| v0.6.0 | `2ea98ad` | Share Extension: tłumaczenie w okienku „Udostępnij”, wspólne dane (App Group, Keychain) |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
@@ -386,9 +387,9 @@ Decyzje: historia zapisuje tylko **udane, zakończone** tłumaczenia (nie przerw
 | 5.1 | Koncepcje | 2–3 projekty do wyboru (podgląd w artefakcie) |
 | 5.2 | Warstwy | Wybrany projekt jako warstwy SVG/PNG → autor składa ikonę Liquid Glass w Icon Composer → plik `.icon` w projekcie (możliwa minimalna zmiana ustawień projektu + `xcprojformatter`) |
 
-#### v0.6 — Share Extension (wariant A)
+#### v0.6 — Share Extension (wariant A) ✅
 
-Zaznaczasz tekst (Safari, inna aplikacja) → Udostępnij → Anki Translator → **tłumaczenie w okienku rozszerzenia**, bez otwierania aplikacji; stamtąd „Dodaj do Anki”. Wspólne: Keychain, profile, ustawienia, historia. Gałąź `claude/share-extension-9841a9`; bez wydania do OK autora.
+Zaznaczasz tekst (Safari, inna aplikacja) → Udostępnij → Anki Translator → **tłumaczenie w okienku rozszerzenia**, bez otwierania aplikacji; stamtąd „Dodaj do Anki”. Wspólne: Keychain, profile, ustawienia, historia. Wydane jako v0.6.0 (przetestowane przez autora na iPhonie: Wiadomości, Safari, Notatki).
 
 | # | Zadanie | Szczegóły | Testy / weryfikacja |
 |---|---|---|---|
