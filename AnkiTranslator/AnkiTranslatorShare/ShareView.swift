@@ -148,9 +148,12 @@ struct ShareView: View {
             Card {
                 VStack(alignment: .leading, spacing: 10) {
                     CardLabel(verbatim: translator.sourceLanguage.localizedName())
-                    TextField("Wpisz słowo, zwrot lub zdanie…", text: Bindable(translator).input, axis: .vertical)
-                        .font(.title2)
-                        .lineLimit(3...8)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        TextField("Wpisz słowo, zwrot lub zdanie…", text: Bindable(translator).input, axis: .vertical)
+                            .font(.title2)
+                            .lineLimit(3...8)
+                        ClearInputButton(text: Bindable(translator).input)
+                    }
                     Text("\(translator.input.count) / \(TranslatorViewModel.maxInputLength)")
                         .font(.footnote)
                         .foregroundStyle(.tertiary)

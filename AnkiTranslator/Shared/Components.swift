@@ -72,3 +72,22 @@ struct SettingsIcon: View {
             .background(color, in: RoundedRectangle(cornerRadius: 8))
     }
 }
+
+/// Small ✕ next to the input field: clears the whole text at once; hidden while the field is empty.
+struct ClearInputButton: View {
+    @Binding var text: String
+    var onClear: () -> Void = {}
+
+    var body: some View {
+        if !text.isEmpty {
+            Button("Wyczyść tekst", systemImage: "xmark.circle.fill") {
+                text = ""
+                onClear()
+            }
+            .labelStyle(.iconOnly)
+            .font(.body)
+            .foregroundStyle(.tertiary)
+            .buttonStyle(.plain)
+        }
+    }
+}

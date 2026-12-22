@@ -147,10 +147,13 @@ struct TranslatorView: View {
             Card {
                 VStack(alignment: .leading, spacing: 10) {
                     CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
-                    TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
-                        .font(.title2)
-                        .lineLimit(3...8)
-                        .focused($inputFocused)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
+                            .font(.title2)
+                            .lineLimit(3...8)
+                            .focused($inputFocused)
+                        ClearInputButton(text: $viewModel.input) { inputFocused = true }
+                    }
                     Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
                         .font(.footnote)
                         .foregroundStyle(.tertiary)
