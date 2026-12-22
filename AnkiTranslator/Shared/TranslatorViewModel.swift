@@ -61,7 +61,11 @@ final class TranslatorViewModel {
     private(set) var isCheckingDuplicates = false
     private(set) var isTranslating = false
     private(set) var isAdding = false
+    /// The selected option was just added: its fields are locked and the button offers a new translation.
+    /// Choosing another option clears it, so that option can be added too.
     private(set) var hasAdded = false
+    /// At least one card was added from this result (then the add button shares the bar with "Nowe tłumaczenie").
+    private(set) var hasAddedAny = false
     var errorMessage: String?
     /// Where finished translations are saved; `nil` (tests, previews) saves nothing.
     var history: (any HistoryRecording)?
@@ -178,6 +182,7 @@ final class TranslatorViewModel {
                         historyKey: HistoryEntry.key(input: input, baseCode: baseLanguage.code, foreignCode: foreign.code, reversed: direction)
                     )
                     hasAdded = false
+                    hasAddedAny = false
                     applyTranslationToFields()
                     // Do not wait for the description: the check needs only the card fields. Without a profile
                     // there is no deck to check.
@@ -215,13 +220,18 @@ final class TranslatorViewModel {
     /// Selects an option (0 is the first, then the alternatives in the model's order). The list keeps its order;
     /// only the selection and the card fields change. Not while the answer is still streaming: the list is still growing.
     /// After a stream that broke off, the options that did arrive can be chosen.
+    /// After adding, another option can be chosen and added as one more card; the duplicate check then finds
+    /// the cards already added (no separate list of added options).
     func selectOption(at index: Int) async {
-        guard var current = result, !hasAdded, !isTranslating,
+        guard var current = result, !isTranslating,
               current.translation.options.indices.contains(index), index != current.selectedIndex else { return }
+        let wasAdded = hasAdded
+        hasAdded = false
         current.selectedIndex = index
         result = current
         applyTranslationToFields()
-        if current.profile != nil { await checkDuplicates(keepingStatus: true) }
+        // Right after adding, the last status belongs to the added card: show "checking" instead of keeping it.
+        if current.profile != nil { await checkDuplicates(keepingStatus: !wasAdded) }
     }
 
     /// Shows a translation from the history: no request to OpenAI, the duplicate check and the profile work as usual.
@@ -278,6 +288,7 @@ final class TranslatorViewModel {
         isCheckingDuplicates = false
         result = nil
         hasAdded = false
+        hasAddedAny = false
         errorMessage = nil
     }
 
@@ -330,6 +341,7 @@ final class TranslatorViewModel {
         do {
             try await services.ankiService().addNote(note)
             hasAdded = true
+            hasAddedAny = true
             history?.markAdded(key: result.historyKey)
         } catch {
             errorMessage = ErrorMessage.text(for: error)

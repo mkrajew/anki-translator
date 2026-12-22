@@ -86,7 +86,8 @@ struct TranslatorView: View {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
                 }
             }
-            .safeAreaBar(edge: .bottom) {
+            // No bar backdrop behind the buttons: they float over the content.
+            .safeAreaInset(edge: .bottom) {
                 TranslatorActionButton(
                     viewModel: viewModel,
                     onTranslate: translate,

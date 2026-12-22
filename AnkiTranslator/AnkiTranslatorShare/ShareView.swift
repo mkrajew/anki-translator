@@ -128,7 +128,8 @@ struct ShareView: View {
             .padding(.bottom, 12)
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaBar(edge: .bottom) {
+        // No bar backdrop behind the buttons: they float over the content.
+        .safeAreaInset(edge: .bottom) {
             TranslatorActionButton(
                 viewModel: translator,
                 onTranslate: translate,

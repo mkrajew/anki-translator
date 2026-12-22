@@ -134,6 +134,38 @@ struct TranslatorViewModelTests {
         #expect(!viewModel.canAdd)
     }
 
+    @Test func anotherOptionCanBeAddedAfterAdding() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        await viewModel.add()
+        #expect(viewModel.hasAdded)
+        #expect(viewModel.hasAddedAny)
+        await viewModel.selectOption(at: 1)
+        #expect(!viewModel.hasAdded)
+        #expect(viewModel.hasAddedAny)
+        #expect(viewModel.foreignText == "аэродром")
+        #expect(viewModel.canAdd)
+        await viewModel.add()
+        #expect(services.anki.added.last?.fields.contains("аэродром") == true)
+        #expect(services.anki.added.count == 2)
+        #expect(viewModel.hasAdded)
+    }
+
+    @Test func backToAddedOptionShowsDuplicate() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        await viewModel.add()
+        await viewModel.selectOption(at: 1)
+        services.anki.duplicates = [SearchHit(id: 9, joinedFields: "аэропорт / lotnisko")]
+        await viewModel.selectOption(at: 0)
+        #expect(viewModel.duplicateStatus == .duplicate(services.anki.duplicates))
+        #expect(viewModel.hasAddedAny)
+        #expect(!viewModel.hasAdded)
+        #expect(viewModel.canAdd)
+        viewModel.startNewTranslation()
+        #expect(!viewModel.hasAddedAny)
+    }
+
     @Test func addingAnyway_afterDuplicate() async {
         services.anki.duplicates = [SearchHit(id: 5, joinedFields: "аэропорт / lotnisko")]
         viewModel.input = "lotnisko"

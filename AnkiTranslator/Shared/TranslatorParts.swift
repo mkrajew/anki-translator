@@ -160,7 +160,32 @@ struct TranslatorActionButton: View {
         }
     }
 
+    /// After a card was added and another option chosen: "Nowe tłumaczenie" sits next to the add button.
+    private var showsNewTranslationBeside: Bool {
+        stage == .add && viewModel.hasAddedAny
+    }
+
     var body: some View {
+        HStack(spacing: 10) {
+            mainButton
+            if showsNewTranslationBeside {
+                // Round icon button: the add button keeps nearly the whole width and its full label.
+                Button("Nowe tłumaczenie", systemImage: "square.and.pencil", action: onNewTranslation)
+                    .labelStyle(.iconOnly)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .tint(Color(.systemGray5))
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: stage)
+        .animation(.snappy, value: showsNewTranslationBeside)
+    }
+
+    private var mainButton: some View {
         // While a recheck runs (another option chosen) the add button keeps its look and only ignores taps;
         // `.disabled` would dim it on every switch.
         let isRechecking = viewModel.isCheckingDuplicates && viewModel.duplicateStatus != .checking
@@ -170,7 +195,7 @@ struct TranslatorActionButton: View {
         case .newTranslation: true
         }
         let acceptsTaps = stage != .add || viewModel.canAdd
-        Button {
+        return Button {
             switch stage {
             case .translate: onTranslate()
             case .add: onAdd()
@@ -180,16 +205,16 @@ struct TranslatorActionButton: View {
             // The label keeps its size while the spinner shows, so the button never changes height.
             Label(title, systemImage: systemImage)
                 .fontWeight(.semibold)
+                .lineLimit(1)
                 .opacity(isBusy ? 0 : 1)
-                .overlay { if isBusy { ProgressView() } }
-                .frame(maxWidth: .infinity)
+            .overlay { if isBusy { ProgressView() } }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
         .tint(stage == .add && isDuplicate ? .orange : .accentColor)
         .disabled(!isEnabled)
         .allowsHitTesting(acceptsTaps)
-        .animation(.snappy, value: stage)
         .animation(.snappy, value: isBusy)
     }
 }
