@@ -41,6 +41,25 @@ struct TranslatorViewModelTests {
         #expect(viewModel.baseText == "cześć")
     }
 
+    @Test func foreignInputShowsAndEditsCorrectSpelling() async {
+        services.translator.response = Translation(sourceNormalized: "привет", translation: "cześć")
+        viewModel.input = "priwiet"
+        viewModel.swapDirection()
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.displayedSource == "привет")
+        viewModel.editInput()
+        #expect(viewModel.input == "привет")
+    }
+
+    @Test func baseInputShowsAndEditsTypedText() async {
+        services.translator.response = Translation(sourceNormalized: "zamek, w ubraniu", translation: "молния")
+        viewModel.input = "zamek w bluzie"
+        await viewModel.translate(using: .russian)
+        #expect(viewModel.result?.displayedSource == "zamek w bluzie")
+        viewModel.editInput()
+        #expect(viewModel.input == "zamek w bluzie")
+    }
+
     @Test func emptyInputDoesNothing() async {
         viewModel.input = "   "
         await viewModel.translate(using: .russian)

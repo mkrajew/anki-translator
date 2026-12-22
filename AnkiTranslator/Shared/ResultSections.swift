@@ -39,7 +39,7 @@ struct ResultSections: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
-                            Text(result.input)
+                            Text(result.displayedSource)
                                 .font(.title3)
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.leading)
@@ -54,7 +54,7 @@ struct ResultSections: View {
                 if result.reversed {
                     // The input is in the foreign language: the cleaned-up term is what gets read.
                     SpeakButton(
-                        text: result.translation.sourceNormalized.isEmpty ? result.input : result.translation.sourceNormalized,
+                        text: result.displayedSource,
                         languageCode: result.foreign.code,
                         id: "source"
                     )

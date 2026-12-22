@@ -30,6 +30,12 @@ final class TranslatorViewModel {
         /// Key of the history entry this result belongs to (to flag it when the card is added).
         var historyKey = ""
 
+        /// What the source card shows: for foreign input the model's correct spelling (`priwiet` → `привет`)
+        /// once it has arrived, otherwise the input as typed.
+        var displayedSource: String {
+            reversed && !translation.sourceNormalized.isEmpty ? translation.sourceNormalized : input
+        }
+
         /// The option that goes on the card.
         var selected: Alternative {
             let options = translation.options
@@ -253,8 +259,9 @@ final class TranslatorViewModel {
         await checkDuplicates(keepingStatus: true)
     }
 
-    /// Back to editing the source text (keeps the input).
+    /// Back to editing the source text: keeps the input, with foreign input replaced by its correct spelling.
     func editInput() {
+        if let result { input = result.displayedSource }
         resetResult()
     }
 
