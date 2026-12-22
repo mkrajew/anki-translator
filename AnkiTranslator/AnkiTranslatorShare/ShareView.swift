@@ -128,7 +128,7 @@ struct ShareView: View {
             .padding(.bottom, 12)
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             TranslatorActionButton(
                 viewModel: translator,
                 onTranslate: translate,
@@ -136,8 +136,8 @@ struct ShareView: View {
                 onAdd: { Task { await translator.add() } }
             )
             .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-            .background(.bar)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
         }
     }
 

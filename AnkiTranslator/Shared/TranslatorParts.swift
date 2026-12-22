@@ -113,66 +113,83 @@ struct NoProfileChip: View {
 }
 
 /// The bottom button: translate → (add | new translation), depending on the state.
+/// One button for every state, so a state change swaps its text and colour instead of the whole view
+/// (separate branches were new views and jumped on every change).
 struct TranslatorActionButton: View {
     let viewModel: TranslatorViewModel
     let onTranslate: () -> Void
     let onNewTranslation: () -> Void
     let onAdd: () -> Void
 
-    var body: some View {
-        if viewModel.result == nil {
-            Button(action: onTranslate) {
-                Group {
-                    if viewModel.isTranslating {
-                        ProgressView()
-                    } else {
-                        Label("Przetłumacz", systemImage: "character.bubble")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!viewModel.canTranslate)
-        } else if viewModel.result?.profile == nil {
-            // No profile for this language: nothing to add; the banner under the translation leads to creating one.
-            Button(action: onNewTranslation) {
-                Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-        } else if viewModel.hasAdded {
-            Button(action: onNewTranslation) {
-                Text("Nowe tłumaczenie").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-        } else {
-            // One button for every status (a different branch would be a new view and blink on every recheck).
-            let isDuplicate = if case .duplicate = viewModel.duplicateStatus { true } else { false }
-            // While a recheck runs (another option chosen) the button keeps its look and only ignores taps;
-            // `.disabled` would dim it on every switch.
-            let isRechecking = viewModel.isCheckingDuplicates && viewModel.duplicateStatus != .checking
-            Button(action: onAdd) {
-                // The same structure for both labels, so a status change swaps text, not views.
-                addLabel(isDuplicate ? "Dodaj mimo to" : "Dodaj do Anki", systemImage: isDuplicate ? "exclamationmark.triangle" : "plus")
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(isDuplicate ? .orange : .accentColor)
-            .disabled(!viewModel.canAdd && !isRechecking)
-            .allowsHitTesting(viewModel.canAdd)
-            .transaction { $0.animation = nil }
+    /// Which job the button has; animated changes happen only when this changes.
+    private enum Stage: Equatable {
+        case translate, add, newTranslation
+    }
+
+    private var stage: Stage {
+        guard let result = viewModel.result else { return .translate }
+        // No profile for this language: nothing to add; the banner under the translation leads to creating one.
+        return result.profile == nil || viewModel.hasAdded ? .newTranslation : .add
+    }
+
+    private var isDuplicate: Bool {
+        if case .duplicate = viewModel.duplicateStatus { true } else { false }
+    }
+
+    private var isBusy: Bool {
+        switch stage {
+        case .translate: viewModel.isTranslating
+        case .add: viewModel.isAdding
+        case .newTranslation: false
         }
     }
 
-    @ViewBuilder
-    private func addLabel(_ title: LocalizedStringKey, systemImage: String? = nil) -> some View {
-        Group {
-            if viewModel.isAdding {
-                ProgressView()
-            } else if let systemImage {
-                Label(title, systemImage: systemImage)
-            } else {
-                Text(title)
-            }
+    private var title: LocalizedStringKey {
+        switch stage {
+        case .translate: "Przetłumacz"
+        case .add: isDuplicate ? "Dodaj mimo to" : "Dodaj do Anki"
+        case .newTranslation: "Nowe tłumaczenie"
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var systemImage: String {
+        switch stage {
+        case .translate: "character.bubble"
+        case .add: isDuplicate ? "exclamationmark.triangle" : "plus"
+        case .newTranslation: "square.and.pencil"
+        }
+    }
+
+    var body: some View {
+        // While a recheck runs (another option chosen) the add button keeps its look and only ignores taps;
+        // `.disabled` would dim it on every switch.
+        let isRechecking = viewModel.isCheckingDuplicates && viewModel.duplicateStatus != .checking
+        let isEnabled = switch stage {
+        case .translate: viewModel.canTranslate
+        case .add: viewModel.canAdd || isRechecking
+        case .newTranslation: true
+        }
+        let acceptsTaps = stage != .add || viewModel.canAdd
+        Button {
+            switch stage {
+            case .translate: onTranslate()
+            case .add: onAdd()
+            case .newTranslation: onNewTranslation()
+            }
+        } label: {
+            // The label keeps its size while the spinner shows, so the button never changes height.
+            Label(title, systemImage: systemImage)
+                .fontWeight(.semibold)
+                .opacity(isBusy ? 0 : 1)
+                .overlay { if isBusy { ProgressView() } }
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .tint(stage == .add && isDuplicate ? .orange : .accentColor)
+        .disabled(!isEnabled)
+        .allowsHitTesting(acceptsTaps)
+        .animation(.snappy, value: stage)
+        .animation(.snappy, value: isBusy)
     }
 }

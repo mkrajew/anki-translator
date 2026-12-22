@@ -86,7 +86,7 @@ struct TranslatorView: View {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaBar(edge: .bottom) {
                 TranslatorActionButton(
                     viewModel: viewModel,
                     onTranslate: translate,
@@ -94,8 +94,8 @@ struct TranslatorView: View {
                     onAdd: add
                 )
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                    .background(.bar)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
             }
         }
         .sheet(isPresented: $showSettings) {
