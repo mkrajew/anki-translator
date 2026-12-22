@@ -13,6 +13,7 @@ struct TranslatorView: View {
     /// Language for which the new-profile form is open (shortcut from "Brak profilu").
     @State private var profileLanguage: Language?
     @FocusState private var inputFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(services: AppEnvironment) {
         let code = services.settings.foreignLanguageCode
@@ -49,16 +50,30 @@ struct TranslatorView: View {
                             action: { profileLanguage = viewModel.foreignLanguage }
                         )
                     }
+                    if viewModel.result == nil {
+                        DirectionCard(viewModel: viewModel) { showLanguagePicker = true }
+                            .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
+                    }
+                    // The input card becomes the source card of the result, and back.
+                    SourceCard(viewModel: viewModel, onNewTranslation: startNewTranslation) {
+                        inputContent
+                    }
+                    .environment(env.speech)
                     if viewModel.result != nil {
                         ResultSections(
                             viewModel: viewModel,
-                            onNewTranslation: startNewTranslation,
                             onCreateProfile: { profileLanguage = $0 }
                         )
                         .environment(env.speech)
                         .onDisappear { env.speech.stop() }
-                    } else {
-                        inputSections
+                        // The tiles reveal themselves one by one; going back they blur away together.
+                        .transition(AsymmetricTransition(
+                            insertion: IdentityTransition(),
+                            removal: BlurReveal(rises: false, reduceMotion: reduceMotion)
+                        ))
+                    } else if viewModel.reversed {
+                        hint
+                            .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
                     }
                     if let message = viewModel.errorMessage {
                         Banner(systemImage: "exclamationmark.triangle.fill", tint: .red) {
@@ -66,6 +81,7 @@ struct TranslatorView: View {
                         }
                     }
                 }
+                .animation(ResultMotion.screen(showingResult: viewModel.result != nil), value: viewModel.result != nil)
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
                 .padding(.bottom, 12)
@@ -138,32 +154,27 @@ struct TranslatorView: View {
             }
         }
         .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added }
+        // A light tap when the result appears.
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: viewModel.result != nil) { _, shown in shown }
     }
 
     // MARK: Input
 
-    private var inputSections: some View {
-        VStack(spacing: 14) {
-            DirectionCard(viewModel: viewModel) { showLanguagePicker = true }
-            Card {
-                VStack(alignment: .leading, spacing: 10) {
-                    CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
-                            .font(.title2)
-                            .lineLimit(3...8)
-                            .focused($inputFocused)
-                        ClearInputButton(text: $viewModel.input) { inputFocused = true }
-                    }
-                    Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
-                        .font(.footnote)
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
+    /// Contents of the source card before translating.
+    private var inputContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
+                    .font(.title2)
+                    .lineLimit(3...8)
+                    .focused($inputFocused)
+                ClearInputButton(text: $viewModel.input) { inputFocused = true }
             }
-            if viewModel.reversed {
-                hint
-            }
+            Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
+                .font(.footnote)
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 

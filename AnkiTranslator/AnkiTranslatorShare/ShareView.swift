@@ -36,6 +36,7 @@ struct ShareView: View {
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
     @Environment(\.modelContext) private var modelContext
     @State private var showLanguagePicker = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var translator: TranslatorViewModel { model.translator }
 
@@ -92,6 +93,8 @@ struct ShareView: View {
             translator.resetResult()
         }
         .sensoryFeedback(.success, trigger: translator.hasAdded) { _, added in added }
+        // A light tap when the result appears.
+        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: translator.result != nil) { _, shown in shown }
     }
 
     // MARK: Content
@@ -109,12 +112,24 @@ struct ShareView: View {
                 } else {
                     NoProfileChip(language: translator.foreignLanguage, isDisabled: translator.isTranslating)
                 }
+                if translator.result == nil {
+                    DirectionCard(viewModel: translator) { showLanguagePicker = true }
+                        .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
+                }
+                // The input card becomes the source card of the result, and back.
+                SourceCard(viewModel: translator, onNewTranslation: translator.startNewTranslation) {
+                    inputContent
+                }
+                .environment(environment.speech)
                 if translator.result != nil {
-                    ResultSections(viewModel: translator, onNewTranslation: translator.startNewTranslation)
+                    ResultSections(viewModel: translator)
                         .environment(environment.speech)
                         .onDisappear { environment.speech.stop() }
-                } else {
-                    inputSections
+                        // The tiles reveal themselves one by one; going back they blur away together.
+                        .transition(AsymmetricTransition(
+                            insertion: IdentityTransition(),
+                            removal: BlurReveal(rises: false, reduceMotion: reduceMotion)
+                        ))
                 }
                 if let message = translator.errorMessage {
                     Banner(systemImage: "exclamationmark.triangle.fill", tint: .red) { Text(message) }
@@ -126,6 +141,7 @@ struct ShareView: View {
             .padding(.horizontal, 20)
             .padding(.top, 4)
             .padding(.bottom, 12)
+            .animation(ResultMotion.screen(showingResult: translator.result != nil), value: translator.result != nil)
         }
         .scrollDismissesKeyboard(.interactively)
         // No bar backdrop behind the buttons: they float over the content.
@@ -142,29 +158,25 @@ struct ShareView: View {
         }
     }
 
-    /// Shown while the text is being translated and after the source card was tapped (change the text or direction).
-    private var inputSections: some View {
-        VStack(spacing: 14) {
-            DirectionCard(viewModel: translator) { showLanguagePicker = true }
-            Card {
-                VStack(alignment: .leading, spacing: 10) {
-                    CardLabel(verbatim: translator.sourceLanguage.localizedName())
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        TextField("Wpisz słowo, zwrot lub zdanie…", text: Bindable(translator).input, axis: .vertical)
-                            .font(.title2)
-                            .lineLimit(3...8)
-                        ClearInputButton(text: Bindable(translator).input)
-                    }
-                    Text("\(translator.input.count) / \(TranslatorViewModel.maxInputLength)")
-                        .font(.footnote)
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    if model.wasShortened {
-                        Text("Udostępniony tekst był dłuższy niż \(TranslatorViewModel.maxInputLength) znaków i został skrócony.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+    /// Contents of the source card while the text is being translated and after the source card was tapped
+    /// (change the text or direction).
+    private var inputContent: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardLabel(verbatim: translator.sourceLanguage.localizedName())
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TextField("Wpisz słowo, zwrot lub zdanie…", text: Bindable(translator).input, axis: .vertical)
+                    .font(.title2)
+                    .lineLimit(3...8)
+                ClearInputButton(text: Bindable(translator).input)
+            }
+            Text("\(translator.input.count) / \(TranslatorViewModel.maxInputLength)")
+                .font(.footnote)
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            if model.wasShortened {
+                Text("Udostępniony tekst był dłuższy niż \(TranslatorViewModel.maxInputLength) znaków i został skrócony.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
