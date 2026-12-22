@@ -151,8 +151,6 @@ struct TranslatorView: View {
                         .font(.title2)
                         .lineLimit(3...8)
                         .focused($inputFocused)
-                        .submitLabel(.go)
-                        .onSubmit(translate)
                     Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
                         .font(.footnote)
                         .foregroundStyle(.tertiary)
