@@ -10,6 +10,9 @@ struct AnkiTranslatorApp: App {
     init() {
         do {
             container = try SharedStorage.makeModelContainer(inMemory: AppEnvironment.usesFakeServices)
+            #if DEBUG
+            if AppEnvironment.usesFakeServices { DebugFakes.seed(container.mainContext) }
+            #endif
         } catch {
             fatalError("Nie można otworzyć bazy danych: \(error)")
         }
