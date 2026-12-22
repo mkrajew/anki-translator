@@ -160,9 +160,10 @@ struct TranslatorActionButton: View {
         }
     }
 
-    /// After a card was added and another option chosen: "Nowe tłumaczenie" sits next to the add button.
+    /// Whenever a card can be added, "Nowe tłumaczenie" sits next to the add button (right after adding it is the
+    /// only, full-width button).
     private var showsNewTranslationBeside: Bool {
-        stage == .add && viewModel.hasAddedAny
+        stage == .add
     }
 
     var body: some View {

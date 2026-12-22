@@ -64,8 +64,6 @@ final class TranslatorViewModel {
     /// The selected option was just added: its fields are locked and the button offers a new translation.
     /// Choosing another option clears it, so that option can be added too.
     private(set) var hasAdded = false
-    /// At least one card was added from this result (then the add button shares the bar with "Nowe tłumaczenie").
-    private(set) var hasAddedAny = false
     var errorMessage: String?
     /// Where finished translations are saved; `nil` (tests, previews) saves nothing.
     var history: (any HistoryRecording)?
@@ -182,7 +180,6 @@ final class TranslatorViewModel {
                         historyKey: HistoryEntry.key(input: input, baseCode: baseLanguage.code, foreignCode: foreign.code, reversed: direction)
                     )
                     hasAdded = false
-                    hasAddedAny = false
                     applyTranslationToFields()
                     // Do not wait for the description: the check needs only the card fields. Without a profile
                     // there is no deck to check.
@@ -288,7 +285,6 @@ final class TranslatorViewModel {
         isCheckingDuplicates = false
         result = nil
         hasAdded = false
-        hasAddedAny = false
         errorMessage = nil
     }
 
@@ -341,7 +337,6 @@ final class TranslatorViewModel {
         do {
             try await services.ankiService().addNote(note)
             hasAdded = true
-            hasAddedAny = true
             history?.markAdded(key: result.historyKey)
         } catch {
             errorMessage = ErrorMessage.text(for: error)

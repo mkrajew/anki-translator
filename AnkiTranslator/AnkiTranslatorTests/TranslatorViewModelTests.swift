@@ -139,10 +139,8 @@ struct TranslatorViewModelTests {
         await viewModel.translate(using: .russian)
         await viewModel.add()
         #expect(viewModel.hasAdded)
-        #expect(viewModel.hasAddedAny)
         await viewModel.selectOption(at: 1)
         #expect(!viewModel.hasAdded)
-        #expect(viewModel.hasAddedAny)
         #expect(viewModel.foreignText == "аэродром")
         #expect(viewModel.canAdd)
         await viewModel.add()
@@ -159,11 +157,9 @@ struct TranslatorViewModelTests {
         services.anki.duplicates = [SearchHit(id: 9, joinedFields: "аэропорт / lotnisko")]
         await viewModel.selectOption(at: 0)
         #expect(viewModel.duplicateStatus == .duplicate(services.anki.duplicates))
-        #expect(viewModel.hasAddedAny)
         #expect(!viewModel.hasAdded)
         #expect(viewModel.canAdd)
         viewModel.startNewTranslation()
-        #expect(!viewModel.hasAddedAny)
     }
 
     @Test func addingAnyway_afterDuplicate() async {
