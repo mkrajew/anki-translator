@@ -10,7 +10,8 @@ struct ResultSections: View {
     var onNewTranslation: () -> Void
     /// "Utwórz profil" in the no-profile banner (the parent opens the profile form for that language).
     var onCreateProfile: (Language) -> Void = { _ in }
-    @State private var isEditing = false
+    /// The note field being edited (fields are always editable until the card is added).
+    @FocusState private var focusedField: String?
 
     var body: some View {
         if let result = viewModel.result {
@@ -263,17 +264,6 @@ struct ResultSections: View {
                 HStack {
                     CardLabel(verbatim: String(localized: "Notatka") + " · " + profile.notetypeName)
                     Spacer()
-                    if !viewModel.hasAdded {
-                        Button(isEditing ? "Gotowe" : "Edytuj") {
-                            if isEditing {
-                                isEditing = false
-                                Task { await viewModel.commitEdits() }
-                            } else {
-                                isEditing = true
-                            }
-                        }
-                        .font(.subheadline)
-                    }
                 }
                 .frame(minHeight: 36)
                 ForEach(rows, id: \.name) { row in
@@ -283,8 +273,13 @@ struct ResultSections: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .frame(width: 80, alignment: .leading)
-                        if isEditing && !viewModel.hasAdded {
+                        if !viewModel.hasAdded {
+                            // A light fill shows the field can be edited right away.
                             TextField(row.name, text: row.value, axis: .vertical)
+                                .focused($focusedField, equals: row.name)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
+                                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
                         } else {
                             Text(row.value.wrappedValue)
                         }
@@ -292,6 +287,11 @@ struct ResultSections: View {
                     .padding(.vertical, 10)
                 }
             }
+        }
+        // Leaving a field (keyboard hidden or the other field chosen): recheck duplicates if the foreign text
+        // changed. "Dodaj do Anki" rechecks too, so an edit cannot slip through.
+        .onChange(of: focusedField) { old, _ in
+            if old != nil { Task { await viewModel.commitEdits() } }
         }
     }
 }
