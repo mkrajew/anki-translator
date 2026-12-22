@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.look) private var look
 
     /// The known models, plus a model typed by hand in an older version so it is not silently replaced.
     private var modelIDs: [String] {
@@ -48,15 +49,15 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var settings = env.settings
         NavigationStack {
-            Form {
-                Section("Konta") {
+            LookForm {
+                Section {
                     NavigationLink {
                         AnkiAccountView()
                     } label: {
                         LabeledContent {
                             Text(env.ankiUsername ?? String(localized: "Niezalogowano"))
                         } label: {
-                            Label { Text("AnkiWeb") } icon: { SettingsIcon(systemImage: "rectangle.stack", color: .accentColor) }
+                            Label { Text("AnkiWeb") } icon: { LookIcon(systemImage: "rectangle.stack", color: .accentColor) }
                         }
                     }
                     NavigationLink {
@@ -65,40 +66,53 @@ struct SettingsView: View {
                         LabeledContent {
                             Text(env.maskedAPIKey ?? String(localized: "Brak"))
                         } label: {
-                            Label { Text("Klucz OpenAI") } icon: { SettingsIcon(systemImage: "key", color: Color(.darkGray)) }
+                            Label { Text("Klucz OpenAI") } icon: { LookIcon(systemImage: "key", color: Color(.darkGray)) }
                         }
                     }
+                } header: {
+                    LookHeader("Konta")
                 }
                 Section {
                     Picker(selection: $settings.baseLanguageCode) {
                         ForEach(Language.all) { Text($0.localizedName()).tag($0.code) }
                     } label: {
-                        Label { Text("Język bazowy") } icon: { SettingsIcon(systemImage: "globe", color: .teal) }
+                        Label { Text("Język bazowy") } icon: { LookIcon(systemImage: "globe", color: .teal) }
                     }
                     Picker(selection: $settings.model) {
                         ForEach(modelIDs, id: \.self) { Text(Self.modelTitle($0)).tag($0) }
                     } label: {
-                        Label { Text("Model") } icon: { SettingsIcon(systemImage: "cpu", color: .purple) }
+                        Label { Text("Model") } icon: { LookIcon(systemImage: "cpu", color: .purple) }
                     }
                     if let option = OpenAIModels.option(for: settings.model) {
                         Picker(selection: effortSelection(for: option)) {
                             ForEach(option.efforts, id: \.self) { Text(Self.effortTitle($0)).tag($0) }
                         } label: {
-                            Label { Text("Rozumowanie") } icon: { SettingsIcon(systemImage: "brain", color: .indigo) }
+                            Label { Text("Rozumowanie") } icon: { LookIcon(systemImage: "brain", color: .indigo) }
                         }
                     }
                 } header: {
-                    Text("Tłumaczenie")
+                    LookHeader("Tłumaczenie")
                 } footer: {
                     Text("Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne.")
                 }
-                Section("Wygląd") {
+                .tint(look.pickerValue)
+                Section {
                     Picker(selection: $settings.appearance) {
                         ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        Label { Text("Motyw") } icon: { SettingsIcon(systemImage: "circle.lefthalf.filled", color: .gray) }
+                        Label { Text("Motyw") } icon: { LookIcon(systemImage: "circle.lefthalf.filled", color: .gray) }
                     }
+                    Picker(selection: $settings.look) {
+                        ForEach(AppLook.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        Label { Text("Wersja") } icon: { LookIcon(systemImage: "paintbrush", color: .orange) }
+                    }
+                } header: {
+                    LookHeader("Wygląd")
+                } footer: {
+                    Text("Wersja testowa: zmiana wyglądu działa od razu, dane są wspólne.")
                 }
+                .tint(look.pickerValue)
                 Section {
                     ForEach(records) { record in
                         NavigationLink {
@@ -116,7 +130,7 @@ struct SettingsView: View {
                         Label("Dodaj profil", systemImage: "plus")
                     }
                 } header: {
-                    Text("Profile")
+                    LookHeader("Profile")
                 } footer: {
                     Text("Profil łączy język z talią Anki i polami Twojego typu notatki.")
                 }
@@ -139,20 +153,41 @@ struct SettingsView: View {
 
 private struct ProfileRow: View {
     let profile: LanguageProfile
+    @Environment(\.look) private var look
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(profile.languageCode.uppercased())
-                .font(.caption.bold())
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 30, height: 30)
-                .background(Color.accentColor.opacity(0.12), in: Circle())
+            badge
             VStack(alignment: .leading, spacing: 2) {
                 Text(profile.language.localizedName())
                 Text("Talia \(profile.deckName) · \(profile.notetypeName)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var badge: some View {
+        let code = Text(profile.languageCode.uppercased())
+        switch look {
+        case .current:
+            code
+                .font(.caption.bold())
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 30, height: 30)
+                .background(Color.accentColor.opacity(0.12), in: Circle())
+        case .marker:
+            code.font(.subheadline.bold()).foregroundStyle(MarkerPalette.accent).frame(minWidth: 30)
+        case .deck:
+            // A small card on the lemon deck.
+            code
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 28)
+                .background(DeckPalette.button, in: .rect(cornerRadius: 7))
+                .padding(.bottom, 6)
+                .background(DeckPalette.lemon, in: .rect(cornerRadius: 7))
         }
     }
 }
@@ -166,7 +201,7 @@ struct AnkiAccountView: View {
     @Query private var history: [HistoryRecord]
 
     var body: some View {
-        Form {
+        LookForm {
             Section("Konto AnkiWeb") {
                 LabeledContent("E-mail", value: env.ankiUsername ?? "—")
             }
@@ -209,7 +244,7 @@ private struct SignOutConfirmation: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            LookForm {
                 Section {
                     Text("Czy na pewno chcesz się wylogować? Twoje profile (\(profileCount)) i historia tłumaczeń (\(historyCount)) zostaną usunięte.")
                         .font(.headline)
@@ -258,7 +293,7 @@ private struct OpenAIKeyForm: View {
     }
 
     var body: some View {
-        Form {
+        LookForm {
             Section {
                 LabeledContent("Obecny klucz", value: env.maskedAPIKey ?? String(localized: "Brak"))
                 SecureField("Nowy klucz (sk-…)", text: $viewModel.apiKey)

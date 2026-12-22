@@ -12,6 +12,7 @@ struct HistoryView: View {
     @Query(sort: \HistoryRecord.date, order: .reverse) private var records: [HistoryRecord]
     @State private var query = ""
     @State private var confirmClear = false
+    @Environment(\.look) private var look
 
     /// Entries of the current base language (another base language would not read right on this screen).
     private var hasEntries: Bool { records.contains { $0.baseCode == baseLanguage.code } }
@@ -28,12 +29,16 @@ struct HistoryView: View {
             Group {
                 if !hasEntries {
                     ContentUnavailableView("Brak historii", systemImage: "clock", description: Text("Tu pojawią się Twoje tłumaczenia."))
+                        .modifier(HistoryEmptyState())
                 } else if rows.isEmpty {
                     ContentUnavailableView.search(text: query)
+                        .modifier(HistoryEmptyState())
                 } else {
                     list
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .modifier(HistoryBackground())
             .navigationTitle("Historia")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Szukaj w historii")
@@ -54,16 +59,44 @@ struct HistoryView: View {
         }
     }
 
+    /// The rows look different in every look; searching, opening and deleting work the same.
+    @ViewBuilder
+    private func rowContent(_ entry: HistoryEntry) -> some View {
+        switch look {
+        case .current: HistoryRow(entry: entry)
+        case .marker: MarkerHistoryRow(entry: entry)
+        case .deck: DeckHistoryRow(entry: entry)
+        }
+    }
+
+    @ViewBuilder
     private var list: some View {
+        switch look {
+        case .current:
+            rowList
+        case .marker:
+            rowList
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+        case .deck:
+            rowList
+                .listStyle(.plain)
+                .listRowSpacing(10)
+                .scrollContentBackground(.hidden)
+        }
+    }
+
+    private var rowList: some View {
         List {
             ForEach(rows, id: \.record.key) { row in
                 Button {
                     onSelect(row.entry)
                     dismiss()
                 } label: {
-                    HistoryRow(entry: row.entry)
+                    rowContent(row.entry)
                 }
                 .buttonStyle(.plain)
+                .modifier(HistoryRowSurface())
             }
             .onDelete { offsets in
                 let store = HistoryStore(context: context)

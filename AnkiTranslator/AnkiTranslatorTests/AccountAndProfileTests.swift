@@ -503,4 +503,14 @@ struct AppSettingsTests {
         #expect(AppSettings(defaults: defaults).appearance == .dark)
         #expect(AppSettings(defaults: defaults).appearance.colorScheme == .dark)
     }
+
+    @Test func lookDefaultsToCurrentAndPersists() {
+        let defaults = UserDefaults(suiteName: "AppSettingsTests-\(UUID())")!
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.look == .current)
+        settings.look = .deck
+        #expect(AppSettings(defaults: defaults).look == .deck)
+        defaults.set("removed-look", forKey: "look")
+        #expect(AppSettings(defaults: defaults).look == .current)
+    }
 }

@@ -35,6 +35,10 @@ final class AppSettings {
     var appearance: Appearance {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
+    /// Test switch between the looks of the app (branch `warianty-wygladu`); the Share Extension keeps the current one.
+    var look: AppLook {
+        didSet { defaults.set(look.rawValue, forKey: Keys.look) }
+    }
 
     init(defaults: UserDefaults = SharedData.defaults()) {
         self.defaults = defaults
@@ -46,6 +50,7 @@ final class AppSettings {
         recentLanguageCodes = defaults.stringArray(forKey: Keys.recentLanguages) ?? []
         onboardingCompleted = defaults.bool(forKey: Keys.onboardingCompleted)
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
+        look = defaults.string(forKey: Keys.look).flatMap(AppLook.init(rawValue:)) ?? .current
     }
 
     var baseLanguage: Language { .with(code: baseLanguageCode) }
@@ -71,5 +76,6 @@ final class AppSettings {
         static let selectedProfile = "selectedProfileID"
         static let onboardingCompleted = "onboardingCompleted"
         static let appearance = "appearance"
+        static let look = "look"
     }
 }

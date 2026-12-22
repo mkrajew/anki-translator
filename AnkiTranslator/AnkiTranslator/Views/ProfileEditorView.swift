@@ -32,7 +32,7 @@ struct ProfileEditorView: View {
     }
 
     var body: some View {
-        Form {
+        LookForm {
             if isOnboarding {
                 Section {
                     OnboardingHeader(step: 3, title: "Pierwszy profil", message: "Profil łączy język z talią Anki i polami Twojego typu notatki.")

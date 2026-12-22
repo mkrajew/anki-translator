@@ -59,13 +59,7 @@ struct DeckMenu: View {
     let isDisabled: Bool
 
     var body: some View {
-        Menu {
-            Picker("Profil", selection: Binding(get: { current.id }, set: onSelect)) {
-                ForEach(profiles) { profile in
-                    Text("\(profile.deckName) · \(profile.notetypeName)").tag(profile.id)
-                }
-            }
-        } label: {
+        DeckPickerMenu(current: current, profiles: profiles, onSelect: onSelect) {
             HStack(spacing: 8) {
                 Image(systemName: "rectangle.stack").foregroundStyle(Color.accentColor)
                 Text("Talia **\(current.deckName)**")
@@ -79,6 +73,26 @@ struct DeckMenu: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .disabled(isDisabled)
+    }
+}
+
+/// The menu of `DeckMenu` with any label.
+struct DeckPickerMenu<Content: View>: View {
+    let current: LanguageProfile
+    let profiles: [LanguageProfile]
+    let onSelect: @MainActor (UUID) -> Void
+    @ViewBuilder var label: Content
+
+    var body: some View {
+        Menu {
+            Picker("Profil", selection: Binding(get: { current.id }, set: onSelect)) {
+                ForEach(profiles) { profile in
+                    Text("\(profile.deckName) · \(profile.notetypeName)").tag(profile.id)
+                }
+            }
+        } label: {
+            label
+        }
     }
 }
 
@@ -112,6 +126,20 @@ struct NoProfileChip: View {
     }
 }
 
+/// Colours of the bottom button in a test look.
+struct ActionPalette {
+    struct Style {
+        var fill: Color
+        var text: Color
+    }
+
+    /// Translating, and a new translation after adding.
+    var translate: Style
+    var add: Style
+    /// The round button next to the add button.
+    var beside: Style
+}
+
 /// The bottom button: translate → (add | new translation), depending on the state.
 /// One button for every state, so a state change swaps its text and colour instead of the whole view
 /// (separate branches were new views and jumped on every change).
@@ -120,6 +148,8 @@ struct TranslatorActionButton: View {
     let onTranslate: () -> Void
     let onNewTranslation: () -> Void
     let onAdd: () -> Void
+    /// `nil`: the current look.
+    var palette: ActionPalette?
 
     /// Which job the button has; animated changes happen only when this changes.
     private enum Stage: Equatable {
@@ -174,16 +204,27 @@ struct TranslatorActionButton: View {
                 Button("Nowe tłumaczenie", systemImage: "square.and.pencil", action: onNewTranslation)
                     .labelStyle(.iconOnly)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(palette?.beside.text ?? .primary)
                     .buttonStyle(.glassProminent)
                     .buttonBorderShape(.circle)
                     .controlSize(.large)
-                    .tint(Color(.systemGray5))
+                    .tint(palette?.beside.fill ?? Color(.systemGray5))
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .animation(.snappy, value: stage)
         .animation(.snappy, value: showsNewTranslationBeside)
+    }
+
+    @ViewBuilder
+    private var busyIndicator: some View {
+        if let color = mainStyle?.text { ProgressView().tint(color) } else { ProgressView() }
+    }
+
+    private var mainStyle: ActionPalette.Style? {
+        guard let palette else { return nil }
+        if stage == .add, isDuplicate { return ActionPalette.Style(fill: .orange, text: .black) }
+        return stage == .add ? palette.add : palette.translate
     }
 
     private var mainButton: some View {
@@ -207,15 +248,26 @@ struct TranslatorActionButton: View {
             Label(title, systemImage: systemImage)
                 .fontWeight(.semibold)
                 .lineLimit(1)
+                .minimumScaleFactor(palette == nil ? 1 : 0.6)
                 .opacity(isBusy ? 0 : 1)
-            .overlay { if isBusy { ProgressView() } }
+                .modifier(OptionalForeground(color: mainStyle?.text))
+            .overlay { if isBusy { busyIndicator } }
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .tint(stage == .add && isDuplicate ? .orange : .accentColor)
+        .tint(mainStyle?.fill ?? (stage == .add && isDuplicate ? .orange : .accentColor))
         .disabled(!isEnabled)
         .allowsHitTesting(acceptsTaps)
         .animation(.snappy, value: isBusy)
+    }
+}
+
+/// Sets the text colour only when there is one (`foregroundStyle` would override the button's own colour).
+private struct OptionalForeground: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        if let color { content.foregroundStyle(color) } else { content }
     }
 }

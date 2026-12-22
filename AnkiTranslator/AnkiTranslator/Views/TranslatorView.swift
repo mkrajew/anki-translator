@@ -34,60 +34,7 @@ struct TranslatorView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    if let profile {
-                        DeckMenu(
-                            current: profile,
-                            profiles: profiles,
-                            onSelect: { env.settings.selectedProfileID = $0.uuidString },
-                            isDisabled: viewModel.isTranslating || viewModel.isAdding
-                        )
-                    } else {
-                        NoProfileChip(
-                            language: viewModel.foreignLanguage,
-                            isDisabled: viewModel.isTranslating,
-                            action: { profileLanguage = viewModel.foreignLanguage }
-                        )
-                    }
-                    if viewModel.result == nil {
-                        DirectionCard(viewModel: viewModel) { showLanguagePicker = true }
-                            .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
-                    }
-                    // The input card becomes the source card of the result, and back.
-                    SourceCard(viewModel: viewModel, onNewTranslation: startNewTranslation) {
-                        inputContent
-                    }
-                    .environment(env.speech)
-                    if viewModel.result != nil {
-                        ResultSections(
-                            viewModel: viewModel,
-                            onCreateProfile: { profileLanguage = $0 }
-                        )
-                        .environment(env.speech)
-                        .onDisappear { env.speech.stop() }
-                        // The tiles reveal themselves one by one; going back they blur away together.
-                        .transition(AsymmetricTransition(
-                            insertion: IdentityTransition(),
-                            removal: BlurReveal(rises: false, reduceMotion: reduceMotion)
-                        ))
-                    } else if viewModel.reversed {
-                        hint
-                            .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
-                    }
-                    if let message = viewModel.errorMessage {
-                        Banner(systemImage: "exclamationmark.triangle.fill", tint: .red) {
-                            Text(message)
-                        }
-                    }
-                }
-                .animation(ResultMotion.screen(showingResult: viewModel.result != nil), value: viewModel.result != nil)
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-                .padding(.bottom, 12)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(Color(.systemGroupedBackground))
+            screen
             .navigationTitle("Tłumacz")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,21 +49,11 @@ struct TranslatorView: View {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
                 }
             }
-            // No bar backdrop behind the buttons: they float over the content.
-            .safeAreaInset(edge: .bottom) {
-                TranslatorActionButton(
-                    viewModel: viewModel,
-                    onTranslate: translate,
-                    onNewTranslation: startNewTranslation,
-                    onAdd: add
-                )
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-            }
+            // White title and icons on the blue ground.
+            .toolbarColorScheme(look == .deck ? .dark : nil, for: .navigationBar)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView()
+            SettingsView().lookTheme(look)
         }
         .sheet(isPresented: $showLanguagePicker) {
             LanguagePickerView(
@@ -126,13 +63,17 @@ struct TranslatorView: View {
                 withProfile: Set(records.map(\.languageCode)),
                 onSelect: chooseLanguage
             )
+            .lookTheme(look)
         }
         .sheet(isPresented: $showHistory) {
-            HistoryView(baseLanguage: viewModel.baseLanguage, onSelect: openFromHistory)
+            HistoryView(baseLanguage: viewModel.baseLanguage, onSelect: openFromHistory).lookTheme(look)
         }
         .sheet(item: $profileLanguage) { language in
-            NewProfileSheet(language: language)
+            NewProfileSheet(language: language).lookTheme(look)
         }
+        .fontDesign(look.fontDesign)
+        .environment(env.speech)
+        .environment(\.look, look)
         .task {
             viewModel.history = HistoryStore(context: modelContext)
             // Update from v0.3: the language follows the profile that was selected before.
@@ -153,9 +94,106 @@ struct TranslatorView: View {
                 viewModel.resetResult()
             }
         }
-        .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added }
+        // In the deck look the card has to land in the deck first (`DeckTranslator`).
+        .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added && look != .deck }
         // A light tap when the result appears.
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: viewModel.result != nil) { _, shown in shown }
+    }
+
+    // MARK: Looks
+
+    /// The same view model and actions in every look, so switching keeps the translation on screen.
+    @ViewBuilder
+    private var screen: some View {
+        switch look {
+        case .current: currentScreen
+        case .marker: MarkerTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
+        case .deck: DeckTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
+        }
+    }
+
+    private var look: AppLook { env.settings.look }
+
+    private var screenContext: TranslatorScreenContext {
+        TranslatorScreenContext(
+            profile: profile,
+            profiles: profiles,
+            selectProfile: { env.settings.selectedProfileID = $0.uuidString },
+            createProfile: { profileLanguage = $0 },
+            pickLanguage: { showLanguagePicker = true },
+            translate: translate,
+            add: add,
+            startNew: startNewTranslation
+        )
+    }
+
+    private var currentScreen: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if let profile {
+                    DeckMenu(
+                        current: profile,
+                        profiles: profiles,
+                        onSelect: { env.settings.selectedProfileID = $0.uuidString },
+                        isDisabled: viewModel.isTranslating || viewModel.isAdding
+                    )
+                } else {
+                    NoProfileChip(
+                        language: viewModel.foreignLanguage,
+                        isDisabled: viewModel.isTranslating,
+                        action: { profileLanguage = viewModel.foreignLanguage }
+                    )
+                }
+                if viewModel.result == nil {
+                    DirectionCard(viewModel: viewModel) { showLanguagePicker = true }
+                        .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
+                }
+                // The input card becomes the source card of the result, and back.
+                SourceCard(viewModel: viewModel, onNewTranslation: startNewTranslation) {
+                    inputContent
+                }
+                .environment(env.speech)
+                if viewModel.result != nil {
+                    ResultSections(
+                        viewModel: viewModel,
+                        onCreateProfile: { profileLanguage = $0 }
+                    )
+                    .environment(env.speech)
+                    .onDisappear { env.speech.stop() }
+                    // The tiles reveal themselves one by one; going back they blur away together.
+                    .transition(AsymmetricTransition(
+                        insertion: IdentityTransition(),
+                        removal: BlurReveal(rises: false, reduceMotion: reduceMotion)
+                    ))
+                } else if viewModel.reversed {
+                    hint
+                        .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
+                }
+                if let message = viewModel.errorMessage {
+                    Banner(systemImage: "exclamationmark.triangle.fill", tint: .red) {
+                        Text(message)
+                    }
+                }
+            }
+            .animation(ResultMotion.screen(showingResult: viewModel.result != nil), value: viewModel.result != nil)
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .padding(.bottom, 12)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Color(.systemGroupedBackground))
+        // No bar backdrop behind the buttons: they float over the content.
+        .safeAreaInset(edge: .bottom) {
+            TranslatorActionButton(
+                viewModel: viewModel,
+                onTranslate: translate,
+                onNewTranslation: startNewTranslation,
+                onAdd: add
+            )
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+        }
     }
 
     // MARK: Input
