@@ -157,6 +157,9 @@
     "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com." : {
 
     },
+    "Ciemny" : {
+
+    },
     "Co to są profile?" : {
 
     },
@@ -303,6 +306,9 @@
     "Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb." : {
 
     },
+    "Jasny" : {
+
+    },
     "Język" : {
       "localizations" : {
         "pl" : {
@@ -434,6 +440,9 @@
           }
         }
       }
+    },
+    "Motyw" : {
+
     },
     "na" : {
       "localizations" : {
@@ -775,6 +784,9 @@
         }
       }
     },
+    "Systemowy" : {
+
+    },
     "Szukaj języka" : {
 
     },
@@ -988,6 +1000,9 @@
 
     },
     "Wyczyścić historię?" : {
+
+    },
+    "Wygląd" : {
 
     },
     "Wylogować z AnkiWeb?" : {
