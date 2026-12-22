@@ -48,12 +48,15 @@ struct LanguagePickerView: View {
             HStack {
                 Text(language.localizedName()).foregroundStyle(.primary)
                 Spacer()
-                if withProfile.contains(language.code) {
-                    Image(systemName: "rectangle.stack").foregroundStyle(.secondary)
-                        .accessibilityLabel("Ma profil")
-                }
                 if language == selected {
                     Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                }
+                // The deck icon keeps one column at the right edge: rows without a profile hold an empty slot.
+                if !withProfile.isEmpty {
+                    Image(systemName: "rectangle.stack").foregroundStyle(.secondary)
+                        .opacity(withProfile.contains(language.code) ? 1 : 0)
+                        .accessibilityLabel("Ma profil")
+                        .accessibilityHidden(!withProfile.contains(language.code))
                 }
             }
         }
