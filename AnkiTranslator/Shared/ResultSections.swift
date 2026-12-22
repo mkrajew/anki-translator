@@ -274,12 +274,9 @@ struct ResultSections: View {
                             .foregroundStyle(.secondary)
                             .frame(width: 80, alignment: .leading)
                         if !viewModel.hasAdded {
-                            // A light fill shows the field can be edited right away.
+                            // Looks like plain text; a tap puts the cursor in it right away.
                             TextField(row.name, text: row.value, axis: .vertical)
                                 .focused($focusedField, equals: row.name)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 6)
-                                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
                         } else {
                             Text(row.value.wrappedValue)
                         }
