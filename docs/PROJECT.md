@@ -193,7 +193,7 @@ Ekran: odpowiedź w stylu czatu — lista opcji („jak to powiedzieć”) z pro
 
 | Pole | Na kartę | Zawartość | Puste, gdy |
 |---|---|---|---|
-| `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa po przecinku (nie w nawiasie), np. `kasa, pieniądze`, `zamek, w ubraniu` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów | — |
+| `source_normalized` | ✅ | Termin źródłowy **bez słów kontekstu** z wejścia; zapis fonetyczny → oryginalny zapis. Gdy źródłem jest język bazowy i termin jest wieloznaczny (lub kontekst wybrał sens): dopisek 1–3 słowa po przecinku (nie w nawiasie), np. `kasa, pieniądze`, `zamek, w ubraniu` (v0.3, na prośbę autora). Dla języka obcego bez dopisku — to pole służy do wykrywania duplikatów. UI (v0.6.1): przy obcym wejściu ten zapis zastępuje wpisany tekst na karcie źródła i w edycji (ołówek); w historii tytuł, obok szaro wpisany tekst, gdy inny | — |
 | `translation` | ✅ | **Pierwsza opcja**: tłumaczenie w języku docelowym, bez akcentów. Dla gołego, wieloznacznego wejścia — najbardziej prawdopodobny sens („kasa” → `касса`), dla wejścia potocznego — odpowiednik potoczny („kasa w sensie pieniądze” → `бабки`) | — |
 | `meaning` | — | Proste wyjaśnienie po polsku, kilka słów: odpowiedniki + sens + rejestr, gdy nie neutralny („kasa sklepowa, fiskalna”, „potocznie: kasa, hajs”) | wejście to zdanie |
 | `alternatives` | — | ≤ 6 × `{text, meaning, source}` (v0.3.6: `source` po `meaning` — glosa wynika z opisu; limit bezpieczeństwa; razem z `translation` zwykle 3–5 opcji): kolejne opcje w kolejności: inne sensy (od najbardziej do najmniej prawdopodobnego), potem rejestry (neutralnie / potocznie / slang / formalnie), z wszystkimi powszechnymi słowami potocznymi. `source`: tekst `source_normalized`, jaki trafia na kartę po wybraniu tej opcji (każda opcja ma własny dopisek sensu: `kasa, pieniądze` przy `бабки`, `kasa, w sklepie` przy `касса`; dla obcego wejścia `""`). `meaning` jak przy `translation` | proste, jednoznaczne słowo bez realnych opcji; zdanie |
@@ -329,6 +329,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.4.2 | `9bb4aa4` | Wylogowanie usuwa profile (6.1, uproszczone) |
 | v0.5.0 | `91778de` | Historia tłumaczeń, wymowa (TTS), wylogowanie usuwa też historię |
 | v0.6.0 | `2ea98ad` | Share Extension: tłumaczenie w okienku „Udostępnij”, wspólne dane (App Group, Keychain) |
+| v0.6.1 | `bb2b50b` | Poprawny zapis obcego wejścia na karcie źródła, w edycji i w historii |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
