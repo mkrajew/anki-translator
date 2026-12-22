@@ -1,72 +1,38 @@
 import AnkiCore
 import SwiftUI
 
-/// Result on the translator screen: source, translation (+ meaning, alternatives), duplicate status,
-/// note preview, then the description from the model (examples, free-form notes). Empty sections are hidden;
-/// the card fields appear first, the rest fills in while the answer streams.
+/// Result on the translator screen, under the source card (`SourceCard`): translation (+ meaning, alternatives),
+/// duplicate status, note preview, then the description from the model (examples, free-form notes). Empty sections
+/// are hidden; the card fields appear first, the rest fills in while the answer streams. The tiles appear one after
+/// another, and so does whatever streams in later (`ResultMotion`).
 struct ResultSections: View {
     @Bindable var viewModel: TranslatorViewModel
-    /// ✕ on the source card: clears input and result and focuses the input field (done by the parent).
-    var onNewTranslation: () -> Void
     /// "Utwórz profil" in the no-profile banner (the parent opens the profile form for that language).
     var onCreateProfile: (Language) -> Void = { _ in }
     /// The note field being edited (fields are always editable until the card is added).
     @FocusState private var focusedField: String?
+    /// Start of the tile sequence: when the result appeared (or another history entry replaced it).
+    @State private var revealStart = Date.now
 
     var body: some View {
         if let result = viewModel.result {
             VStack(spacing: 14) {
-                sourceCard(result)
                 translationCard(result)
+                    .revealsInSequence(1)
+                // The modifier wraps every status: a status change cross-fades, it does not reveal again.
                 statusBanner(result)
+                    .revealsInSequence(2)
                 noteCard(result)
                 examplesCard(result.translation.examples, languageCode: result.foreign.code)
                 remarksCard(result.translation.notes)
             }
+            // Another history entry opened over this result: its tiles appear anew.
+            .id(result.historyKey)
+            .environment(\.revealSequenceStart, revealStart)
+            .onChange(of: result.historyKey) { revealStart = .now }
             .animation(.snappy, value: result.translation)
             .animation(.snappy, value: result.selectedIndex)
             .animation(.snappy, value: viewModel.duplicateStatus)
-        }
-    }
-
-    private func sourceCard(_ result: TranslatorViewModel.Result) -> some View {
-        let source = result.reversed ? result.foreign : viewModel.baseLanguage
-        let target = result.reversed ? viewModel.baseLanguage : result.foreign
-        return Card {
-            HStack(spacing: 12) {
-                Button {
-                    viewModel.editInput()
-                } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
-                            Text(result.displayedSource)
-                                .font(.title3)
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "pencil").foregroundStyle(.secondary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(viewModel.hasAdded)
-                if result.reversed {
-                    // The input is in the foreign language: the cleaned-up term is what gets read.
-                    SpeakButton(
-                        text: result.displayedSource,
-                        languageCode: result.foreign.code,
-                        id: "source"
-                    )
-                }
-                Button("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: onNewTranslation)
-                    .labelStyle(.iconOnly)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.plain)
-                    .disabled(viewModel.isAdding)
-            }
         }
     }
 
@@ -90,7 +56,7 @@ struct ResultSections: View {
                 }
                 .padding(.bottom, 8)
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                    if index > 0 { Divider() }
+                    if index > 0 { Divider().revealsWhenStreamed() }
                     HStack(alignment: .top, spacing: 8) {
                         optionRow(option, isSelected: index == result.selectedIndex, isOnly: options.count == 1) {
                             Task { await viewModel.selectOption(at: index) }
@@ -101,6 +67,7 @@ struct ResultSections: View {
                                 .padding(.top, index == result.selectedIndex ? 14 : 6)
                         }
                     }
+                    .revealsWhenStreamed()
                 }
                 if viewModel.isTranslating {
                     ProgressView()
@@ -151,7 +118,7 @@ struct ResultSections: View {
                     CardLabel("Przykłady")
                         .padding(.bottom, 4)
                     ForEach(Array(examples.enumerated()), id: \.offset) { index, example in
-                        if index > 0 { Divider() }
+                        if index > 0 { Divider().revealsWhenStreamed() }
                         HStack(alignment: .top, spacing: 8) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(example.text)
@@ -167,9 +134,11 @@ struct ResultSections: View {
                             SpeakButton(text: example.text, languageCode: languageCode, id: "example-\(index)")
                         }
                         .padding(.vertical, 8)
+                        .revealsWhenStreamed()
                     }
                 }
             }
+            .revealsInSequence(4)
         }
     }
 
@@ -180,7 +149,7 @@ struct ResultSections: View {
             Card {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(notes.enumerated()), id: \.offset) { index, note in
-                        if index > 0 { Divider() }
+                        if index > 0 { Divider().revealsWhenStreamed() }
                         VStack(alignment: .leading, spacing: 4) {
                             if !note.label.isEmpty { CardLabel(verbatim: note.label) }
                             Text(note.text)
@@ -188,9 +157,11 @@ struct ResultSections: View {
                         }
                         .padding(.vertical, index == 0 ? 0 : 10)
                         .padding(.bottom, index == 0 && notes.count > 1 ? 10 : 0)
+                        .revealsWhenStreamed()
                     }
                 }
             }
+            .revealsInSequence(5)
         }
     }
 
@@ -249,7 +220,7 @@ struct ResultSections: View {
 
     @ViewBuilder
     private func noteCard(_ result: TranslatorViewModel.Result) -> some View {
-        if let profile = result.profile { noteCard(profile) }
+        if let profile = result.profile { noteCard(profile).revealsInSequence(3) }
     }
 
     private func noteCard(_ profile: LanguageProfile) -> some View {
