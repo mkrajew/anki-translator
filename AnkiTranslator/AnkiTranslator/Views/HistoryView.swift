@@ -82,13 +82,16 @@ private struct HistoryRow: View {
         let base = Language.with(code: entry.baseCode).localizedName()
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
-                Text(entry.input).font(.headline).lineLimit(2)
+                Text(entry.displayedSource).font(.headline).lineLimit(2)
                 Spacer(minLength: 8)
                 if entry.addedToAnki {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.accentColor)
                         .accessibilityLabel("Dodano do Anki")
                 }
+            }
+            if let typed = entry.typedInputIfDifferent {
+                Text(typed).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
             }
             Text(entry.translation.translation).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 6) {

@@ -30,6 +30,17 @@ public struct HistoryEntry: Equatable, Sendable {
     }
 
     /// Same input in the same languages and direction is the same entry.
+    /// The title in the history list: for foreign input the model's correct spelling (`priwiet` → `привет`).
+    public var displayedSource: String {
+        reversed && !translation.sourceNormalized.isEmpty ? translation.sourceNormalized : input
+    }
+
+    /// The input as typed, when it differs from `displayedSource` (shown small under it); otherwise `nil`.
+    public var typedInputIfDifferent: String? {
+        let typed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.caseInsensitiveCompare(displayedSource) == .orderedSame ? nil : typed
+    }
+
     public var key: String { Self.key(input: input, baseCode: baseCode, foreignCode: foreignCode, reversed: reversed) }
 
     public static func key(input: String, baseCode: String, foreignCode: String, reversed: Bool) -> String {

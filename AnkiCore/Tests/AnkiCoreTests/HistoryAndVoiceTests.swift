@@ -19,6 +19,23 @@ struct HistoryEntryTests {
         #expect(Set(keys).count == 3)
     }
 
+    @Test func foreignInputShowsCorrectSpellingAndTypedText() {
+        var saved = entry("priwiet", translation: "cześć", reversed: true)
+        saved.translation.sourceNormalized = "привет"
+        #expect(saved.displayedSource == "привет")
+        #expect(saved.typedInputIfDifferent == "priwiet")
+    }
+
+    @Test func typedTextHiddenWhenSameOrBaseInput() {
+        var same = entry("Привет ", translation: "cześć", reversed: true)
+        same.translation.sourceNormalized = "привет"
+        #expect(same.typedInputIfDifferent == nil)
+        var base = entry("zamek w bluzie")
+        base.translation.sourceNormalized = "zamek, w ubraniu"
+        #expect(base.displayedSource == "zamek w bluzie")
+        #expect(base.typedInputIfDifferent == nil)
+    }
+
     @Test func searchMatchesInputAndEveryOption() {
         var saved = entry("lotnisko")
         saved.translation.alternatives = [Alternative(text: "Аэродром")]
