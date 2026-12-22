@@ -66,7 +66,8 @@ Wynik w UI: „już jest: `замок — zamek`” / brak. Dodanie duplikatu do
 
 ### F4. Dodanie do Anki
 - 1 tap po tłumaczeniu → `add-or-update` na AnkiWeb z polami wg profilu.
-- Możliwość edycji pól przed dodaniem.
+- Pola notatki edytowalne od razu (wyglądają jak tekst, dotknięcie = kursor; v0.7); po dodaniu tylko do odczytu.
+- Kolejne warianty (v0.7): po dodaniu można wybrać inną opcję i dodać ją jako kolejną kartę; opcja już dodana → zwykłe sprawdzenie duplikatu („już jest”, „Dodaj mimo to”).
 
 ### F5. Ustawienia
 - Konto AnkiWeb (e-mail/hasło), klucz OpenAI, model, język bazowy, profile.
@@ -293,7 +294,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
-| 5. Iteracje ✅ | v0.2–v0.6 (plan niżej, wszystko wydane). Dalsze pomysły: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues) | Kolejne wersje ([wydania](#wydania)) |
+| 5. Iteracje ✅ | v0.2–v0.7 (plan niżej, wszystko wydane). Dalsze pomysły: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues) | Kolejne wersje ([wydania](#wydania)) |
 
 ### Plan fazy 5 (uzgodniony 2026-12-20)
 
@@ -308,6 +309,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | v0.5 ✅ | Historia tłumaczeń + wymowa (TTS) — z listy „Później” | — |
 | talie i profile ✅ | Nowa talia (6.2) i profile a konto (6.1) wydane w v0.4.1–v0.4.2 | U2 + backlog |
 | v0.6 ✅ | Share Extension (wariant A): tłumaczenie w okienku „Udostępnij”, wspólne dane aplikacji i rozszerzenia | decyzja autora |
+| v0.7 ✅ | Dopracowanie ekranu tłumaczenia (uwagi z testów na iPhonie): kolejne warianty, dolny przycisk, edycja notatki, pole wpisywania, motyw | uwagi autora |
 
 ### Wydania
 
@@ -330,6 +332,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.5.0 | `91778de` | Historia tłumaczeń, wymowa (TTS), wylogowanie usuwa też historię |
 | v0.6.0 | `2ea98ad` | Share Extension: tłumaczenie w okienku „Udostępnij”, wspólne dane (App Group, Keychain) |
 | v0.6.1 | `bb2b50b` | Poprawny zapis obcego wejścia na karcie źródła, w edycji i w historii |
+| v0.7.0 | `bd24957` | Dopracowany ekran tłumaczenia: kolejne warianty, nowy dolny przycisk, pola notatki od razu edytowalne, ✕ w polu, zwykły Enter, motyw, ptaszek na liście języków |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
@@ -422,9 +425,12 @@ Kod: `AnkiTranslator/AnkiTranslator/` (tylko aplikacja), `AnkiTranslator/Shared/
 | Element | Realizacja |
 |---|---|
 | Routing startowy | `RootView`: brak konta AnkiWeb → login; brak klucza OpenAI → klucz; brak profili (przy pierwszym uruchomieniu) → pierwszy profil; w przeciwnym razie tłumacz. Stan wynika z Keychain i SwiftData, nie z osobnego „kroku” |
-| Dane | Profile: SwiftData (`ProfileRecord` → wartość `LanguageProfile`); sekrety: Keychain; ustawienia (język bazowy, model, wybrany profil): `UserDefaults` (`AppSettings`) |
+| Dane | Profile: SwiftData (`ProfileRecord` → wartość `LanguageProfile`); sekrety: Keychain; ustawienia (język bazowy, model, wybrany profil, motyw): `UserDefaults` (`AppSettings`) |
+| Motyw (v0.7) | `AppSettings.appearance` (`Appearance`: systemowy / jasny / ciemny) → `preferredColorScheme` w `RootView` i w korzeniu rozszerzenia |
+| Dolny przycisk (v0.7) | `TranslatorActionButton`: duży `.glassProminent` (`controlSize(.large)`) w `safeAreaInset` bez tła paska; jeden przycisk na stany (Przetłumacz / Dodaj do Anki / Dodaj mimo to / Nowe tłumaczenie) — zmienia napis i kolor zamiast podmiany widoku. Gdy można dodać: obok okrągły szary „Nowe tłumaczenie” (ikona). Po dodaniu: tylko „Nowe tłumaczenie” na całą szerokość |
+| Pole wpisywania (v0.7) | Wielowierszowe `TextField` (zawija tekst), zwykły Return (nowa linia — `.onSubmit` nie działa w polu wielowierszowym); ✕ (`ClearInputButton`) czyści tekst |
 | View-modele (`@Observable`) | `AccountViewModel` (login, klucz), `ProfileEditorViewModel` (listy z AnkiWeb, mapowanie), `TranslatorViewModel` (tłumaczenie, duplikaty, dodanie); zależą od `AppServices` → atrapy w testach |
-| Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, podgląd notatki (edytowalny, 2 pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
+| Ekran tłumacza | Wynik na tym samym ekranie: pole wejściowe zastępuje kompaktowa karta źródła (dotknięcie = edycja), pod nią karta tłumaczenia (tłumaczenie, `meaning`, alternatywy z opisem), status duplikatu, notatka (2 pola edytowalne od razu, ponowne sprawdzenie duplikatu po wyjściu z pola), karta „Przykłady” i karta uwag (nagłówek `label` od modelu + tekst). Puste sekcje są ukryte |
 | Streaming | `TranslatorViewModel.translate` czyta `translateStream`: wynik pojawia się, gdy pola karty są kompletne (do tego czasu spinner na przycisku); wtedy startuje sprawdzenie duplikatu (osobne zadanie, nie czeka na koniec strumienia), a reszta opisu dopisuje się z animacją. Pod tłumaczeniem spinner do końca strumienia. Reset (✕, edycja źródła, zmiana profilu) w trakcie odrzuca resztę i zrywa żądanie. Błąd po polach karty: wynik zostaje, baner „Nie udało się pobrać pełnego opisu.” |
 | Opcje | Jedna lista w karcie tłumaczenia: pierwsza opcja modelu i alternatywy w stałej kolejności (`Translation.options`). Wybrana opcja jest rozwinięta (duże słowo, pełny opis, znacznik), pozostałe zwinięte (słowo + jedna linia opisu). Dotknięcie przesuwa tylko zaznaczenie (`Result.selectedIndex`), lista się nie zmienia; pole obce i bazowe notatki oraz sprawdzenie duplikatu podążają za wyborem (tekst źródłowy z `source` opcji, a gdy pusty — wspólny `source_normalized`). Nieaktywne do końca strumienia (lista jeszcze rośnie) i po dodaniu
 | Język obcy | `TranslatorViewModel.foreignLanguage` (zapamiętany w `AppSettings.foreignLanguageCode`, ostatnie: `recentLanguageCodes`, 5 sztuk); wybór: pasek „PL ⇄ [język]” → `LanguagePickerView` (ostatnie, wszystkie języki wg nazwy, wyszukiwanie; `Language.picker`). Zmiana języka czyści wynik, zostawia tekst. Po aktualizacji z v0.3 język pochodzi z wybranego wcześniej profilu. `canTranslate` nie wymaga profilu; `Result.profile` jest opcjonalny: bez profilu brak sprawdzania duplikatów, notatki i „Dodaj do Anki” — jest baner „Brak profilu dla języka” + „Utwórz profil” (`attachProfile` dołącza nowy profil do widocznego wyniku) |

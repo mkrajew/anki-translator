@@ -8,7 +8,7 @@
   Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
 </p>
 
-Status: **v0.6.1** (działa na iPhonie, instalacja przez Xcode). Od v0.6: tłumaczenie z okienka „Udostępnij” (Safari, Notatki, Wiadomości). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
+Status: **v0.7.0** (działa na iPhonie, instalacja przez Xcode). Od v0.6: tłumaczenie z okienka „Udostępnij” (Safari, Notatki, Wiadomości). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
 
 ## Co robi
 
@@ -99,7 +99,8 @@ AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest na
 | v0.5 | Historia tłumaczeń (wyszukiwanie, otwarcie bez zapytania, limit 500; usuwana przy wylogowaniu) i wymowa (głośnik przy tekście obcym, głos systemowy) | ✅ |
 | v0.6 | Tłumaczenie z okienka „Udostępnij” (Share Extension), wspólne dane aplikacji i rozszerzenia | ✅ |
 | v0.6.1 | Poprawny zapis obcego słowa na karcie źródła i w historii („priwiet” → „привет”) | ✅ |
-| Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
+| v0.7 | Kolejne warianty jako osobne karty, nowy dolny przycisk (Liquid Glass), pola notatki edytowalne od razu, ✕ w polu wpisywania, wybór motywu (jasny / ciemny) | ✅ |
+| Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight, widget, inne języki interfejsu, inni dostawcy modeli — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
 
 Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
 
