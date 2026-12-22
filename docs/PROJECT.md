@@ -447,6 +447,20 @@ Kod: `AnkiTranslator/AnkiTranslator/` (tylko aplikacja), `AnkiTranslator/Shared/
 | Share Extension (v0.6) | `AnkiTranslatorShare` (`com.apple.share-services`, reguła: tekst `public.plain-text`): `ShareViewController` hostuje `ShareView`; `ShareModel` (stan: ładowanie / gotowe / problem) wkłada tekst do `TranslatorViewModel`, tłumaczenie startuje od razu. Ekran składa te same widoki co aplikacja (`DirectionCard`, `DeckMenu`, `ResultSections`, `TranslatorActionButton`). `NoProfileChip` bez akcji (profile tylko w aplikacji). Baza i ustawienia z kontenera grupy (`SharedStorage`) |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
+### Warianty wyglądu (gałąź `warianty-wygladu`, wersja testowa)
+
+Jedna aplikacja, trzy wyglądy do porównania na iPhonie; ten sam view-model, dane i historia. Po wyborze: usunąć przełącznik (`AppLook`) i odrzucone warianty.
+
+| Element | Realizacja |
+|---|---|
+| Przełącznik | Ustawienia → Wygląd → „Wersja”: Obecna / Zakreślacz (A) / Talia (C); `AppSettings.look` → środowisko `\.look`. Zmiana działa od razu i zachowuje wynik na ekranie |
+| Zakres | Tłumacz, wynik, historia, ustawienia. Logowanie, wybór języka i rozszerzenie Udostępnij: obecny wygląd |
+| Kod | `AnkiTranslator/AnkiTranslator/Variants/`: `MarkerTranslator` (A), `DeckTranslator` (C), `LookHistory`, `LookSupport` (kolory, status, formularze). `TranslatorView` wybiera ekran i trzyma akcje (`TranslatorScreenContext`) |
+| A · Zakreślacz | Jedna strona bez kafli; zakreślenie (`MarkerRenderer`, `TextRenderer`) = trafia na kartę: wybrana opcja, pole notatki, wpis w historii |
+| C · Talia | Wynik to fiszka (obie strony edytowalne), pozostałe opcje wystają spod niej (powyżej 4: „Więcej opcji”), na dole cytrynowa talia; karta odwraca się po tłumaczeniu, a po dodaniu jej kopia wpada do talii |
+| Rozmiar słowa | `DisplaySize` (`AnkiCore`): mniejszy dla zdań i długich słów; rośnie z Dynamic Type do 1,35× |
+| Podgląd bez kont | `-FakeServices -FakeReady -look marker` (Debug): konto, profile i historia z atrap |
+
 ### Ograniczenia (stan v0.3)
 
 - (v0.6) Rozszerzenie nie było uruchamiane na iPhonie przez agenta (telefon offline); sprawdzono podpis, osadzenie w `.app` i testy logiki. Limit pamięci rozszerzeń (ok. 120 MB) — nie mierzony; rozszerzenie nie ładuje niczego poza widokiem, bazą i syntezatorem mowy.
