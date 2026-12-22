@@ -1,6 +1,7 @@
 import AnkiCore
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import AnkiTranslator
 
@@ -488,5 +489,18 @@ struct AppEnvironmentTests {
         let check = try await env.saveAPIKey("sk-123")
         #expect(check == .modelRejected(OpenAITranslationService.defaultModel))
         #expect(env.hasAPIKey)
+    }
+}
+
+@MainActor
+struct AppSettingsTests {
+    @Test func appearanceDefaultsToSystemAndPersists() {
+        let defaults = UserDefaults(suiteName: "AppSettingsTests-\(UUID())")!
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.appearance == .system)
+        #expect(settings.appearance.colorScheme == nil)
+        settings.appearance = .dark
+        #expect(AppSettings(defaults: defaults).appearance == .dark)
+        #expect(AppSettings(defaults: defaults).appearance.colorScheme == .dark)
     }
 }

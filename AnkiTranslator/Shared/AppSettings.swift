@@ -31,6 +31,10 @@ final class AppSettings {
     var onboardingCompleted: Bool {
         didSet { defaults.set(onboardingCompleted, forKey: Keys.onboardingCompleted) }
     }
+    /// Light / dark / follow the system; applied in the app and in the Share Extension.
+    var appearance: Appearance {
+        didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
+    }
 
     init(defaults: UserDefaults = SharedData.defaults()) {
         self.defaults = defaults
@@ -41,6 +45,7 @@ final class AppSettings {
         foreignLanguageCode = defaults.string(forKey: Keys.foreignLanguage) ?? ""
         recentLanguageCodes = defaults.stringArray(forKey: Keys.recentLanguages) ?? []
         onboardingCompleted = defaults.bool(forKey: Keys.onboardingCompleted)
+        appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
     }
 
     var baseLanguage: Language { .with(code: baseLanguageCode) }
@@ -65,5 +70,6 @@ final class AppSettings {
         static let recentLanguages = "recentLanguageCodes"
         static let selectedProfile = "selectedProfileID"
         static let onboardingCompleted = "onboardingCompleted"
+        static let appearance = "appearance"
     }
 }

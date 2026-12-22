@@ -11,15 +11,18 @@ struct ShareRootView: View {
     let close: () -> Void
 
     var body: some View {
-        if let container {
-            ShareView(environment: environment, model: model, loadText: loadText, close: close)
-                .modelContainer(container)
-        } else {
-            NavigationStack {
-                ShareProblemView(problem: .storageUnavailable)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Zamknij", action: close) } }
+        Group {
+            if let container {
+                ShareView(environment: environment, model: model, loadText: loadText, close: close)
+                    .modelContainer(container)
+            } else {
+                NavigationStack {
+                    ShareProblemView(problem: .storageUnavailable)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Zamknij", action: close) } }
+                }
             }
         }
+        .preferredColorScheme(environment.settings.appearance.colorScheme)
     }
 }
 

@@ -92,6 +92,13 @@ struct SettingsView: View {
                 } footer: {
                     Text("Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne.")
                 }
+                Section("Wygląd") {
+                    Picker(selection: $settings.appearance) {
+                        ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                    } label: {
+                        Label { Text("Motyw") } icon: { SettingsIcon(systemImage: "circle.lefthalf.filled", color: .gray) }
+                    }
+                }
                 Section {
                     ForEach(records) { record in
                         NavigationLink {
