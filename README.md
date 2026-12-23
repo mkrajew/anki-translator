@@ -8,7 +8,7 @@
   Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
 </p>
 
-Status: **v0.7.0** (działa na iPhonie, instalacja przez Xcode). Od v0.6: tłumaczenie z okienka „Udostępnij” (Safari, Notatki, Wiadomości). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
+Status: **v0.8.0** (instalacja przez Xcode). Od v0.8: drugi styl „Modern” i interfejs po angielsku. Od v0.6: tłumaczenie z okienka „Udostępnij” (Safari, Notatki, Wiadomości). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
 
 ## Co robi
 
@@ -26,6 +26,7 @@ Wpisujesz słowo, zwrot lub zdanie (opcjonalnie z kontekstem, np. „zamek w blu
 | Profile pól | Profil = język obcy + talia + typ notatki + mapowanie pól; aplikacja dopasowuje się do istniejących typów notatek (podpowiedź mapowania po nazwach pól) |
 | Historia | Udane tłumaczenia zapisane lokalnie (do 500), wyszukiwanie, otwarcie bez nowego zapytania do OpenAI, znacznik dodanej karty; usuwana przy wylogowaniu |
 | Wymowa | Głośnik przy tekście w języku obcym (opcje, przykłady, termin źródłowy), głos systemowy; ukryty, gdy brak głosu dla języka |
+| Dwa style | Basic (domyślny) i Modern, przełączane w Ustawieniach → Wygląd; „Udostępnij” zawsze Basic |
 | Język interfejsu | Polski lub angielski, według wybranego języka bazowego (polski → polski, każdy inny → angielski); zmiana od razu. Po instalacji językiem bazowym jest język iPhone’a |
 | Wybór modelu | Modele i poziom rozumowania OpenAI z listy w ustawieniach |
 | Sekrety | Hasło AnkiWeb, sesja i klucz OpenAI tylko w Keychain; własny klucz każdego użytkownika, brak serwera, brak analityki |
@@ -101,6 +102,7 @@ AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest na
 | v0.6 | Tłumaczenie z okienka „Udostępnij” (Share Extension), wspólne dane aplikacji i rozszerzenia | ✅ |
 | v0.6.1 | Poprawny zapis obcego słowa na karcie źródła i w historii („priwiet” → „привет”) | ✅ |
 | v0.7 | Kolejne warianty jako osobne karty, nowy dolny przycisk (Liquid Glass), pola notatki edytowalne od razu, ✕ w polu wpisywania, wybór motywu (jasny / ciemny) | ✅ |
+| v0.8 | Styl Modern, historia pokazuje dodany (albo ostatnio wybrany) wariant, interfejs po angielsku, język bazowy z języka iPhone’a przy nowej instalacji | ✅ |
 | Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight, widget, kolejne języki interfejsu, inni dostawcy modeli — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
 
 Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
