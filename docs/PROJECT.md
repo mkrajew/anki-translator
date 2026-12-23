@@ -305,7 +305,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | 2. UI/UX ✅ | Makieta ekranów: tłumacz, wynik, ustawienia/profile, pierwsze uruchomienie — [makieta](https://claude.ai/artifact/RMtTKRns1TaLCCgirzhAiw) | Zaakceptowany wygląd |
 | 3. Logika ✅ | `ProtoWire`, `AnkiWebClient`, `DuplicateDetector`, `TranslationService`, `KeychainStore` + testy (`swift test`, bez sieci) | Logika bez UI |
 | 4. MVP ✅ | UI SwiftUI + integracja ([instalacja](INSTALL.md), [architektura UI](#12-ui-faza-4)) | **v0.1 na iPhonie** |
-| 5. Iteracje ✅ | v0.2–v0.8 (plan niżej, wszystko wydane). Dalsze pomysły: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues) | Kolejne wersje ([wydania](#wydania)) |
+| 5. Iteracje ✅ | v0.2–v1.0 (plan niżej, wszystko wydane). Dalsze pomysły: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues) | Kolejne wersje ([wydania](#wydania)) |
 
 ### Plan fazy 5 (uzgodniony 2026-12-20)
 
@@ -322,6 +322,7 @@ Nauka/powtórki w aplikacji, edycja i usuwanie istniejących notatek, media, And
 | v0.6 ✅ | Share Extension (wariant A): tłumaczenie w okienku „Udostępnij”, wspólne dane aplikacji i rozszerzenia | decyzja autora |
 | v0.7 ✅ | Dopracowanie ekranu tłumaczenia (uwagi z testów na iPhonie): kolejne warianty, dolny przycisk, edycja notatki, pole wpisywania, motyw | uwagi autora |
 | v0.8 ✅ | Styl Modern (obok Basic), właściwy wariant w historii, interfejs PL/EN wg języka bazowego, domyślny język bazowy z iPhone’a | uwagi autora |
+| v1.0 ✅ | Pierwsza pełna wersja: ekran wyboru modelu, okno wylogowania | uwagi autora |
 
 ### Wydania
 
@@ -346,6 +347,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.6.1 | `bb2b50b` | Poprawny zapis obcego wejścia na karcie źródła, w edycji i w historii |
 | v0.7.0 | `bd24957` | Dopracowany ekran tłumaczenia: kolejne warianty, nowy dolny przycisk, pola notatki od razu edytowalne, ✕ w polu, zwykły Enter, motyw, ptaszek na liście języków |
 | v0.8.0 | `5edbba0` | Styl Modern, historia z dodanym/wybranym wariantem, interfejs po angielsku, język bazowy nowej instalacji z języka iPhone’a |
+| v1.0.0 | `f70a6fb` | Pierwsza pełna wersja: ekran wyboru modelu (nazwy, koszt, czas), nowe okno wylogowania |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
