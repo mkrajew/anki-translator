@@ -9,6 +9,7 @@ struct Marker2Translator: View {
     let context: TranslatorScreenContext
     let inputFocused: FocusState<Bool>.Binding
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .title) private var inputSize: CGFloat = 33
 
     private var showsResult: Bool { viewModel.result != nil }
 
@@ -82,11 +83,15 @@ struct Marker2Translator: View {
                         prompt: Text(verbatim: ""),
                         axis: .vertical
                     )
-                    .font(.title.weight(.semibold))
+                    .font(.system(size: inputSize, weight: .semibold))
                     .focused(inputFocused)
                     .frame(minHeight: 80, alignment: .topLeading)
                     .overlay(alignment: .topLeading) {
-                        InputPlaceholder(isShown: viewModel.input.isEmpty, color: MarkerPalette.secondary)
+                        InputPlaceholder(
+                            isShown: viewModel.input.isEmpty,
+                            color: MarkerPalette.secondary,
+                            font: .system(size: inputSize, weight: .semibold)
+                        )
                     }
                     // Always takes its place, so the text does not wrap anew with the first letter.
                     PlainIconButton("Wyczyść tekst", systemImage: "xmark.circle.fill") {
@@ -97,7 +102,7 @@ struct Marker2Translator: View {
                     .opacity(viewModel.input.isEmpty ? 0 : 1)
                     .disabled(viewModel.input.isEmpty)
                     .accessibilityHidden(viewModel.input.isEmpty)
-                    .padding(.top, -5)
+                    .padding(.top, -2)
                     .padding(.trailing, -12)
                 }
                 if viewModel.reversed {
@@ -165,6 +170,7 @@ private struct Marker2Result: View {
     /// Width of the answer block's content and of the buttons beside the chosen word: what is left is the word's.
     @State private var answerWidth: CGFloat = 0
     @State private var buttonsWidth: CGFloat = 88
+    @ScaledMetric(relativeTo: .title2) private var querySize: CGFloat = 25
     @Environment(SpeechController.self) private var speech
 
     /// Between the query, the answer, the card and the description.
@@ -175,13 +181,14 @@ private struct Marker2Result: View {
     var body: some View {
         if let result = viewModel.result {
             VStack(alignment: .leading, spacing: Self.partSpacing) {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 18) {
+                    // The text just typed stays at the top; everything else slides in under it.
                     query(result).fixedHeight().revealsInSequence(0)
-                    answer(result).fixedHeight().revealsInSequence(1)
+                    answer(result).fixedHeight().slidesIn(1)
                 }
-                card(result).fixedHeight().revealsInSequence(2)
-                if !result.translation.examples.isEmpty { examples(result).revealsInSequence(3) }
-                if !result.translation.notes.isEmpty { remarks(result.translation.notes).revealsInSequence(4) }
+                card(result).fixedHeight().slidesIn(2)
+                if !result.translation.examples.isEmpty { examples(result).slidesIn(3) }
+                if !result.translation.notes.isEmpty { remarks(result.translation.notes).slidesIn(4) }
                 if let message = viewModel.errorMessage { ErrorLine(message: message).padding(.horizontal, 8) }
             }
             .padding(.top, 4)
@@ -208,17 +215,22 @@ private struct Marker2Result: View {
                         Text("\(source.localizedName()) → \(target.localizedName())")
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(MarkerPalette.secondary)
-                        Text(result.displayedSource).font(.title3.weight(.medium)).multilineTextAlignment(.leading)
+                        Text(result.displayedSource)
+                            .font(.system(size: result.displayedSource.count > 80 ? querySize * 0.8 : querySize, weight: .semibold))
+                            .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "pencil").foregroundStyle(MarkerPalette.secondary)
+                    Image(systemName: "pencil")
+                        .foregroundStyle(MarkerPalette.secondary)
+                        .opacity(viewModel.hasAdded ? 0 : 1)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(viewModel.hasAdded)
-            .accessibilityHint("Edytuj tekst")
+            // Not `.disabled`: it would fade the text out right after adding.
+            .allowsHitTesting(!viewModel.hasAdded)
+            .accessibilityHint(viewModel.hasAdded ? "" : "Edytuj tekst")
             if result.reversed {
                 PlainSpeakButton(text: result.displayedSource, languageCode: result.foreign.code, id: "source")
                     .foregroundStyle(MarkerPalette.accent)
@@ -453,6 +465,41 @@ private extension View {
     /// Always as tall as the content. Without it a query of several lines made the stack squeeze the answer (its rows
     /// have only a minimum height), and the texts ran over each other.
     func fixedHeight() -> some View { fixedSize(horizontal: false, vertical: true) }
+
+    /// A part of the result driving in from below, `order` steps after the result appeared (at once when it comes
+    /// later, e.g. examples arriving while the answer streams).
+    func slidesIn(_ order: Int) -> some View { modifier(SlideIn(order: order)) }
+}
+
+/// Like `revealsInSequence`, but with a long way up. In the current look the shrinking input card pulls the tiles up;
+/// here nothing shrinks, so the parts travel themselves. With Reduce Motion they only fade in.
+private struct SlideIn: ViewModifier {
+    let order: Int
+    @Environment(\.revealSequenceStart) private var sequenceStart
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Fades in at the start of the way, so that the travel itself is seen.
+    @State private var isVisible = false
+    @State private var isInPlace = false
+    @State private var appearedAt = Date.now
+
+    private static let distance: CGFloat = 260
+    private static let stagger = 0.11
+
+    func body(content: Content) -> some View {
+        content
+            // Moves as one piece: the lines inside do not run ahead when a part above grows.
+            .geometryGroup()
+            .environment(\.revealTileStart, appearedAt)
+            .opacity(isVisible ? 1 : 0)
+            .offset(y: isInPlace || reduceMotion ? 0 : Self.distance)
+            .onAppear {
+                guard !isVisible else { return }
+                let elapsed = sequenceStart.map { Date.now.timeIntervalSince($0) } ?? .infinity
+                let delay = max(0, Double(order - 1) * Self.stagger - elapsed)
+                withAnimation(.easeOut(duration: reduceMotion ? 0.35 : 0.2).delay(delay)) { isVisible = true }
+                withAnimation(.spring(duration: 0.65, bounce: 0.1).delay(delay)) { isInPlace = true }
+            }
+    }
 }
 
 /// White (dark mode: raised) block on the grey ground.

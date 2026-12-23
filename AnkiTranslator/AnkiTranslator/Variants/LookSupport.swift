@@ -363,11 +363,12 @@ extension View {
 struct InputPlaceholder: View {
     let isShown: Bool
     let color: Color
+    var font = Font.title.weight(.semibold)
 
     var body: some View {
         if isShown {
             Text("Wpisz słowo, zwrot lub zdanie…")
-                .font(.title.weight(.semibold))
+                .font(font)
                 .foregroundStyle(color.opacity(0.75))
                 .fixedSize(horizontal: false, vertical: true)
                 .allowsHitTesting(false)
