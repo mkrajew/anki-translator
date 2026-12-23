@@ -4,6 +4,16 @@
     "" : {
       "shouldTranslate" : false
     },
+    "Czas jednego tłumaczenia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time of one translation"
+          }
+        }
+      }
+    },
     "·" : {
       "shouldTranslate" : false
     },
@@ -811,16 +821,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cost of 100 translations"
-          }
-        }
-      }
-    },
-    "Koszt 100 tłumaczeń i czas jednego. Wartości orientacyjne; opłaty nalicza OpenAI." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cost of 100 translations and time of one. Estimates; you are billed by OpenAI."
           }
         }
       }

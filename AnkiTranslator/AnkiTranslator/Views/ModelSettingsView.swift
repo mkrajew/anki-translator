@@ -89,14 +89,17 @@ struct ModelSettingsView: View {
                     ModelRow(id: id, isSelected: settings.model == id) { settings.model = id }
                 }
             } header: {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .lastTextBaseline) {
                     LookHeader("Model")
                     Spacer()
-                    Text("Koszt 100 tłumaczeń")
-                        .font(.footnote)
+                    // Legend of the right column, in the order and styles of the rows.
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Koszt 100 tłumaczeń")
+                            .foregroundStyle(look == .modern ? ModernPalette.text : .primary)
+                        Text("Czas jednego tłumaczenia")
+                    }
+                    .font(.footnote)
                 }
-            } footer: {
-                Text("Koszt 100 tłumaczeń i czas jednego. Wartości orientacyjne; opłaty nalicza OpenAI.")
             }
             if let option = OpenAIModels.option(for: settings.model) {
                 Section {
