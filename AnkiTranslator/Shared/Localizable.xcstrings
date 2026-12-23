@@ -100,6 +100,9 @@
     "Anuluj" : {
 
     },
+    "Basic" : {
+
+    },
     "Błąd sieci. Spróbuj ponownie." : {
       "localizations" : {
         "pl" : {
@@ -454,6 +457,9 @@
         }
       }
     },
+    "Modern" : {
+
+    },
     "Motyw" : {
 
     },
@@ -796,6 +802,9 @@
           }
         }
       }
+    },
+    "Styl" : {
+
     },
     "Systemowy" : {
 
