@@ -2,7 +2,8 @@ import AnkiCore
 import SwiftUI
 
 /// Variant A 2, "Zakreślacz 2": the highlighter of variant A, but the three parts are clearly apart: the query lies on
-/// the ground, the answer is a block, and the card is another block with its deck. The input keeps one text size.
+/// the ground, the answer is a block, and the card is another block with its deck. While typing, the whole screen is
+/// the text field, with one text size.
 struct Marker2Translator: View {
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
@@ -31,16 +32,30 @@ struct Marker2Translator: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .background(Marker2Palette.ground)
+        // White page while typing; the grey ground comes with the blocks of the result.
+        .background {
+            (showsResult ? Marker2Palette.ground : MarkerPalette.ground)
+                .ignoresSafeArea()
+                .animation(ResultMotion.screen(showingResult: showsResult), value: showsResult)
+        }
         .foregroundStyle(MarkerPalette.text)
         .safeAreaInset(edge: .bottom) {
-            TranslatorActionButton(
-                viewModel: viewModel,
-                onTranslate: context.translate,
-                onNewTranslation: context.startNew,
-                onAdd: context.add,
-                palette: AppLook.marker2.actionPalette
-            )
+            VStack(spacing: 10) {
+                if !showsResult {
+                    Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(MarkerPalette.secondary)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, 4)
+                }
+                TranslatorActionButton(
+                    viewModel: viewModel,
+                    onTranslate: context.translate,
+                    onNewTranslation: context.startNew,
+                    onAdd: context.add,
+                    palette: AppLook.marker2.actionPalette
+                )
+            }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
@@ -48,10 +63,17 @@ struct Marker2Translator: View {
 
     // MARK: Input
 
+    /// The whole page is the field.
     private var input: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            directionRow.padding(.horizontal, 8)
-            VStack(alignment: .leading, spacing: 8) {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+                .containerRelativeFrame(.vertical) { height, _ in max(height - 24, 0) }
+                .contentShape(Rectangle())
+                .onTapGesture { inputFocused.wrappedValue = true }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                directionRow
+                Separator().padding(.top, 6).padding(.bottom, 20)
                 HStack(alignment: .top, spacing: 4) {
                     // One size for the placeholder, the cursor and any length of text: longer text takes more lines.
                     TextField(
@@ -62,7 +84,7 @@ struct Marker2Translator: View {
                     )
                     .font(.title.weight(.semibold))
                     .focused(inputFocused)
-                    .frame(minHeight: 130, alignment: .topLeading)
+                    .frame(minHeight: 80, alignment: .topLeading)
                     .overlay(alignment: .topLeading) {
                         InputPlaceholder(isShown: viewModel.input.isEmpty, color: MarkerPalette.secondary)
                     }
@@ -78,26 +100,18 @@ struct Marker2Translator: View {
                     .padding(.top, -5)
                     .padding(.trailing, -12)
                 }
-                Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(MarkerPalette.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .modifier(Marker2Block())
-            // The whole block is the field.
-            .contentShape(Rectangle())
-            .onTapGesture { inputFocused.wrappedValue = true }
-            if viewModel.reversed {
-                Label("Słyszysz słowo, ale nie wiesz jak się pisze? Wpisz je fonetycznie w swoim języku, a aplikacja odtworzy zapis.", systemImage: "lightbulb")
-                    .font(.subheadline)
-                    .foregroundStyle(MarkerPalette.secondary)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 8)
-            }
-            if let message = viewModel.errorMessage {
-                ErrorLine(message: message).padding(.horizontal, 8).padding(.top, 8)
+                if viewModel.reversed {
+                    Label("Słyszysz słowo, ale nie wiesz jak się pisze? Wpisz je fonetycznie w swoim języku, a aplikacja odtworzy zapis.", systemImage: "lightbulb")
+                        .font(.subheadline)
+                        .foregroundStyle(MarkerPalette.secondary)
+                        .padding(.top, 24)
+                }
+                if let message = viewModel.errorMessage {
+                    ErrorLine(message: message).padding(.top, 24)
+                }
             }
         }
+        .padding(.horizontal, 8)
         .padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -162,10 +176,10 @@ private struct Marker2Result: View {
         if let result = viewModel.result {
             VStack(alignment: .leading, spacing: Self.partSpacing) {
                 VStack(alignment: .leading, spacing: 14) {
-                    query(result).revealsInSequence(0)
-                    answer(result).revealsInSequence(1)
+                    query(result).fixedHeight().revealsInSequence(0)
+                    answer(result).fixedHeight().revealsInSequence(1)
                 }
-                card(result).revealsInSequence(2)
+                card(result).fixedHeight().revealsInSequence(2)
                 if !result.translation.examples.isEmpty { examples(result).revealsInSequence(3) }
                 if !result.translation.notes.isEmpty { remarks(result.translation.notes).revealsInSequence(4) }
                 if let message = viewModel.errorMessage { ErrorLine(message: message).padding(.horizontal, 8) }
@@ -256,45 +270,40 @@ private struct Marker2Result: View {
 
     private func optionRow(_ option: Alternative, index: Int, result: TranslatorViewModel.Result, isOnly: Bool) -> some View {
         let isSelected = index == result.selectedIndex
-        return VStack(alignment: .leading, spacing: isSelected ? 10 : 0) {
-            HStack(spacing: 0) {
-                Button {
-                    Task { await viewModel.selectOption(at: index) }
-                } label: {
-                    VStack(alignment: .leading, spacing: isSelected ? 8 : 1) {
-                        MarkedText(option.text, isMarked: isSelected)
-                            .modifier(FittingFont(
-                                text: option.text,
-                                isSelected: isSelected,
-                                width: answerWidth == 0 ? 0 : answerWidth - buttonsWidth + Self.buttonOverhang - 8
-                            ))
-                            .fixedSize(horizontal: false, vertical: true)
-                        if !option.meaning.isEmpty {
-                            Text(option.meaning)
-                                .font(isSelected ? .body : .subheadline)
-                                .foregroundStyle(isSelected ? MarkerPalette.text : MarkerPalette.secondary)
-                        }
-                    }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .allowsHitTesting(!(isOnly || viewModel.isTranslating))
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                Group {
-                    if isSelected {
-                        chosenButtons(text: option.text, index: index, result: result)
-                    } else if !result.reversed {
-                        PlainSpeakButton(text: option.text, languageCode: result.foreign.code, id: "option-\(index)")
+        return HStack(spacing: 0) {
+            Button {
+                Task { await viewModel.selectOption(at: index) }
+            } label: {
+                VStack(alignment: .leading, spacing: isSelected ? 8 : 1) {
+                    MarkedText(option.text, isMarked: isSelected)
+                        .modifier(FittingFont(
+                            text: option.text,
+                            isSelected: isSelected,
+                            width: answerWidth == 0 ? 0 : answerWidth - buttonsWidth + Self.buttonOverhang - 8
+                        ))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !option.meaning.isEmpty {
+                        Text(option.meaning)
+                            .font(isSelected ? .body : .subheadline)
+                            .foregroundStyle(isSelected ? MarkerPalette.text : MarkerPalette.secondary)
                     }
                 }
-                .foregroundStyle(MarkerPalette.accent)
-                .padding(.trailing, -Self.buttonOverhang)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            if isSelected, let status = CardStatus(viewModel) {
-                CardStatusLine(status: status, success: MarkerPalette.success, warning: MarkerPalette.warning, secondary: MarkerPalette.secondary)
+            .buttonStyle(.plain)
+            .allowsHitTesting(!(isOnly || viewModel.isTranslating))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            Group {
+                if isSelected {
+                    chosenButtons(text: option.text, index: index, result: result)
+                } else if !result.reversed {
+                    PlainSpeakButton(text: option.text, languageCode: result.foreign.code, id: "option-\(index)")
+                }
             }
+            .foregroundStyle(MarkerPalette.accent)
+            .padding(.trailing, -Self.buttonOverhang)
         }
         .padding(.vertical, isSelected ? 14 : 9)
     }
@@ -319,6 +328,11 @@ private struct Marker2Result: View {
             .padding(.horizontal, 8)
             if let profile = result.profile {
                 fields(profile).modifier(Marker2Block(vertical: 4))
+                if let status = CardStatus(viewModel) {
+                    CardStatusLine(status: status, success: MarkerPalette.success, warning: MarkerPalette.warning, secondary: MarkerPalette.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 4)
+                }
             } else {
                 noProfile(result.foreign).modifier(Marker2Block())
             }
@@ -434,6 +448,12 @@ private struct Marker2Result: View {
 }
 
 // MARK: - Pieces
+
+private extension View {
+    /// Always as tall as the content. Without it a query of several lines made the stack squeeze the answer (its rows
+    /// have only a minimum height), and the texts ran over each other.
+    func fixedHeight() -> some View { fixedSize(horizontal: false, vertical: true) }
+}
 
 /// White (dark mode: raised) block on the grey ground.
 private struct Marker2Block: ViewModifier {
