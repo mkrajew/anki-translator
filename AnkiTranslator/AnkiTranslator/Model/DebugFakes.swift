@@ -8,10 +8,15 @@ enum DebugFakes {
     /// `-FakeReady` (with `-FakeServices`): signed in, with a profile and some history, to get straight to the screens.
     static var isReady: Bool { ProcessInfo.processInfo.arguments.contains("-FakeReady") }
 
+    /// `-FakeInput <text>`: translates the text right after the start.
+    static var initialInput: String? {
+        AppEnvironment.usesFakeServices ? UserDefaults.standard.string(forKey: "FakeInput") : nil
+    }
+
     static func seed(_ context: ModelContext) {
         guard isReady else { return }
         let mapping = FieldMapping(fieldNames: ["Foreign", "Polish"], foreignField: "Foreign", translationField: "Polish")
-        for (index, deck) in [("ru", "Русский"), ("en", "English")].enumerated() {
+        for (index, deck) in [("ru", "Русский"), ("ru", "Slang::Русский"), ("en", "English")].enumerated() {
             let profile = LanguageProfile(
                 id: UUID(), languageCode: deck.0, deckID: Int64(10 + index), deckName: deck.1,
                 notetypeID: 1, notetypeName: "Language", mapping: mapping
@@ -150,6 +155,20 @@ enum DebugFakes {
                         Example(text: "Где находится касса?", translation: "Gdzie jest kasa?"),
                         Example(text: "У меня нет бабок.", translation: "Nie mam kasy."),
                     ]
+                )
+            }
+            if request.text.lowercased().hasPrefix("spoko") {
+                return Translation(
+                    sourceNormalized: "spoko",
+                    translation: "нормально",
+                    meaning: "w porządku, spoko",
+                    alternatives: [
+                        Alternative(text: "здравствуйте", meaning: "długie słowo do testu"),
+                        Alternative(text: "достопримечательность", meaning: "bardzo długie słowo do testu"),
+                        Alternative(text: "всё в порядке", meaning: "neutralnie: wszystko w porządku"),
+                    ],
+                    examples: [Example(text: "Всё нормально.", translation: "Wszystko spoko.")],
+                    notes: [TranslationNote(label: "Uwaga", text: "«Нормально» to w rosyjskim także odpowiedź na „jak leci?”.")]
                 )
             }
             if request.text.count > 25 {

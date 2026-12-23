@@ -177,7 +177,7 @@ private struct ProfileRow: View {
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 30, height: 30)
                 .background(Color.accentColor.opacity(0.12), in: Circle())
-        case .marker:
+        case .marker, .marker2:
             code.font(.subheadline.bold()).foregroundStyle(MarkerPalette.accent).frame(minWidth: 30)
         case .deck:
             // A small card on the lemon deck.

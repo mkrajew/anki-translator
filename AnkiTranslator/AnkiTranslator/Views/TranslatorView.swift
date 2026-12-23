@@ -82,6 +82,12 @@ struct TranslatorView: View {
                 if let selected { chooseLanguage(selected.profile.language) }
             }
             fixForeignLanguageIfEqualToBase()
+            #if DEBUG
+            if let text = DebugFakes.initialInput, viewModel.input.isEmpty, viewModel.result == nil {
+                viewModel.input = text
+                translate()
+            }
+            #endif
         }
         .onChange(of: env.settings.baseLanguageCode) { fixForeignLanguageIfEqualToBase() }
         .onChange(of: profile) { _, new in
@@ -90,6 +96,9 @@ struct TranslatorView: View {
             // A profile created from the "no profile" banner joins the translation that is already on screen.
             if let new, let result = viewModel.result, result.profile == nil {
                 Task { await viewModel.attachProfile(new) }
+            } else if look == .marker2, let new, viewModel.result?.foreign.code == new.languageCode {
+                // Here the deck belongs to the card: another deck does not concern the translation.
+                Task { await viewModel.changeProfile(to: new) }
             } else {
                 viewModel.resetResult()
             }
@@ -108,6 +117,7 @@ struct TranslatorView: View {
         switch look {
         case .current: currentScreen
         case .marker: MarkerTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
+        case .marker2: Marker2Translator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
         case .deck: DeckTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
         }
     }

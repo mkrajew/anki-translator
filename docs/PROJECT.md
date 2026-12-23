@@ -449,17 +449,18 @@ Kod: `AnkiTranslator/AnkiTranslator/` (tylko aplikacja), `AnkiTranslator/Shared/
 
 ### Warianty wyglądu (gałąź `warianty-wygladu`, wersja testowa)
 
-Jedna aplikacja, trzy wyglądy do porównania na iPhonie; ten sam view-model, dane i historia. Po wyborze: usunąć przełącznik (`AppLook`) i odrzucone warianty.
+Jedna aplikacja, cztery wyglądy do porównania na iPhonie; ten sam view-model, dane i historia. Po wyborze: usunąć przełącznik (`AppLook`) i odrzucone warianty.
 
 | Element | Realizacja |
 |---|---|
-| Przełącznik | Ustawienia → Wygląd → „Wersja”: Obecna / Zakreślacz (A) / Talia (C); `AppSettings.look` → środowisko `\.look`. Zmiana działa od razu i zachowuje wynik na ekranie |
+| Przełącznik | Ustawienia → Wygląd → „Wersja”: Obecna / Zakreślacz (A) / Zakreślacz 2 (A po uwagach) / Talia (C); `AppSettings.look` → środowisko `\.look`. Zmiana działa od razu i zachowuje wynik na ekranie |
 | Zakres | Tłumacz, wynik, historia, ustawienia. Logowanie, wybór języka i rozszerzenie Udostępnij: obecny wygląd |
 | Kod | `AnkiTranslator/AnkiTranslator/Variants/`: `MarkerTranslator` (A), `DeckTranslator` (C), `LookHistory`, `LookSupport` (kolory, status, formularze). `TranslatorView` wybiera ekran i trzyma akcje (`TranslatorScreenContext`) |
 | A · Zakreślacz | Jedna strona bez kafli; zakreślenie (`MarkerRenderer`, `TextRenderer`) = trafia na kartę: wybrana opcja, pole notatki, wpis w historii |
+| A 2 · Zakreślacz 2 (2026-12-23) | `Marker2Translator`: szare tło i osobne bloki (zapytanie na tle, odpowiedź, fiszka); talia w nagłówku fiszki, zmiana talii zostawia tłumaczenie i ponawia sprawdzenie duplikatu (`changeProfile`, tylko w tej wersji); stały rozmiar tekstu przy wpisywaniu; długie słowo zmniejsza się do szerokości wiersza (`FittingFont`). Zakreślacz (A) bez zmian |
 | C · Talia | Wynik to fiszka (obie strony edytowalne), pozostałe opcje wystają spod niej (powyżej 4: „Więcej opcji”), na dole cytrynowa talia; karta odwraca się po tłumaczeniu, a po dodaniu jej kopia wpada do talii |
 | Rozmiar słowa | `DisplaySize` (`AnkiCore`): mniejszy dla zdań i długich słów; rośnie z Dynamic Type do 1,35× |
-| Podgląd bez kont | `-FakeServices -FakeReady -look marker` (Debug): konto, profile i historia z atrap |
+| Podgląd bez kont | `-FakeServices -FakeReady -look marker` (Debug): konto, profile i historia z atrap; `-FakeInput spoko` od razu tłumaczy |
 
 ### Ograniczenia (stan v0.3)
 

@@ -260,6 +260,17 @@ final class TranslatorViewModel {
         await checkDuplicates()
     }
 
+    /// Another deck (or note type) for the translation on screen: the translation, the chosen option and the edited
+    /// fields stay, only the duplicate check runs again. A card just added can then go to the other deck too.
+    func changeProfile(to profile: LanguageProfile) async {
+        guard var current = result, !isAdding, current.profile != profile,
+              current.foreign.code == profile.languageCode else { return }
+        current.profile = profile
+        result = current
+        hasAdded = false
+        await checkDuplicates()
+    }
+
     /// After editing the note fields: recheck when the foreign text changed.
     func commitEdits() async {
         guard result?.profile != nil, !hasAdded, foreignText != checkedForeignText else { return }

@@ -64,7 +64,7 @@ struct HistoryView: View {
     private func rowContent(_ entry: HistoryEntry) -> some View {
         switch look {
         case .current: HistoryRow(entry: entry)
-        case .marker: MarkerHistoryRow(entry: entry)
+        case .marker, .marker2: MarkerHistoryRow(entry: entry)
         case .deck: DeckHistoryRow(entry: entry)
         }
     }
@@ -74,7 +74,7 @@ struct HistoryView: View {
         switch look {
         case .current:
             rowList
-        case .marker:
+        case .marker, .marker2:
             rowList
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)

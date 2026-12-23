@@ -97,7 +97,7 @@ struct HistoryRowSurface: ViewModifier {
         switch look {
         case .current:
             content
-        case .marker:
+        case .marker, .marker2:
             content
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 4, leading: 24, bottom: 4, trailing: 24))
@@ -120,6 +120,8 @@ struct HistoryBackground: ViewModifier {
             content
         case .marker:
             content.background(MarkerPalette.ground)
+        case .marker2:
+            content.background(Marker2Palette.ground)
         case .deck:
             // White title, icons and search field on the blue ground; the cards keep their own colours.
             content

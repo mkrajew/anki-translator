@@ -41,6 +41,15 @@ enum MarkerPalette {
     static let warning = Color(light: 0xA84300, dark: 0xFFB35C)
 }
 
+/// Variant A 2: the colours of variant A, with blocks that stand out from the ground (more so in dark mode).
+enum Marker2Palette {
+    static let ground = Color(light: 0xECEFF4, dark: 0x06080C)
+    static let block = Color(light: 0xFFFFFF, dark: 0x20262F)
+    static let separator = Color(light: 0xDDE2EA, dark: 0x3A424F)
+    /// Between rows lying directly on the ground.
+    static let groundSeparator = Color(light: 0xD0D6E0, dark: 0x2B313B)
+}
+
 /// Variant C: the app icon opened up. Blue ground, white cards, the lemon deck.
 enum DeckPalette {
     static let ground = Color(light: 0x1F63D2, dark: 0x0A1C3B)
@@ -68,7 +77,7 @@ extension AppLook {
     var accent: Color? {
         switch self {
         case .current: nil
-        case .marker: MarkerPalette.accent
+        case .marker, .marker2: MarkerPalette.accent
         case .deck: DeckPalette.accent
         }
     }
@@ -82,6 +91,7 @@ extension AppLook {
         switch self {
         case .current: nil
         case .marker: MarkerPalette.ground
+        case .marker2: Marker2Palette.ground
         case .deck: DeckPalette.form
         }
     }
@@ -90,6 +100,7 @@ extension AppLook {
         switch self {
         case .current: nil
         case .marker: MarkerPalette.surface
+        case .marker2: Marker2Palette.block
         case .deck: DeckPalette.formRow
         }
     }
@@ -99,7 +110,7 @@ extension AppLook {
         switch self {
         case .current:
             nil
-        case .marker:
+        case .marker, .marker2:
             ActionPalette(
                 translate: .init(fill: MarkerPalette.button, text: .white),
                 add: .init(fill: MarkerPalette.button, text: .white),
@@ -163,7 +174,7 @@ struct LookHeader: View {
     var body: some View {
         switch look {
         case .current: Text(title)
-        case .marker: Text(title).font(.title3.bold()).foregroundStyle(MarkerPalette.text)
+        case .marker, .marker2: Text(title).font(.title3.bold()).foregroundStyle(MarkerPalette.text)
         case .deck: Text(title).font(.headline.weight(.heavy)).foregroundStyle(DeckPalette.text)
         }
     }

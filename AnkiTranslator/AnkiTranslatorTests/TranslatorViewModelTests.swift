@@ -527,4 +527,28 @@ struct TranslatorViewModelTests {
         ))
         #expect(viewModel.result?.profile == .russian)
     }
+
+    @Test func changingTheDeckKeepsTheTranslationAndRechecks() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        viewModel.baseText = "lotnisko, port"
+        await viewModel.add()
+        #expect(viewModel.hasAdded)
+        var other = LanguageProfile.russian
+        other.id = UUID()
+        other.deckID = 20
+        other.deckName = "Slang"
+        await viewModel.changeProfile(to: other)
+        #expect(viewModel.result?.profile == other)
+        #expect(viewModel.baseText == "lotnisko, port")
+        #expect(services.anki.duplicateQueries.last?.deck == "Slang")
+        #expect(!viewModel.hasAdded)
+        await viewModel.add()
+        #expect(services.anki.added.last?.deckID == 20)
+        // A profile of another language does not fit this translation.
+        var german = other
+        german.languageCode = "de"
+        await viewModel.changeProfile(to: german)
+        #expect(viewModel.result?.profile == other)
+    }
 }
