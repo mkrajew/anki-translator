@@ -11,33 +11,44 @@ struct Marker2Translator: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var inputSize: CGFloat = 33
 
+    /// How the result is being left; read by the transitions when they start.
+    @State private var exit = ResultExit()
+
     private var showsResult: Bool { viewModel.result != nil }
+
+    private func startNew() {
+        exit.begin(newTranslation: true)
+        context.startNew()
+    }
 
     var body: some View {
         ScrollView {
             ZStack(alignment: .top) {
-                if showsResult {
-                    Marker2Result(viewModel: viewModel, context: context)
+                // Always there: its parts come and go one by one, each with its own transition.
+                Marker2Result(viewModel: viewModel, context: context, exit: exit, onStartNew: startNew)
+                if !showsResult {
+                    input
                         .transition(AsymmetricTransition(
-                            insertion: IdentityTransition(),
+                            insertion: InputArrives(exit: exit, reduceMotion: reduceMotion),
                             removal: BlurReveal(rises: false, reduceMotion: reduceMotion)
                         ))
-                } else {
-                    input
-                        .transition(BlurReveal(rises: false, reduceMotion: reduceMotion))
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .top)
             .animation(ResultMotion.screen(showingResult: showsResult), value: showsResult)
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in exit.scrolled = new }
+        .onChange(of: showsResult) { _, shown in if shown { exit.reset() } }
         // White page while typing; the grey ground comes with the blocks of the result.
         .background {
             (showsResult ? Marker2Palette.ground : MarkerPalette.ground)
                 .ignoresSafeArea()
-                .animation(ResultMotion.screen(showingResult: showsResult), value: showsResult)
+                // Going back it waits until the blocks are on their way down: white blocks on white would vanish.
+                .animation(showsResult ? ResultMotion.forward : .smooth(duration: 0.3).delay(0.22), value: showsResult)
         }
         .foregroundStyle(MarkerPalette.text)
         .safeAreaInset(edge: .bottom) {
@@ -52,7 +63,7 @@ struct Marker2Translator: View {
                 TranslatorActionButton(
                     viewModel: viewModel,
                     onTranslate: context.translate,
-                    onNewTranslation: context.startNew,
+                    onNewTranslation: startNew,
                     onAdd: context.add,
                     palette: AppLook.marker2.actionPalette
                 )
@@ -165,8 +176,11 @@ struct Marker2Translator: View {
 private struct Marker2Result: View {
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
+    let exit: ResultExit
+    let onStartNew: () -> Void
     @FocusState private var focusedField: String?
-    @State private var revealStart = Date.now
+    @State private var clock = RevealClock()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Width of the answer block's content and of the buttons beside the chosen word: what is left is the word's.
     @State private var answerWidth: CGFloat = 0
     @State private var buttonsWidth: CGFloat = 88
@@ -179,28 +193,46 @@ private struct Marker2Result: View {
     private static let buttonOverhang: CGFloat = 12
 
     var body: some View {
-        if let result = viewModel.result {
-            VStack(alignment: .leading, spacing: Self.partSpacing) {
-                VStack(alignment: .leading, spacing: 18) {
-                    // The text just typed stays at the top; everything else slides in under it.
-                    query(result).fixedHeight().revealsInSequence(0)
-                    answer(result).fixedHeight().slidesIn(1)
-                }
+        let result = viewModel.result
+        VStack(alignment: .leading, spacing: Self.partSpacing) {
+            if let result {
+                // The text just typed stays at the top; everything else slides in under it.
+                query(result).fixedHeight().revealsInSequence(0)
+                    .padding(.bottom, 18 - Self.partSpacing)
+                    .transition(leaving(QueryLeaves(exit: exit, reduceMotion: reduceMotion)))
+                answer(result).fixedHeight().slidesIn(1)
+                    .id(result.historyKey)
+                    .transition(leaving(SlideDown(step: 2, exit: exit, reduceMotion: reduceMotion)))
                 card(result).fixedHeight().slidesIn(2)
-                if !result.translation.examples.isEmpty { examples(result).slidesIn(3) }
-                if !result.translation.notes.isEmpty { remarks(result.translation.notes).slidesIn(4) }
-                if let message = viewModel.errorMessage { ErrorLine(message: message).padding(.horizontal, 8) }
+                    .id(result.historyKey + "card")
+                    .transition(leaving(SlideDown(step: 1, exit: exit, reduceMotion: reduceMotion)))
+                description(result)
+                    .transition(leaving(SlideDown(step: 0, exit: exit, reduceMotion: reduceMotion)))
             }
-            .padding(.top, 4)
-            .id(result.historyKey)
-            .environment(\.revealSequenceStart, revealStart)
-            .onChange(of: result.historyKey) { revealStart = .now }
-            .animation(.snappy, value: result.translation)
-            .animation(.snappy, value: result.selectedIndex)
-            .animation(.snappy, value: CardStatus(viewModel))
-            .sensoryFeedback(.selection, trigger: result.selectedIndex)
-            .onDisappear { speech.stop() }
         }
+        .padding(.top, 4)
+        // Full width also when empty: otherwise the page collapses while the blocks are still leaving.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.revealSequenceStart, clock.start(for: result?.historyKey))
+        .animation(.snappy, value: result?.translation)
+        .animation(.snappy, value: result?.selectedIndex)
+        .animation(.snappy, value: CardStatus(viewModel))
+        .sensoryFeedback(.selection, trigger: result?.selectedIndex) { old, new in old != nil && new != nil }
+        .onChange(of: result == nil) { _, isGone in if isGone { speech.stop() } }
+    }
+
+    /// The parts bring themselves in (`slidesIn`); only leaving is a transition.
+    private func leaving(_ removal: some Transition) -> some Transition {
+        AsymmetricTransition(insertion: IdentityTransition(), removal: removal)
+    }
+
+    private func description(_ result: TranslatorViewModel.Result) -> some View {
+        VStack(alignment: .leading, spacing: Self.partSpacing) {
+            if !result.translation.examples.isEmpty { examples(result).slidesIn(3) }
+            if !result.translation.notes.isEmpty { remarks(result.translation.notes).slidesIn(4) }
+            if let message = viewModel.errorMessage { ErrorLine(message: message).padding(.horizontal, 8) }
+        }
+        .id(result.historyKey + "description")
     }
 
     // MARK: Query
@@ -209,7 +241,10 @@ private struct Marker2Result: View {
         let source = result.reversed ? result.foreign : viewModel.baseLanguage
         let target = result.reversed ? viewModel.baseLanguage : result.foreign
         return HStack(spacing: 0) {
-            Button { viewModel.editInput() } label: {
+            Button {
+                exit.begin(newTranslation: false)
+                viewModel.editInput()
+            } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(source.localizedName()) → \(target.localizedName())")
@@ -235,7 +270,7 @@ private struct Marker2Result: View {
                 PlainSpeakButton(text: result.displayedSource, languageCode: result.foreign.code, id: "source")
                     .foregroundStyle(MarkerPalette.accent)
             }
-            PlainIconButton("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: context.startNew)
+            PlainIconButton("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: onStartNew)
                 .foregroundStyle(MarkerPalette.secondary)
                 .padding(.trailing, -Self.buttonOverhang)
                 .disabled(viewModel.isAdding)
@@ -499,6 +534,97 @@ private struct SlideIn: ViewModifier {
                 withAnimation(.easeOut(duration: reduceMotion ? 0.35 : 0.2).delay(delay)) { isVisible = true }
                 withAnimation(.spring(duration: 0.65, bounce: 0.1).delay(delay)) { isInPlace = true }
             }
+    }
+}
+
+// MARK: Leaving the result
+
+/// Which way out was taken. A plain object, not state: a view being removed keeps its last transition value, but the
+/// transition reads this when it runs.
+private final class ResultExit {
+    private(set) var isNewTranslation = false
+    /// How far the page is scrolled now.
+    var scrolled: CGFloat = 0
+    /// How far it was when leaving: the shorter page jumps to its top, so the leaving parts make up for it.
+    private(set) var jump: CGFloat = 0
+
+    func begin(newTranslation: Bool) {
+        isNewTranslation = newTranslation
+        jump = max(scrolled, 0)
+    }
+
+    func reset() { jump = 0 }
+}
+
+private extension View {
+    /// Keeps a leaving part where it was on the screen when the page jumps to its top (at once, not animated).
+    func holdsPlace(_ exit: ResultExit, phase: TransitionPhase) -> some View {
+        offset(y: phase == .didDisappear ? -exit.jump : 0)
+            .animation(nil, value: phase)
+            // Without a group both offsets add up to one position, and this one would stop the way down too.
+            .geometryGroup()
+    }
+}
+
+/// When the result on screen appeared (`revealSequenceStart` for its parts); a new one starts with every result.
+private final class RevealClock {
+    private var key: String?
+    private var started = Date.now
+
+    func start(for key: String?) -> Date {
+        if key != self.key {
+            self.key = key
+            started = .now
+        }
+        return started
+    }
+}
+
+/// The way back of `SlideIn`: the block drops below the screen, the lowest one first.
+private struct SlideDown: Transition {
+    /// 0 leaves first.
+    let step: Int
+    let exit: ResultExit
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .holdsPlace(exit, phase: phase)
+            .offset(y: phase.isIdentity || reduceMotion ? 0 : 900 + exit.jump)
+            .opacity(phase.isIdentity || !reduceMotion ? 1 : 0)
+            .animation(reduceMotion ? .default : .smooth(duration: 0.55).delay(Double(step) * 0.05), value: phase)
+    }
+}
+
+/// Editing: the text grows towards its place in the field. New translation: it floats away upwards.
+private struct QueryLeaves: Transition {
+    let exit: ResultExit
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let isLeaving = !phase.isIdentity
+        let moves = isLeaving && !reduceMotion
+        return content
+            .holdsPlace(exit, phase: phase)
+            .scaleEffect(moves && !exit.isNewTranslation ? 1.3 : 1, anchor: .topLeading)
+            .offset(y: moves ? (exit.isNewTranslation ? -70 : 52) : 0)
+            .opacity(isLeaving ? 0 : 1)
+            .animation(.smooth(duration: exit.isNewTranslation ? 0.35 : 0.3), value: phase)
+    }
+}
+
+/// Editing: the page comes with the text, from slightly above. New translation: the empty page fades in where the old
+/// text has just left.
+private struct InputArrives: Transition {
+    let exit: ResultExit
+    let reduceMotion: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let isHidden = !phase.isIdentity
+        content
+            .offset(y: isHidden && !exit.isNewTranslation && !reduceMotion ? -40 : 0)
+            .opacity(isHidden ? 0 : 1)
+            .animation(.smooth(duration: 0.35).delay(exit.isNewTranslation ? 0.2 : 0.05), value: phase)
     }
 }
 
