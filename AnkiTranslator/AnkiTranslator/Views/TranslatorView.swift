@@ -49,11 +49,9 @@ struct TranslatorView: View {
                     Button("Ustawienia", systemImage: "gearshape") { showSettings = true }
                 }
             }
-            // White title and icons on the blue ground.
-            .toolbarColorScheme(look == .deck ? .dark : nil, for: .navigationBar)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView().lookTheme(look)
+            SettingsView().tint(look.accent)
         }
         .sheet(isPresented: $showLanguagePicker) {
             LanguagePickerView(
@@ -63,15 +61,14 @@ struct TranslatorView: View {
                 withProfile: Set(records.map(\.languageCode)),
                 onSelect: chooseLanguage
             )
-            .lookTheme(look)
+            .tint(look.accent)
         }
         .sheet(isPresented: $showHistory) {
-            HistoryView(baseLanguage: viewModel.baseLanguage, onSelect: openFromHistory).lookTheme(look)
+            HistoryView(baseLanguage: viewModel.baseLanguage, onSelect: openFromHistory).tint(look.accent)
         }
         .sheet(item: $profileLanguage) { language in
-            NewProfileSheet(language: language).lookTheme(look)
+            NewProfileSheet(language: language).tint(look.accent)
         }
-        .fontDesign(look.fontDesign)
         .environment(env.speech)
         .environment(\.look, look)
         .task {
@@ -96,29 +93,26 @@ struct TranslatorView: View {
             // A profile created from the "no profile" banner joins the translation that is already on screen.
             if let new, let result = viewModel.result, result.profile == nil {
                 Task { await viewModel.attachProfile(new) }
-            } else if look == .marker2, let new, viewModel.result?.foreign.code == new.languageCode {
+            } else if look == .modern, let new, viewModel.result?.foreign.code == new.languageCode {
                 // Here the deck belongs to the card: another deck does not concern the translation.
                 Task { await viewModel.changeProfile(to: new) }
             } else {
                 viewModel.resetResult()
             }
         }
-        // In the deck look the card has to land in the deck first (`DeckTranslator`).
-        .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added && look != .deck }
+        .sensoryFeedback(.success, trigger: viewModel.hasAdded) { _, added in added }
         // A light tap when the result appears.
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.6), trigger: viewModel.result != nil) { _, shown in shown }
     }
 
     // MARK: Looks
 
-    /// The same view model and actions in every look, so switching keeps the translation on screen.
+    /// The same view model and actions in both looks, so switching keeps the translation on screen.
     @ViewBuilder
     private var screen: some View {
         switch look {
-        case .current: currentScreen
-        case .marker: MarkerTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
-        case .marker2: Marker2Translator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
-        case .deck: DeckTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
+        case .basic: basicScreen
+        case .modern: ModernTranslator(viewModel: viewModel, context: screenContext, inputFocused: $inputFocused)
         }
     }
 
@@ -137,7 +131,7 @@ struct TranslatorView: View {
         )
     }
 
-    private var currentScreen: some View {
+    private var basicScreen: some View {
         ScrollView {
             VStack(spacing: 14) {
                 if let profile {

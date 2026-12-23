@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "pl",
   "strings" : {
+    "" : {
+
+    },
     "·" : {
 
     },
@@ -281,6 +284,12 @@
         }
       }
     },
+    "Edytuj tekst" : {
+
+    },
+    "Fiszka" : {
+
+    },
     "Gotowe" : {
       "localizations" : {
         "pl" : {
@@ -339,6 +348,9 @@
           }
         }
       }
+    },
+    "Już masz to w talii **%@**" : {
+
     },
     "Już masz to w talii %@" : {
       "localizations" : {
@@ -813,6 +825,9 @@
           }
         }
       }
+    },
+    "Talia %@" : {
+
     },
     "Talia %@ · %@" : {
       "localizations" : {

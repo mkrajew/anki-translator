@@ -29,10 +29,8 @@ struct HistoryView: View {
             Group {
                 if !hasEntries {
                     ContentUnavailableView("Brak historii", systemImage: "clock", description: Text("Tu pojawią się Twoje tłumaczenia."))
-                        .modifier(HistoryEmptyState())
                 } else if rows.isEmpty {
                     ContentUnavailableView.search(text: query)
-                        .modifier(HistoryEmptyState())
                 } else {
                     list
                 }
@@ -59,29 +57,23 @@ struct HistoryView: View {
         }
     }
 
-    /// The rows look different in every look; searching, opening and deleting work the same.
+    /// The rows depend on the look; searching, opening and deleting work the same.
     @ViewBuilder
     private func rowContent(_ entry: HistoryEntry) -> some View {
         switch look {
-        case .current: HistoryRow(entry: entry)
-        case .marker, .marker2: MarkerHistoryRow(entry: entry)
-        case .deck: DeckHistoryRow(entry: entry)
+        case .basic: HistoryRow(entry: entry)
+        case .modern: ModernHistoryRow(entry: entry)
         }
     }
 
     @ViewBuilder
     private var list: some View {
         switch look {
-        case .current:
+        case .basic:
             rowList
-        case .marker, .marker2:
-            rowList
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-        case .deck:
+        case .modern:
             rowList
                 .listStyle(.plain)
-                .listRowSpacing(10)
                 .scrollContentBackground(.hidden)
         }
     }

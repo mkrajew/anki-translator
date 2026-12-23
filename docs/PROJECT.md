@@ -447,20 +447,21 @@ Kod: `AnkiTranslator/AnkiTranslator/` (tylko aplikacja), `AnkiTranslator/Shared/
 | Share Extension (v0.6) | `AnkiTranslatorShare` (`com.apple.share-services`, reguła: tekst `public.plain-text`): `ShareViewController` hostuje `ShareView`; `ShareModel` (stan: ładowanie / gotowe / problem) wkłada tekst do `TranslatorViewModel`, tłumaczenie startuje od razu. Ekran składa te same widoki co aplikacja (`DirectionCard`, `DeckMenu`, `ResultSections`, `TranslatorActionButton`). `NoProfileChip` bez akcji (profile tylko w aplikacji). Baza i ustawienia z kontenera grupy (`SharedStorage`) |
 | Tryb testowy | `-FakeServices` (tylko Debug): atrapy AnkiWeb/OpenAI w pamięci, do przejścia UI bez kont |
 
-### Warianty wyglądu (gałąź `warianty-wygladu`, wersja testowa)
+### Style: Basic i Modern
 
-Jedna aplikacja, cztery wyglądy do porównania na iPhonie; ten sam view-model, dane i historia. Po wyborze: usunąć przełącznik (`AppLook`) i odrzucone warianty.
+Dwa wyglądy tej samej aplikacji: wspólny view-model, dane i historia. Odrzucone warianty (Zakreślacz, Talia) są w historii gita (gałąź `warianty-wygladu`, do commita `829492e`).
 
 | Element | Realizacja |
 |---|---|
-| Przełącznik | Ustawienia → Wygląd → „Wersja”: Obecna / Zakreślacz (A) / Zakreślacz 2 (A po uwagach) / Talia (C); `AppSettings.look` → środowisko `\.look`. Zmiana działa od razu i zachowuje wynik na ekranie |
-| Zakres | Tłumacz, wynik, historia, ustawienia. Logowanie, wybór języka i rozszerzenie Udostępnij: obecny wygląd |
-| Kod | `AnkiTranslator/AnkiTranslator/Variants/`: `MarkerTranslator` (A), `DeckTranslator` (C), `LookHistory`, `LookSupport` (kolory, status, formularze). `TranslatorView` wybiera ekran i trzyma akcje (`TranslatorScreenContext`) |
-| A · Zakreślacz | Jedna strona bez kafli; zakreślenie (`MarkerRenderer`, `TextRenderer`) = trafia na kartę: wybrana opcja, pole notatki, wpis w historii |
-| A 2 · Zakreślacz 2 (2026-12-23) | `Marker2Translator`: przy wpisywaniu cały ekran jest polem tekstowym; wynik: szare tło i osobne bloki (zapytanie na tle, odpowiedź, fiszka); talia w nagłówku fiszki, status („Nowe”, duplikat, „Dodano”) pod fiszką; części wyniku wjeżdżają od dołu jedna po drugiej (`SlideIn`, Reduce Motion: tylko pojawienie się), a przy wyjściu zjeżdżają w dół (`SlideDown`): ołówek — zapytanie przechodzi w pole edycji, nowe tłumaczenie — odpływa do góry (`ResultExit`), zmiana talii zostawia tłumaczenie i ponawia sprawdzenie duplikatu (`changeProfile`, tylko w tej wersji); stały rozmiar tekstu przy wpisywaniu; długie słowo zmniejsza się do szerokości wiersza (`FittingFont`). Zakreślacz (A) bez zmian |
-| C · Talia | Wynik to fiszka (obie strony edytowalne), pozostałe opcje wystają spod niej (powyżej 4: „Więcej opcji”), na dole cytrynowa talia; karta odwraca się po tłumaczeniu, a po dodaniu jej kopia wpada do talii |
-| Rozmiar słowa | `DisplaySize` (`AnkiCore`): mniejszy dla zdań i długich słów; rośnie z Dynamic Type do 1,35× |
-| Podgląd bez kont | `-FakeServices -FakeReady -look marker` (Debug): konto, profile i historia z atrap; `-FakeInput spoko` od razu tłumaczy |
+| Przełącznik | Ustawienia → Wygląd → „Styl”: Basic (domyślny, wygląd v0.7) / Modern; `AppSettings.look` → środowisko `\.look`. Zmiana działa od razu i zachowuje wynik na ekranie |
+| Zakres Modern | Tłumacz, wynik, historia, ustawienia. Logowanie i wybór języka: wspólne; rozszerzenie Udostępnij: zawsze Basic |
+| Kod | `AnkiTranslator/AnkiTranslator/Looks/`: `ModernTranslator`, `MarkedText`, `LookHistory`, `LookSupport` (kolory, status, formularze). `TranslatorView` wybiera ekran i trzyma akcje (`TranslatorScreenContext`) |
+| Zakreślenie | `MarkedText` (`TextRenderer`) = trafia na kartę: wybrana opcja, pole fiszki, wpis w historii |
+| Wpisywanie | Cały ekran jest polem tekstowym, stały rozmiar tekstu |
+| Wynik | Szare tło: zapytanie na tle, blok odpowiedzi, blok fiszki z wyborem talii w nagłówku, pod nią status („Nowe”, duplikat, „Dodano”). Zmiana talii zostawia tłumaczenie i ponawia sprawdzenie duplikatu (`changeProfile`, tylko Modern) |
+| Rozmiar słowa | `DisplaySize` (`AnkiCore`) wg długości, potem `FittingFont`: najdłuższe słowo mieści się w wierszu; Dynamic Type do 1,35× |
+| Ruch | Części wyniku wjeżdżają od dołu (`SlideIn`), przy wyjściu zjeżdżają (`SlideDown`): ołówek — zapytanie przechodzi w pole edycji, nowe tłumaczenie — odpływa do góry (`ResultExit`). Reduce Motion: tylko pojawianie się i znikanie |
+| Podgląd bez kont | `-FakeServices -FakeReady -look modern` (Debug): konto, profile i historia z atrap; `-FakeInput spoko` od razu tłumaczy |
 
 ### Ograniczenia (stan v0.3)
 

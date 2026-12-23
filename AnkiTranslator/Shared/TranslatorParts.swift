@@ -126,16 +126,14 @@ struct NoProfileChip: View {
     }
 }
 
-/// Colours of the bottom button in a test look.
+/// Colours of the bottom button in the Modern look.
 struct ActionPalette {
     struct Style {
         var fill: Color
         var text: Color
     }
 
-    /// Translating, and a new translation after adding.
-    var translate: Style
-    var add: Style
+    var main: Style
     /// The round button next to the add button.
     var beside: Style
 }
@@ -148,7 +146,7 @@ struct TranslatorActionButton: View {
     let onTranslate: () -> Void
     let onNewTranslation: () -> Void
     let onAdd: () -> Void
-    /// `nil`: the current look.
+    /// `nil`: the Basic colours.
     var palette: ActionPalette?
 
     /// Which job the button has; animated changes happen only when this changes.
@@ -224,7 +222,7 @@ struct TranslatorActionButton: View {
     private var mainStyle: ActionPalette.Style? {
         guard let palette else { return nil }
         if stage == .add, isDuplicate { return ActionPalette.Style(fill: .orange, text: .black) }
-        return stage == .add ? palette.add : palette.translate
+        return palette.main
     }
 
     private var mainButton: some View {

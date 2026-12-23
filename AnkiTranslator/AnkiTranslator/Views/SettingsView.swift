@@ -105,12 +105,10 @@ struct SettingsView: View {
                     Picker(selection: $settings.look) {
                         ForEach(AppLook.allCases) { Text($0.title).tag($0) }
                     } label: {
-                        Label { Text("Wersja") } icon: { LookIcon(systemImage: "paintbrush", color: .orange) }
+                        Label { Text("Styl") } icon: { LookIcon(systemImage: "paintbrush", color: .orange) }
                     }
                 } header: {
                     LookHeader("Wygląd")
-                } footer: {
-                    Text("Wersja testowa: zmiana wyglądu działa od razu, dane są wspólne.")
                 }
                 .tint(look.pickerValue)
                 Section {
@@ -171,23 +169,14 @@ private struct ProfileRow: View {
     private var badge: some View {
         let code = Text(profile.languageCode.uppercased())
         switch look {
-        case .current:
+        case .basic:
             code
                 .font(.caption.bold())
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 30, height: 30)
                 .background(Color.accentColor.opacity(0.12), in: Circle())
-        case .marker, .marker2:
-            code.font(.subheadline.bold()).foregroundStyle(MarkerPalette.accent).frame(minWidth: 30)
-        case .deck:
-            // A small card on the lemon deck.
-            code
-                .font(.caption.weight(.heavy))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 28)
-                .background(DeckPalette.button, in: .rect(cornerRadius: 7))
-                .padding(.bottom, 6)
-                .background(DeckPalette.lemon, in: .rect(cornerRadius: 7))
+        case .modern:
+            code.font(.subheadline.bold()).foregroundStyle(ModernPalette.accent).frame(minWidth: 30)
         }
     }
 }

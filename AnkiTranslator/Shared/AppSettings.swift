@@ -35,7 +35,7 @@ final class AppSettings {
     var appearance: Appearance {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
-    /// Test switch between the looks of the app (branch `warianty-wygladu`); the Share Extension keeps the current one.
+    /// Basic or Modern; the Share Extension is always Basic.
     var look: AppLook {
         didSet { defaults.set(look.rawValue, forKey: Keys.look) }
     }
@@ -50,7 +50,7 @@ final class AppSettings {
         recentLanguageCodes = defaults.stringArray(forKey: Keys.recentLanguages) ?? []
         onboardingCompleted = defaults.bool(forKey: Keys.onboardingCompleted)
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
-        look = defaults.string(forKey: Keys.look).flatMap(AppLook.init(rawValue:)) ?? .current
+        look = defaults.string(forKey: Keys.look).flatMap(AppLook.init(rawValue:)) ?? .basic
     }
 
     var baseLanguage: Language { .with(code: baseLanguageCode) }

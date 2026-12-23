@@ -1,10 +1,10 @@
 import AnkiCore
 import SwiftUI
 
-/// Variant A 2, "Zakreślacz 2": the highlighter of variant A, but the three parts are clearly apart: the query lies on
-/// the ground, the answer is a block, and the card is another block with its deck. While typing, the whole screen is
-/// the text field, with one text size.
-struct Marker2Translator: View {
+/// The Modern look. The lemon highlighter always means "this goes on the card": on the chosen option, on the card and
+/// in the history. The query lies on the ground, the answer is a block, and the card is another block with its deck.
+/// While typing, the whole screen is the text field, with one text size.
+struct ModernTranslator: View {
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
     let inputFocused: FocusState<Bool>.Binding
@@ -25,7 +25,7 @@ struct Marker2Translator: View {
         ScrollView {
             ZStack(alignment: .top) {
                 // Always there: its parts come and go one by one, each with its own transition.
-                Marker2Result(viewModel: viewModel, context: context, exit: exit, onStartNew: startNew)
+                ModernResult(viewModel: viewModel, context: context, exit: exit, onStartNew: startNew)
                 if !showsResult {
                     input
                         .transition(AsymmetricTransition(
@@ -45,18 +45,18 @@ struct Marker2Translator: View {
         .onChange(of: showsResult) { _, shown in if shown { exit.reset() } }
         // White page while typing; the grey ground comes with the blocks of the result.
         .background {
-            (showsResult ? Marker2Palette.ground : MarkerPalette.ground)
+            (showsResult ? ModernPalette.ground : ModernPalette.page)
                 .ignoresSafeArea()
                 // Going back it waits until the blocks are on their way down: white blocks on white would vanish.
                 .animation(showsResult ? ResultMotion.forward : .smooth(duration: 0.3).delay(0.22), value: showsResult)
         }
-        .foregroundStyle(MarkerPalette.text)
+        .foregroundStyle(ModernPalette.text)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 10) {
                 if !showsResult {
                     Text("\(viewModel.input.count) / \(TranslatorViewModel.maxInputLength)")
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(MarkerPalette.secondary)
+                        .foregroundStyle(ModernPalette.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                         .padding(.horizontal, 4)
                 }
@@ -65,7 +65,7 @@ struct Marker2Translator: View {
                     onTranslate: context.translate,
                     onNewTranslation: startNew,
                     onAdd: context.add,
-                    palette: AppLook.marker2.actionPalette
+                    palette: AppLook.modern.actionPalette
                 )
             }
             .padding(.horizontal, 20)
@@ -100,7 +100,7 @@ struct Marker2Translator: View {
                     .overlay(alignment: .topLeading) {
                         InputPlaceholder(
                             isShown: viewModel.input.isEmpty,
-                            color: MarkerPalette.secondary,
+                            color: ModernPalette.secondary,
                             font: .system(size: inputSize, weight: .semibold)
                         )
                     }
@@ -109,7 +109,7 @@ struct Marker2Translator: View {
                         viewModel.input = ""
                         inputFocused.wrappedValue = true
                     }
-                    .foregroundStyle(MarkerPalette.secondary)
+                    .foregroundStyle(ModernPalette.secondary)
                     .opacity(viewModel.input.isEmpty ? 0 : 1)
                     .disabled(viewModel.input.isEmpty)
                     .accessibilityHidden(viewModel.input.isEmpty)
@@ -119,7 +119,7 @@ struct Marker2Translator: View {
                 if viewModel.reversed {
                     Label("Słyszysz słowo, ale nie wiesz jak się pisze? Wpisz je fonetycznie w swoim języku, a aplikacja odtworzy zapis.", systemImage: "lightbulb")
                         .font(.subheadline)
-                        .foregroundStyle(MarkerPalette.secondary)
+                        .foregroundStyle(ModernPalette.secondary)
                         .padding(.top, 24)
                 }
                 if let message = viewModel.errorMessage {
@@ -147,7 +147,7 @@ struct Marker2Translator: View {
         PlainIconButton("Zamień kierunek tłumaczenia", systemImage: "arrow.left.arrow.right") {
             withAnimation(.snappy) { viewModel.swapDirection() }
         }
-        .foregroundStyle(MarkerPalette.accent)
+        .foregroundStyle(ModernPalette.accent)
         .sensoryFeedback(.selection, trigger: viewModel.reversed)
         languageSlot(viewModel.targetLanguage, isForeign: !viewModel.reversed)
     }
@@ -158,7 +158,7 @@ struct Marker2Translator: View {
             Button(action: context.pickLanguage) {
                 HStack(spacing: 5) {
                     Text(language.localizedName())
-                    Image(systemName: "chevron.down").font(.caption).foregroundStyle(MarkerPalette.secondary)
+                    Image(systemName: "chevron.down").font(.caption).foregroundStyle(ModernPalette.secondary)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -166,14 +166,14 @@ struct Marker2Translator: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Wybierz język: \(language.localizedName())")
         } else {
-            Text(language.localizedName()).foregroundStyle(MarkerPalette.secondary)
+            Text(language.localizedName()).foregroundStyle(ModernPalette.secondary)
         }
     }
 }
 
 // MARK: - Result
 
-private struct Marker2Result: View {
+private struct ModernResult: View {
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
     let exit: ResultExit
@@ -249,14 +249,14 @@ private struct Marker2Result: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(source.localizedName()) → \(target.localizedName())")
                             .font(.footnote.weight(.medium))
-                            .foregroundStyle(MarkerPalette.secondary)
+                            .foregroundStyle(ModernPalette.secondary)
                         Text(result.displayedSource)
                             .font(.system(size: result.displayedSource.count > 80 ? querySize * 0.8 : querySize, weight: .semibold))
                             .multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "pencil")
-                        .foregroundStyle(MarkerPalette.secondary)
+                        .foregroundStyle(ModernPalette.secondary)
                         .opacity(viewModel.hasAdded ? 0 : 1)
                 }
                 .frame(minHeight: 44)
@@ -268,10 +268,10 @@ private struct Marker2Result: View {
             .accessibilityHint(viewModel.hasAdded ? "" : "Edytuj tekst")
             if result.reversed {
                 PlainSpeakButton(text: result.displayedSource, languageCode: result.foreign.code, id: "source")
-                    .foregroundStyle(MarkerPalette.accent)
+                    .foregroundStyle(ModernPalette.accent)
             }
             PlainIconButton("Nowe tłumaczenie", systemImage: "xmark.circle.fill", action: onStartNew)
-                .foregroundStyle(MarkerPalette.secondary)
+                .foregroundStyle(ModernPalette.secondary)
                 .padding(.trailing, -Self.buttonOverhang)
                 .disabled(viewModel.isAdding)
         }
@@ -303,7 +303,7 @@ private struct Marker2Result: View {
                 .hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { buttonsWidth = $0 }
         }
-        .modifier(Marker2Block(vertical: 6))
+        .modifier(ModernBlock(vertical: 6))
     }
 
     private func chosenButtons(text: String, index: Int, result: TranslatorViewModel.Result) -> some View {
@@ -332,7 +332,7 @@ private struct Marker2Result: View {
                     if !option.meaning.isEmpty {
                         Text(option.meaning)
                             .font(isSelected ? .body : .subheadline)
-                            .foregroundStyle(isSelected ? MarkerPalette.text : MarkerPalette.secondary)
+                            .foregroundStyle(isSelected ? ModernPalette.text : ModernPalette.secondary)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -349,7 +349,7 @@ private struct Marker2Result: View {
                     PlainSpeakButton(text: option.text, languageCode: result.foreign.code, id: "option-\(index)")
                 }
             }
-            .foregroundStyle(MarkerPalette.accent)
+            .foregroundStyle(ModernPalette.accent)
             .padding(.trailing, -Self.buttonOverhang)
         }
         .padding(.vertical, isSelected ? 14 : 9)
@@ -365,7 +365,7 @@ private struct Marker2Result: View {
                 if let profile = result.profile {
                     Text(profile.notetypeName)
                         .font(.subheadline)
-                        .foregroundStyle(MarkerPalette.secondary)
+                        .foregroundStyle(ModernPalette.secondary)
                         .lineLimit(1)
                         .layoutPriority(-1)
                 }
@@ -374,14 +374,14 @@ private struct Marker2Result: View {
             }
             .padding(.horizontal, 8)
             if let profile = result.profile {
-                fields(profile).modifier(Marker2Block(vertical: 4))
+                fields(profile).modifier(ModernBlock(vertical: 4))
                 if let status = CardStatus(viewModel) {
-                    CardStatusLine(status: status, success: MarkerPalette.success, warning: MarkerPalette.warning, secondary: MarkerPalette.secondary)
+                    CardStatusLine(status: status, success: ModernPalette.success, warning: ModernPalette.warning, secondary: ModernPalette.secondary)
                         .padding(.horizontal, 8)
                         .padding(.top, 4)
                 }
             } else {
-                noProfile(result.foreign).modifier(Marker2Block())
+                noProfile(result.foreign).modifier(ModernBlock())
             }
         }
     }
@@ -394,7 +394,7 @@ private struct Marker2Result: View {
                 Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
             }
             .font(.callout)
-            .foregroundStyle(MarkerPalette.accent)
+            .foregroundStyle(ModernPalette.accent)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -415,7 +415,7 @@ private struct Marker2Result: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(row.name)
                         .font(.subheadline)
-                        .foregroundStyle(MarkerPalette.secondary)
+                        .foregroundStyle(ModernPalette.secondary)
                         .frame(width: 72, alignment: .leading)
                     // The highlight sits under the text; while editing the field is plain.
                     ZStack(alignment: .leading) {
@@ -425,7 +425,7 @@ private struct Marker2Result: View {
                         if !viewModel.hasAdded {
                             TextField(row.name, text: row.value, axis: .vertical)
                                 .focused($focusedField, equals: row.name)
-                                .foregroundStyle(focusedField == row.name ? MarkerPalette.text : .clear)
+                                .foregroundStyle(focusedField == row.name ? ModernPalette.text : .clear)
                         }
                     }
                     .fontWeight(.medium)
@@ -443,10 +443,10 @@ private struct Marker2Result: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Brak profilu dla języka: \(language.localizedName())").fontWeight(.semibold)
             Text("Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki.")
-                .foregroundStyle(MarkerPalette.secondary)
+                .foregroundStyle(ModernPalette.secondary)
             Button("Utwórz profil") { context.createProfile(language) }
                 .buttonStyle(.bordered)
-                .tint(MarkerPalette.accent)
+                .tint(ModernPalette.accent)
                 .padding(.top, 4)
         }
         .font(.subheadline)
@@ -459,17 +459,17 @@ private struct Marker2Result: View {
         VStack(alignment: .leading, spacing: 0) {
             Heading("Przykłady").padding(.bottom, 4)
             ForEach(Array(result.translation.examples.enumerated()), id: \.offset) { index, example in
-                if index > 0 { Separator(color: Marker2Palette.groundSeparator).revealsWhenStreamed() }
+                if index > 0 { Separator(color: ModernPalette.groundSeparator).revealsWhenStreamed() }
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(example.text).fontWeight(.medium).textSelection(.enabled)
                         if !example.translation.isEmpty {
-                            Text(example.translation).font(.subheadline).foregroundStyle(MarkerPalette.secondary)
+                            Text(example.translation).font(.subheadline).foregroundStyle(ModernPalette.secondary)
                         }
                     }
                     Spacer(minLength: 0)
                     PlainSpeakButton(text: example.text, languageCode: result.foreign.code, id: "example-\(index)")
-                        .foregroundStyle(MarkerPalette.accent)
+                        .foregroundStyle(ModernPalette.accent)
                         .padding(.trailing, -Self.buttonOverhang)
                 }
                 .padding(.vertical, 8)
@@ -629,14 +629,14 @@ private struct InputArrives: Transition {
 }
 
 /// White (dark mode: raised) block on the grey ground.
-private struct Marker2Block: ViewModifier {
+private struct ModernBlock: ViewModifier {
     var vertical: CGFloat = 16
 
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 18)
             .padding(.vertical, vertical)
-            .background(Marker2Palette.block, in: .rect(cornerRadius: 22))
+            .background(ModernPalette.block, in: .rect(cornerRadius: 22))
     }
 }
 
@@ -671,7 +671,7 @@ private struct FittingFont: ViewModifier {
 }
 
 private struct Separator: View {
-    var color = Marker2Palette.separator
+    var color = ModernPalette.separator
 
     var body: some View {
         Rectangle().fill(color).frame(height: 1).accessibilityHidden(true)
@@ -695,6 +695,6 @@ private struct ErrorLine: View {
     var body: some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
             .font(.subheadline)
-            .foregroundStyle(MarkerPalette.warning)
+            .foregroundStyle(ModernPalette.warning)
     }
 }
