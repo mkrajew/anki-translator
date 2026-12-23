@@ -16,12 +16,18 @@ final class FakeAnki: AnkiNoteService, @unchecked Sendable {
     var loginError: (any Error)?
     private(set) var added: [NewNote] = []
     private(set) var duplicateQueries: [(text: String, deck: String, fields: [String])] = []
+    /// Runs once, inside the next duplicate check: what the user does while it is in flight.
+    var duringDuplicateCheck: (@Sendable () async -> Void)?
 
     func login() async throws { if let loginError { throw loginError } }
     func getInfoForAdding() async throws -> AddingInfo { info }
     func notetypeFields(notetypeID: Int64) async throws -> [String] { fields[notetypeID] ?? [] }
     func findDuplicates(of text: String, deck: String, fields: [String]) async throws -> [SearchHit] {
         duplicateQueries.append((text, deck, fields))
+        if let during = duringDuplicateCheck {
+            duringDuplicateCheck = nil
+            await during()
+        }
         if let duplicateError { throw duplicateError }
         return duplicates
     }
@@ -152,9 +158,11 @@ extension LanguageProfile {
 @MainActor
 final class FakeHistory: HistoryRecording {
     private(set) var saved: [HistoryEntry] = []
-    private(set) var added: [String] = []
+    private(set) var added: [(key: String, option: String)] = []
+    private(set) var selected: [(key: String, option: String)] = []
     func save(_ entry: HistoryEntry) { saved.append(entry) }
-    func markAdded(key: String) { added.append(key) }
+    func markSelected(key: String, option: Alternative) { selected.append((key, option.text)) }
+    func markAdded(key: String, option: Alternative) { added.append((key, option.text)) }
 }
 
 @MainActor

@@ -52,6 +52,61 @@ struct HistoryEntryTests {
         #expect(entry("Łódź", translation: "Лодзь").matches("lodz"))
         #expect(entry("lodz", translation: "Лодзь").matches("łódź"))
     }
+
+    private let cashDesk = Alternative(text: "касса", source: "kasa, w sklepie")
+    private let money = Alternative(text: "бабки", source: "kasa, pieniądze", meaning: "potocznie")
+
+    private func kasa(added: Alternative? = nil, selected: Alternative? = nil, flagged: Bool = false) -> HistoryEntry {
+        HistoryEntry(
+            input: "kasa", baseCode: "pl", foreignCode: "ru", reversed: false,
+            translation: Translation(
+                sourceNormalized: cashDesk.source, translation: cashDesk.text, alternatives: [money], isComplete: true
+            ),
+            addedToAnki: flagged, selectedOption: selected, addedOption: added
+        )
+    }
+
+    @Test func showsTheFirstOptionWithNothingChosen() {
+        #expect(kasa().shownOption.text == "касса")
+        #expect(kasa().opened.selectedIndex == 0)
+    }
+
+    @Test func showsTheChosenOptionWithoutCountingItAsAdded() {
+        let entry = kasa(selected: money)
+        #expect(entry.shownOption == money)
+        #expect(!entry.addedToAnki)
+        #expect(entry.opened.selectedIndex == 1)
+    }
+
+    @Test func theAddedOptionWinsOverTheChosenOne() {
+        let entry = kasa(added: money, selected: cashDesk)
+        #expect(entry.addedToAnki)
+        #expect(entry.shownOption == money)
+        #expect(entry.opened.selectedIndex == 1)
+    }
+
+    /// An entry flagged by an older version: which option went to Anki is unknown, so it looks as it did.
+    @Test func anOldAddedEntryKeepsShowingTheFirstOption() {
+        let entry = kasa(selected: money, flagged: true)
+        #expect(entry.shownOption.text == "касса")
+        #expect(entry.opened.selectedIndex == 0)
+    }
+
+    @Test func anAddedOptionMissingFromANewerAnswerIsKept() {
+        let slang = Alternative(text: "бабло", source: "kasa, szmal")
+        let entry = kasa(added: slang)
+        #expect(entry.shownOption == slang)
+        let opened = entry.opened
+        #expect(opened.translation.options.map(\.text) == ["касса", "бабки", "бабло"])
+        #expect(opened.selectedIndex == 2)
+        #expect(entry.matches("бабло"))
+    }
+
+    @Test func anOptionRewordedByANewerAnswerIsFoundByItsText() {
+        let entry = kasa(added: Alternative(text: "бабки", source: "kasa, forsa"))
+        #expect(entry.opened.selectedIndex == 1)
+        #expect(entry.opened.translation == entry.translation)
+    }
 }
 
 struct VoiceChooserTests {

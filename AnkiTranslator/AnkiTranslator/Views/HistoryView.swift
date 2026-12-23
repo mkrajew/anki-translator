@@ -118,7 +118,7 @@ private struct HistoryRow: View {
                         .accessibilityLabel("Dodano do Anki")
                 }
             }
-            Text(entry.translation.translation).foregroundStyle(.secondary).lineLimit(2)
+            Text(entry.shownOption.text).foregroundStyle(.secondary).lineLimit(2)
             HStack(spacing: 6) {
                 Text(entry.reversed ? "\(foreign) → \(base)" : "\(base) → \(foreign)")
                 Text("·")

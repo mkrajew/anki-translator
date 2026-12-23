@@ -11,6 +11,9 @@ final class HistoryRecord {
     var reversed: Bool
     var translationData: Data
     var addedToAnki: Bool
+    /// `HistoryEntry.selectedOption` and `addedOption` as JSON. Optional: stores made before them migrate as they are.
+    var selectedOptionData: Data?
+    var addedOptionData: Data?
     var date: Date
 
     init?(_ entry: HistoryEntry) {
@@ -22,6 +25,8 @@ final class HistoryRecord {
         reversed = entry.reversed
         translationData = data
         addedToAnki = entry.addedToAnki
+        selectedOptionData = Self.data(entry.selectedOption)
+        addedOptionData = Self.data(entry.addedOption)
         date = entry.date
     }
 
@@ -36,8 +41,18 @@ final class HistoryRecord {
             reversed: reversed,
             translation: translation,
             addedToAnki: addedToAnki,
+            selectedOption: Self.option(selectedOptionData),
+            addedOption: Self.option(addedOptionData),
             date: date
         )
+    }
+
+    static func data(_ option: Alternative?) -> Data? {
+        option.flatMap { try? JSONEncoder().encode($0) }
+    }
+
+    private static func option(_ data: Data?) -> Alternative? {
+        data.flatMap { try? JSONDecoder().decode(Alternative.self, from: $0) }
     }
 }
 
@@ -46,7 +61,10 @@ final class HistoryRecord {
 protocol HistoryRecording: AnyObject {
     /// Saves a finished translation; the same key updates the existing entry (new result and date).
     func save(_ entry: HistoryEntry)
-    func markAdded(key: String)
+    /// Another option was chosen on screen.
+    func markSelected(key: String, option: Alternative)
+    /// A card with this option was added to Anki.
+    func markAdded(key: String, option: Alternative)
 }
 
 @MainActor
@@ -65,7 +83,12 @@ final class HistoryStore: HistoryRecording {
             existing.input = entry.input
             existing.translationData = data
             existing.date = entry.date
-            if entry.addedToAnki { existing.addedToAnki = true }
+            // A choice belongs to the answer it was made in; an added card stays in Anki, so it stays here.
+            existing.selectedOptionData = HistoryRecord.data(entry.selectedOption)
+            if entry.addedToAnki {
+                existing.addedToAnki = true
+                existing.addedOptionData = HistoryRecord.data(entry.addedOption) ?? existing.addedOptionData
+            }
         } else if let record = HistoryRecord(entry) {
             context.insert(record)
         }
@@ -74,8 +97,15 @@ final class HistoryStore: HistoryRecording {
         try? context.save()
     }
 
-    func markAdded(key: String) {
-        record(key: key)?.addedToAnki = true
+    func markSelected(key: String, option: Alternative) {
+        record(key: key)?.selectedOptionData = HistoryRecord.data(option)
+        try? context.save()
+    }
+
+    func markAdded(key: String, option: Alternative) {
+        guard let record = record(key: key) else { return }
+        record.addedToAnki = true
+        record.addedOptionData = HistoryRecord.data(option)
         try? context.save()
     }
 

@@ -61,10 +61,56 @@ struct HistoryStoreTests {
         let store = HistoryStore(context: context)
         let saved = entry("lotnisko")
         store.save(saved)
-        store.markAdded(key: saved.key)
+        store.markAdded(key: saved.key, option: saved.translation.options[0])
         #expect(try all().first?.addedToAnki == true)
         store.save(entry("lotnisko", translation: "аэродром"))
         #expect(try all().first?.addedToAnki == true)
+    }
+
+    private func kasa(date: Date = .now) -> HistoryEntry {
+        var saved = entry("kasa", translation: "касса", date: date)
+        saved.translation.alternatives = [Alternative(text: "бабки", source: "kasa, pieniądze", meaning: "potocznie")]
+        return saved
+    }
+
+    @Test func recordsTheChosenAndTheAddedOption() throws {
+        let store = HistoryStore(context: context)
+        let saved = kasa()
+        let money = saved.translation.alternatives[0]
+        store.save(saved)
+        store.markSelected(key: saved.key, option: money)
+        var read = try #require(all().first?.entry)
+        #expect(read.shownOption == money)
+        #expect(!read.addedToAnki)
+
+        store.markAdded(key: saved.key, option: money)
+        store.markSelected(key: saved.key, option: saved.translation.options[0])
+        read = try #require(all().first?.entry)
+        #expect(read.shownOption == money)
+        #expect(read.addedToAnki)
+    }
+
+    @Test func theLastAddedOptionIsShown() throws {
+        let store = HistoryStore(context: context)
+        let saved = kasa()
+        store.save(saved)
+        store.markAdded(key: saved.key, option: saved.translation.alternatives[0])
+        store.markAdded(key: saved.key, option: saved.translation.options[0])
+        #expect(try all().first?.entry?.shownOption.text == "касса")
+    }
+
+    @Test func aNewAnswerDropsTheChoiceButKeepsTheAddedOption() throws {
+        let store = HistoryStore(context: context)
+        let saved = kasa()
+        let money = saved.translation.alternatives[0]
+        store.save(saved)
+        store.markSelected(key: saved.key, option: money)
+        store.save(kasa())
+        #expect(try all().first?.entry?.shownOption.text == "касса")
+
+        store.markAdded(key: saved.key, option: money)
+        store.save(kasa())
+        #expect(try all().first?.entry?.shownOption == money)
     }
 
     @Test func keepsOnlyTheNewestUpToTheLimit() throws {
@@ -155,7 +201,84 @@ struct TranslatorHistoryTests {
         await viewModel.translate(using: .russian)
         await viewModel.add()
         #expect(viewModel.hasAdded)
-        #expect(history.added == [history.saved[0].key])
+        #expect(history.added.map(\.key) == [history.saved[0].key])
+        #expect(history.added.map(\.option) == ["аэропорт"])
+    }
+
+    @Test func recordsTheChosenAndTheAddedOption() async {
+        services.translator.response.alternatives = [Alternative(text: "аэродром")]
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        await viewModel.selectOption(at: 1)
+        #expect(history.selected.map(\.option) == ["аэродром"])
+        #expect(history.added.isEmpty)
+        await viewModel.add()
+        #expect(history.added.map(\.option) == ["аэродром"])
+        #expect(viewModel.result?.addedOption?.text == "аэродром")
+    }
+
+    /// "Dodaj" on an edited card first checks for duplicates; another entry can be opened meanwhile.
+    @Test func addsNothingWhenAnotherEntryIsOpenedDuringTheCheck() async {
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        viewModel.foreignText = "аэродром"
+        let other = HistoryEntry(
+            input: "dom", baseCode: "pl", foreignCode: "ru", reversed: false,
+            translation: Translation(sourceNormalized: "dom", translation: "дом", isComplete: true)
+        )
+        let viewModel = viewModel
+        services.anki.duringDuplicateCheck = { await viewModel.open(other, using: .russian) }
+        await viewModel.add()
+        #expect(viewModel.result?.input == "dom")
+        #expect(services.anki.added.isEmpty)
+        #expect(history.added.isEmpty)
+    }
+
+    /// The card can be added before the description has arrived; the entry is saved only after it.
+    @Test func savesTheOptionAddedWhileStillStreaming() async {
+        services.translator.isControlled = true
+        viewModel.input = "lotnisko"
+        let translation = Task { await viewModel.translate(using: .russian) }
+        while services.translator.continuation == nil { await Task.yield() }
+        let stream = services.translator.continuation!
+        stream.yield(Translation(sourceNormalized: "lotnisko", translation: "аэропорт"))
+        while !viewModel.canAdd { await Task.yield() }
+        await viewModel.add()
+        var done = Translation(sourceNormalized: "lotnisko", translation: "аэропорт")
+        done.isComplete = true
+        stream.yield(done)
+        stream.finish()
+        await translation.value
+        #expect(history.saved.first?.addedToAnki == true)
+        #expect(history.saved.first?.addedOption?.text == "аэропорт")
+    }
+
+    @Test func recordsNoChoiceFromABrokenOffAnswer() async {
+        services.translator.states = [
+            Translation(sourceNormalized: "lotnisko", translation: "аэропорт", alternatives: [Alternative(text: "аэродром")])
+        ]
+        services.translator.streamError = URLError(.networkConnectionLost)
+        viewModel.input = "lotnisko"
+        await viewModel.translate(using: .russian)
+        await viewModel.selectOption(at: 1)
+        #expect(viewModel.result?.selectedIndex == 1)
+        #expect(history.selected.isEmpty)
+    }
+
+    @Test func opensAnEntryAtTheAddedOptionWithItsCardFields() async {
+        let money = Alternative(text: "бабки", source: "kasa, pieniądze")
+        let entry = HistoryEntry(
+            input: "kasa", baseCode: "pl", foreignCode: "ru", reversed: false,
+            translation: Translation(
+                sourceNormalized: "kasa, w sklepie", translation: "касса", alternatives: [money], isComplete: true
+            ),
+            addedOption: money
+        )
+        await viewModel.open(entry, using: .russian)
+        #expect(viewModel.result?.selectedIndex == 1)
+        #expect(viewModel.foreignText == "бабки")
+        #expect(viewModel.baseText == "kasa, pieniądze")
+        #expect(services.anki.duplicateQueries.count == 1)
     }
 
     @Test func opensAnEntryWithoutARequestAndKeepsTheLanguageAndDirection() async {
@@ -184,7 +307,7 @@ struct TranslatorHistoryTests {
         #expect(viewModel.canAdd)
         await viewModel.add()
         #expect(services.anki.added.count == 1)
-        #expect(history.added == [entry.key])
+        #expect(history.added.map(\.key) == [entry.key])
     }
 
     @Test func openedEntryWithoutAProfileHasNoAddingButShowsTheTranslation() async {

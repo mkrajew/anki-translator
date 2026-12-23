@@ -13,7 +13,7 @@ struct ModernHistoryRow: View {
                 .foregroundStyle(ModernPalette.secondary)
                 .lineLimit(2)
             HStack(alignment: .firstTextBaseline) {
-                MarkedText(entry.translation.translation, isMarked: entry.addedToAnki)
+                MarkedText(entry.shownOption.text, isMarked: entry.addedToAnki)
                     .font(.title3.weight(.semibold))
                     .lineLimit(2)
                 Spacer(minLength: 8)

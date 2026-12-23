@@ -29,6 +29,8 @@ final class TranslatorViewModel {
         var selectedIndex = 0
         /// Key of the history entry this result belongs to (to flag it when the card is added).
         var historyKey = ""
+        /// The option last added to Anki from this result (or recorded in its history entry).
+        var addedOption: Alternative?
 
         /// What the source card shows: for foreign input the model's correct spelling (`priwiet` → `привет`)
         /// once it has arrived, otherwise the input as typed.
@@ -198,7 +200,7 @@ final class TranslatorViewModel {
                     foreignCode: result.foreign.code,
                     reversed: result.reversed,
                     translation: result.translation,
-                    addedToAnki: hasAdded
+                    addedOption: result.addedOption
                 ))
             }
         } catch {
@@ -227,6 +229,8 @@ final class TranslatorViewModel {
         current.selectedIndex = index
         result = current
         applyTranslationToFields()
+        // A broken-off answer has no history entry of its own: an older one of the same input keeps its choice.
+        if current.translation.isComplete { history?.markSelected(key: current.historyKey, option: current.selected) }
         // Right after adding, the last status belongs to the added card: show "checking" instead of keeping it.
         if current.profile != nil { await checkDuplicates(keepingStatus: !wasAdded) }
     }
@@ -239,13 +243,16 @@ final class TranslatorViewModel {
         foreignLanguage = .with(code: entry.foreignCode)
         reversed = entry.reversed
         input = entry.input
+        let opened = entry.opened
         result = Result(
             profile: profile,
             foreign: foreignLanguage,
             reversed: entry.reversed,
             input: entry.input,
-            translation: entry.translation,
-            historyKey: entry.key
+            translation: opened.translation,
+            selectedIndex: opened.selectedIndex,
+            historyKey: entry.key,
+            addedOption: entry.addedOption
         )
         applyTranslationToFields()
         if profile != nil { await checkDuplicates() }
@@ -336,7 +343,10 @@ final class TranslatorViewModel {
             // Edited text turned out to be a duplicate: let the user confirm with "Dodaj mimo to".
             if case .duplicate = duplicateStatus { return }
         }
-        guard canAdd else { return }
+        // The check takes a while: another history entry may be on the screen now, with its own card.
+        guard canAdd, let current = self.result,
+              current.historyKey == result.historyKey, current.profile == profile else { return }
+        let option = current.selected
         isAdding = true
         errorMessage = nil
         defer { isAdding = false }
@@ -348,7 +358,8 @@ final class TranslatorViewModel {
         do {
             try await services.ankiService().addNote(note)
             hasAdded = true
-            history?.markAdded(key: result.historyKey)
+            if self.result?.historyKey == result.historyKey { self.result?.addedOption = option }
+            history?.markAdded(key: result.historyKey, option: option)
         } catch {
             errorMessage = ErrorMessage.text(for: error)
         }
