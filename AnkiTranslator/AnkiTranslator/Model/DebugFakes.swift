@@ -16,25 +16,28 @@ enum DebugFakes {
     static func seed(_ context: ModelContext) {
         guard isReady else { return }
         let mapping = FieldMapping(fieldNames: ["Foreign", "Polish"], foreignField: "Foreign", translationField: "Polish")
-        for (index, deck) in [("ru", "Русский"), ("ru", "Slang::Русский"), ("en", "English")].enumerated() {
+        for (index, deck) in [("ru", "Русский"), ("ru", "Slang::Русский"), ("en", "English"), ("fr", "Français")].enumerated() {
             let profile = LanguageProfile(
                 id: UUID(), languageCode: deck.0, deckID: Int64(10 + index), deckName: deck.1,
                 notetypeID: 1, notetypeName: "Language", mapping: mapping
             )
             context.insert(ProfileRecord(profile, createdAt: Date(timeIntervalSince1970: Double(index))))
         }
-        let history: [(input: String, answer: String, normalized: String, reversed: Bool, added: Bool)] = [
-            ("zamek w bluzie", "молния", "zamek, w ubraniu", false, true),
-            ("priwiet", "cześć", "привет", true, false),
-            ("Gdzie jest najbliższa apteka?", "Где ближайшая аптека?", "Gdzie jest najbliższa apteka?", false, true),
-            ("odloty w sensie lotniska", "вылеты", "odloty, lotnisko", false, false),
-            ("hajs", "бабки", "hajs", false, false),
+        // Both directions and several languages, with foreign words typed the Polish way ("dogowor").
+        let history: [(input: String, answer: String, normalized: String, foreign: String, reversed: Bool, added: Bool)] = [
+            ("umowa o pracę", "employment contract", "umowa o pracę", "en", false, true),
+            ("dogowor", "umowa", "договор", "ru", true, true),
+            ("rozwój zawodowy", "développement professionnel", "rozwój zawodowy", "fr", false, false),
+            ("dedlajn", "termin końcowy", "deadline", "en", true, true),
+            ("negocjacje", "переговоры", "negocjacje", "ru", false, true),
+            ("antrepryz", "przedsiębiorstwo", "entreprise", "fr", true, false),
+            ("sprawozdanie roczne", "annual report", "sprawozdanie roczne", "en", false, true),
         ]
         for (index, item) in history.enumerated() {
             let entry = HistoryEntry(
-                input: item.input, baseCode: "pl", foreignCode: "ru", reversed: item.reversed,
+                input: item.input, baseCode: "pl", foreignCode: item.foreign, reversed: item.reversed,
                 translation: Translation(sourceNormalized: item.normalized, translation: item.answer),
-                addedToAnki: item.added, date: .now.addingTimeInterval(-Double(index * index) * 40_000 - 600)
+                addedToAnki: item.added, date: .now.addingTimeInterval(-Double(index * index) * 20_000 - 600)
             )
             if let record = HistoryRecord(entry) { context.insert(record) }
         }
@@ -155,6 +158,23 @@ enum DebugFakes {
                         Example(text: "Где находится касса?", translation: "Gdzie jest kasa?"),
                         Example(text: "У меня нет бабок.", translation: "Nie mam kasy."),
                     ]
+                )
+            }
+            if request.text.lowercased() == "tłumaczenie" {
+                return Translation(
+                    sourceNormalized: "tłumaczenie",
+                    translation: "translation",
+                    meaning: "przekład tekstu na inny język",
+                    alternatives: [
+                        Alternative(text: "interpreting", source: "tłumaczenie, ustne", meaning: "tłumaczenie ustne, np. na konferencji"),
+                        Alternative(text: "explanation", source: "tłumaczenie, wyjaśnienie", meaning: "wyjaśnienie, objaśnienie"),
+                        Alternative(text: "rendering", source: "tłumaczenie, przekład", meaning: "przekład, formalnie"),
+                    ],
+                    examples: [
+                        Example(text: "The translation is accurate.", translation: "Tłumaczenie jest dokładne."),
+                        Example(text: "She works in conference interpreting.", translation: "Zajmuje się tłumaczeniem konferencyjnym."),
+                    ],
+                    notes: [TranslationNote(label: "Różnica", text: "Translation dotyczy tekstu, interpreting — mowy.")]
                 )
             }
             if request.text.lowercased().hasPrefix("spoko") {

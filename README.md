@@ -8,6 +8,15 @@
   Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
 </p>
 
+<p align="center">
+  <img src="docs/assets/screenshot-input.png" width="240" alt="Pole wpisywania: słowo „tłumaczenie”, kierunek z polskiego na angielski, talia English">
+  &nbsp;
+  <img src="docs/assets/screenshot-result.png" width="240" alt="Wynik: „translation” i inne warianty z opisem, informacja o braku duplikatu, przycisk „Dodaj do Anki”">
+  &nbsp;
+  <img src="docs/assets/screenshot-history.png" width="240" alt="Historia: tłumaczenia angielskie, francuskie i rosyjskie w obu kierunkach">
+</p>
+<p align="center"><sub>Wpisywanie · wynik · historia</sub></p>
+
 Status: **v1.0.1** (instalacja przez Xcode). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
 
 ## Co robi
