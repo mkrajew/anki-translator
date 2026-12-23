@@ -41,6 +41,13 @@ enum SharedStorage {
         }
     }
 
+    /// A database is already there, in the current or an older place: the app has been launched before.
+    static var hasStore: Bool {
+        let shared = SharedData.storeURL()
+        let urls = [shared, shared?.deletingLastPathComponent().appending(path: "default.store"), SharedData.legacyStoreURL()]
+        return urls.compactMap(\.self).contains { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     /// The shared store; without the App Group (unsigned build) the default location.
     /// `createIfMissing: false` (the extension): never creates the store, so it cannot hide the old one from the
     /// app's migration; throws `StoreError.missing` until the app has created it.

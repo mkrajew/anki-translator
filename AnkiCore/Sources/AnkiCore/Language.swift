@@ -55,6 +55,17 @@ public struct Language: Sendable, Hashable, Identifiable {
         return Language(code: code, englishName: name)
     }
 
+    /// The base language of a new installation: the first of the iPhone's languages that the app knows,
+    /// otherwise English.
+    public static func phoneDefault(preferredLanguages: [String]) -> Language {
+        for identifier in preferredLanguages {
+            guard var code = Locale.Language(identifier: identifier).languageCode?.identifier else { continue }
+            if code == "nb" || code == "nn" { code = "no" }
+            if let language = all.first(where: { $0.code == code }) { return language }
+        }
+        return with(code: "en")
+    }
+
     /// The foreign language preselected before the user chooses one: English, or French when English is the base.
     public static func defaultForeign(base: Language) -> Language {
         with(code: base.code == "en" ? "fr" : "en")

@@ -80,7 +80,8 @@ Wynik w UI: „już jest: `замок — zamek`” / brak. Dodanie duplikatu do
 
 ### F5. Ustawienia
 - Konto AnkiWeb (e-mail/hasło), klucz OpenAI, model, język bazowy, profile.
-- **Język interfejsu** wynika z języka bazowego (nie z ustawień iPhone’a): polski → polski, każdy inny → angielski. Zmiana działa od razu, także w „Udostępnij”; dotyczy tekstów aplikacji, komunikatów błędów, nazw języków i dat w historii. Elementy rysowane przez system mogą zostać w języku iPhone’a. Domyślny język bazowy to polski, więc ekrany logowania są po polsku do czasu zmiany w Ustawieniach.
+- **Język interfejsu** wynika z języka bazowego (nie z ustawień iPhone’a): polski → polski, każdy inny → angielski. Zmiana działa od razu, także w „Udostępnij”; dotyczy tekstów aplikacji, komunikatów błędów, nazw języków i dat w historii. Elementy rysowane przez system mogą zostać w języku iPhone’a.
+- **Domyślny język bazowy:** przy pierwszym uruchomieniu nowej instalacji pierwszy język iPhone’a, który aplikacja zna (inaczej angielski). Zapisywany raz; późniejsza zmiana języka iPhone’a go nie rusza. Instalacja sprzed tej zmiany (ma już bazę) zostaje przy polskim.
 
 ### Później (poza MVP)
 Kolejka offline ([#3](https://github.com/mkrajew/anki-translator/issues/3)), automatyczne tagi ([#1](https://github.com/mkrajew/anki-translator/issues/1)). Pomysły na później: [GitHub Issues](https://github.com/mkrajew/anki-translator/issues). (Historia i wymowa — v0.5, rozszerzenie „Udostępnij” — v0.6.)

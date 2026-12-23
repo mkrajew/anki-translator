@@ -18,6 +18,8 @@ extension AppEnvironment {
         }
         #endif
         SharedStorage.migrateLegacyData()
+        // Before the database is created: its absence tells a new installation.
+        AppSettings.chooseInitialBaseLanguage(isNewInstallation: !SharedStorage.hasStore)
         return AppEnvironment()
     }
 }

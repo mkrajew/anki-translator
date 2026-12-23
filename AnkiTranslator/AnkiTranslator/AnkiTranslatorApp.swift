@@ -4,10 +4,13 @@ import SwiftUI
 
 @main
 struct AnkiTranslatorApp: App {
-    @State private var environment = AppEnvironment.makeDefault()
+    @State private var environment: AppEnvironment
     private let container: ModelContainer
 
     init() {
+        // First, not as the property's default value (that one is created later, when first read): it moves old
+        // data and picks the base language of a new installation, both only before the database exists.
+        _environment = State(initialValue: AppEnvironment.makeDefault())
         do {
             container = try SharedStorage.makeModelContainer(inMemory: AppEnvironment.usesFakeServices)
             #if DEBUG

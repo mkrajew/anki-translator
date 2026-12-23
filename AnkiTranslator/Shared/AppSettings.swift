@@ -55,6 +55,19 @@ final class AppSettings {
 
     var baseLanguage: Language { .with(code: baseLanguageCode) }
 
+    /// Called by the app at launch: a new installation gets the iPhone's language as the base one, and keeps it
+    /// until it is changed in Settings. An installation from before this keeps Polish, the old default, which
+    /// was not written down unless changed.
+    static func chooseInitialBaseLanguage(
+        defaults: UserDefaults = SharedData.defaults(),
+        isNewInstallation: Bool,
+        preferredLanguages: [String] = Locale.preferredLanguages
+    ) {
+        guard defaults.object(forKey: Keys.baseLanguage) == nil else { return }
+        let language = isNewInstallation ? Language.phoneDefault(preferredLanguages: preferredLanguages) : .polish
+        defaults.set(language.code, forKey: Keys.baseLanguage)
+    }
+
     /// Remembers a chosen foreign language and moves it to the top of the recent ones.
     func chooseForeignLanguage(_ language: Language) {
         foreignLanguageCode = language.code

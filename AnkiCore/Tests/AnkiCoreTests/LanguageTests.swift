@@ -51,6 +51,15 @@ struct LanguageTests {
         #expect(InterfaceLanguage.english.locale.language.languageCode?.identifier == "en")
     }
 
+    @Test func aNewInstallationTakesThePhoneLanguage() {
+        #expect(Language.phoneDefault(preferredLanguages: ["pl-PL", "en-US"]) == .polish)
+        #expect(Language.phoneDefault(preferredLanguages: ["de-CH"]).code == "de")
+        #expect(Language.phoneDefault(preferredLanguages: ["zh-Hans-CN"]).code == "zh")
+        #expect(Language.phoneDefault(preferredLanguages: ["nb-NO"]).code == "no")
+        #expect(Language.phoneDefault(preferredLanguages: ["yue-HK", "fr-FR"]).code == "fr")
+        #expect(Language.phoneDefault(preferredLanguages: []).code == "en")
+    }
+
     @Test func recordingMovesToFrontAndLimits() {
         #expect(Language.recording("de", in: ["ru", "de", "en"]) == ["de", "ru", "en"])
         #expect(Language.recording("a", in: ["b", "c", "d", "e", "f"], limit: 3) == ["a", "b", "c"])

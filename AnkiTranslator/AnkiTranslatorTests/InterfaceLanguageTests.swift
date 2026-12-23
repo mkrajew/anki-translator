@@ -30,6 +30,22 @@ struct InterfaceLanguageTests {
         #expect(viewModel.duplicateStatus == .unavailable("AnkiWeb is limiting requests. Try again in a moment."))
     }
 
+    @Test func baseLanguageComesFromThePhoneOnlyInANewInstallation() throws {
+        let suite = "InterfaceLanguageTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        AppSettings.chooseInitialBaseLanguage(defaults: defaults, isNewInstallation: true, preferredLanguages: ["de-DE"])
+        #expect(AppSettings(defaults: defaults).baseLanguageCode == "de")
+        // Chosen once: another phone language later changes nothing.
+        AppSettings.chooseInitialBaseLanguage(defaults: defaults, isNewInstallation: true, preferredLanguages: ["fr-FR"])
+        #expect(AppSettings(defaults: defaults).baseLanguageCode == "de")
+
+        defaults.removePersistentDomain(forName: suite)
+        AppSettings.chooseInitialBaseLanguage(defaults: defaults, isNewInstallation: false, preferredLanguages: ["de-DE"])
+        #expect(AppSettings(defaults: defaults).baseLanguageCode == "pl")
+    }
+
     @Test func errorsFollowTheBaseLanguage() async {
         let services = FakeServices()
         services.baseLanguage = .with(code: "en")
