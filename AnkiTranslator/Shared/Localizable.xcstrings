@@ -428,6 +428,16 @@
         }
       }
     },
+    "Doładuj konto w zakładce Billing. ChatGPT Plus tego nie obejmuje." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add credit under Billing. ChatGPT Plus does not cover this."
+          }
+        }
+      }
+    },
     "Dopasowano automatycznie" : {
       "localizations" : {
         "en" : {
@@ -549,6 +559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Translation history"
+          }
+        }
+      }
+    },
+    "Jak zdobyć klucz?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I get a key?"
           }
         }
       }
@@ -731,6 +751,16 @@
         }
       }
     },
+    "Konto jest darmowe. Zaloguj się na nie także w Anki na komputerze, aby fiszki się synchronizowały." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The account is free. Sign in to it in Anki on your computer too, so your cards sync."
+          }
+        }
+      }
+    },
     "Kopiuj tłumaczenie" : {
       "localizations" : {
         "en" : {
@@ -895,6 +925,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deck name"
+          }
+        }
+      }
+    },
+    "Nie masz konta?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No account yet?"
           }
         }
       }
@@ -1289,6 +1329,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the app to sign in"
+          }
+        }
+      }
+    },
+    "Otwórz stronę z kluczami" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the API keys page"
           }
         }
       }
@@ -1739,22 +1789,6 @@
         }
       }
     },
-    "Tłumaczenia wykonuje OpenAI na Twój koszt. Wklej własny klucz API." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Translations are done by OpenAI at your expense. Paste your own API key."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tłumaczenia wykonuje OpenAI na Twój koszt. Wklej własny klucz API."
-          }
-        }
-      }
-    },
     "Tłumaczenie" : {
       "localizations" : {
         "en" : {
@@ -1777,6 +1811,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Translation works without a profile. To add cards to Anki, create a profile with a deck and note fields."
+          }
+        }
+      }
+    },
+    "Tłumaczy OpenAI, a Ty płacisz tylko za to, czego użyjesz: 100 tłumaczeń to ok. 10 gr." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI does the translating and you pay only for what you use: 100 translations cost about $0.03."
           }
         }
       }
@@ -1814,6 +1858,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ notatki"
+          }
+        }
+      }
+    },
+    "Typ notatki to szablon fiszki w Anki. Jeśli nie masz własnego, wybierz najprostszy: „Basic”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A note type is a card template in Anki. If you don't have your own, choose the simplest one: “Basic”."
           }
         }
       }
@@ -1958,6 +2012,16 @@
         }
       }
     },
+    "Utwórz klucz, skopiuj go i wklej powyżej." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a key, copy it and paste it above."
+          }
+        }
+      }
+    },
     "Utwórz profil" : {
       "localizations" : {
         "en" : {
@@ -2026,6 +2090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All languages"
+          }
+        }
+      }
+    },
+    "Wybierz język i talię, do której mają trafiać fiszki. Zmienisz to później w Ustawieniach." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the language and the deck for your cards. You can change this later in Settings."
           }
         }
       }
@@ -2234,6 +2308,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaloguj się kontem AnkiWeb, aby aplikacja widziała Twoje talie i mogła dodawać do nich słówka."
+          }
+        }
+      }
+    },
+    "Zaloguj się na platform.openai.com." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in at platform.openai.com."
+          }
+        }
+      }
+    },
+    "Załóż konto na ankiweb.net" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create an account at ankiweb.net"
           }
         }
       }

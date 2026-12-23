@@ -36,7 +36,7 @@ struct ProfileEditorView: View {
         LookForm {
             if isOnboarding {
                 Section {
-                    OnboardingHeader(step: 3, title: "Pierwszy profil", message: "Profil łączy język z talią Anki i polami Twojego typu notatki.")
+                    OnboardingHeader(step: 3, title: "Pierwszy profil", message: "Wybierz język i talię, do której mają trafiać fiszki. Zmienisz to później w Ustawieniach.")
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
@@ -48,7 +48,7 @@ struct ProfileEditorView: View {
                     }
                 }
             }
-            Section("Anki") {
+            Section {
                 if viewModel.isLoading {
                     HStack { ProgressView(); Text("Pobieram talie i typy notatek…").foregroundStyle(.secondary) }
                 }
@@ -72,6 +72,12 @@ struct ProfileEditorView: View {
                 )) {
                     Text("Wybierz…").tag(Int64?.none)
                     ForEach(viewModel.notetypes) { type in Text(type.name).tag(Int64?.some(type.id)) }
+                }
+            } header: {
+                Text("Anki")
+            } footer: {
+                if isOnboarding {
+                    Text("Typ notatki to szablon fiszki w Anki. Jeśli nie masz własnego, wybierz najprostszy: „Basic”.")
                 }
             }
             fieldsSection

@@ -79,6 +79,15 @@ struct AnkiLoginStep: View {
                 .disabled(!viewModel.canSignIn)
             }
             .listRowBackground(Color.clear)
+            Section {
+                Link(destination: URL(string: "https://ankiweb.net/account/signup")!) {
+                    Label("Załóż konto na ankiweb.net", systemImage: "arrow.up.right")
+                }
+            } header: {
+                Text("Nie masz konta?")
+            } footer: {
+                Text("Konto jest darmowe. Zaloguj się na nie także w Anki na komputerze, aby fiszki się synchronizowały.")
+            }
         }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -102,7 +111,7 @@ struct OpenAIKeyStep: View {
                 OnboardingHeader(
                     step: 2,
                     title: "Klucz OpenAI",
-                    message: "Tłumaczenia wykonuje OpenAI na Twój koszt. Wklej własny klucz API."
+                    message: "Tłumaczy OpenAI, a Ty płacisz tylko za to, czego użyjesz: 100 tłumaczeń to ok. 10 gr."
                 )
             }
             .listRowBackground(Color.clear)
@@ -136,7 +145,37 @@ struct OpenAIKeyStep: View {
                 .disabled(!viewModel.canSaveKey)
             }
             .listRowBackground(Color.clear)
+            Section {
+                HelpStep(1, "Zaloguj się na platform.openai.com.")
+                HelpStep(2, "Doładuj konto w zakładce Billing. ChatGPT Plus tego nie obejmuje.")
+                HelpStep(3, "Utwórz klucz, skopiuj go i wklej powyżej.")
+                Link(destination: URL(string: "https://platform.openai.com/api-keys")!) {
+                    Label("Otwórz stronę z kluczami", systemImage: "arrow.up.right")
+                }
+            } header: {
+                Text("Jak zdobyć klucz?")
+            }
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+/// A numbered line of the instructions.
+private struct HelpStep: View {
+    let number: Int
+    let text: LocalizedStringKey
+
+    init(_ number: Int, _ text: LocalizedStringKey) {
+        self.number = number
+        self.text = text
+    }
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "\(number).circle.fill").foregroundStyle(.secondary)
+        }
+        .font(.subheadline)
     }
 }
