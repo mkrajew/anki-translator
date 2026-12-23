@@ -348,6 +348,7 @@ Tagi z adnotacją + [GitHub Releases](https://github.com/mkrajew/anki-translator
 | v0.7.0 | `bd24957` | Dopracowany ekran tłumaczenia: kolejne warianty, nowy dolny przycisk, pola notatki od razu edytowalne, ✕ w polu, zwykły Enter, motyw, ptaszek na liście języków |
 | v0.8.0 | `5edbba0` | Styl Modern, historia z dodanym/wybranym wariantem, interfejs po angielsku, język bazowy nowej instalacji z języka iPhone’a |
 | v1.0.0 | `f70a6fb` | Pierwsza pełna wersja: ekran wyboru modelu (nazwy, koszt, czas), nowe okno wylogowania |
+| v1.0.1 | `5c34969` | Podpowiedzi przy pierwszym uruchomieniu (konto AnkiWeb, klucz OpenAI i koszt, typ notatki) |
 
 Bez zmian w kodzie: **U8** (najpierw tłumaczenie, potem duplikat) — tak już działa; **U9** (karta typu „przyloty / odloty”) — działa (pola edytowalne); w v0.3 jako przypadek testowy promptu.
 
