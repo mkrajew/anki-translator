@@ -2,10 +2,190 @@
   "sourceLanguage" : "pl",
   "strings" : {
     "" : {
-
+      "shouldTranslate" : false
+    },
+    "Astra · flagowy, najdroższy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Astra · flagship, most expensive"
+          }
+        }
+      }
+    },
+    "Bardzo wysokie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Very high"
+          }
+        }
+      }
+    },
+    "Brak (najszybciej)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None (fastest)"
+          }
+        }
+      }
+    },
+    "Brak dostępu do danych aplikacji" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No access to the app’s data"
+          }
+        }
+      }
+    },
+    "Brak tekstu do przetłumaczenia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text to translate"
+          }
+        }
+      }
+    },
+    "Luna · najtańszy i najszybszy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luna · cheapest and fastest"
+          }
+        }
+      }
+    },
+    "Maksymalne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum"
+          }
+        }
+      }
+    },
+    "Niskie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "Otwórz aplikację Anki Translator i spróbuj ponownie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Anki Translator app and try again."
+          }
+        }
+      }
+    },
+    "Otwórz aplikację, aby się zalogować" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the app to sign in"
+          }
+        }
+      }
+    },
+    "Sol · wolniejszy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol · slower"
+          }
+        }
+      }
+    },
+    "Terra · bogatsze odpowiedzi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terra · richer answers"
+          }
+        }
+      }
+    },
+    "To jest link, nie tekst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a link, not text"
+          }
+        }
+      }
+    },
+    "Udostępniony tekst był dłuższy niż %lld znaków i został skrócony." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared text was longer than %lld characters and has been shortened."
+          }
+        }
+      }
+    },
+    "Wysokie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "Zaloguj się do AnkiWeb i podaj klucz OpenAI w aplikacji Anki Translator, potem udostępnij tekst ponownie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to AnkiWeb and add your OpenAI key in the Anki Translator app, then share the text again."
+          }
+        }
+      }
+    },
+    "Zaznacz fragment tekstu i wybierz Udostępnij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select some text and choose Share."
+          }
+        }
+      }
+    },
+    "Zaznacz słowo, zwrot lub zdanie na stronie i wybierz Udostępnij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a word, phrase or sentence on the page and choose Share."
+          }
+        }
+      }
     },
     "·" : {
-
+      "shouldTranslate" : false
     },
     "%@ · %@" : {
       "localizations" : {
@@ -13,6 +193,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -22,6 +208,12 @@
         "pl" : {
           "stringUnit" : {
             "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "%1$@ / %2$@"
           }
         }
@@ -34,6 +226,12 @@
             "state" : "new",
             "value" : "%1$@ → %2$@"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@"
+          }
         }
       }
     },
@@ -43,6 +241,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld / %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
           }
         }
       }
@@ -55,11 +259,18 @@
             "value" : "Anki"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Anki Translator %@" : {
       "localizations" : {
         "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anki Translator %@"
+          }
+        },
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anki Translator %@"
@@ -75,7 +286,8 @@
             "value" : "AnkiWeb"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "AnkiWeb odpowiedział nieoczekiwanie. Spróbuj za chwilę." : {
       "localizations" : {
@@ -83,6 +295,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "AnkiWeb odpowiedział nieoczekiwanie. Spróbuj za chwilę."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiWeb sent an unexpected response. Try again in a moment."
           }
         }
       }
@@ -94,14 +312,27 @@
             "state" : "translated",
             "value" : "AnkiWeb ogranicza liczbę zapytań. Spróbuj za chwilę."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiWeb is limiting requests. Try again in a moment."
+          }
         }
       }
     },
     "Anuluj" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
     },
     "Basic" : {
-
+      "shouldTranslate" : false
     },
     "Błąd sieci. Spróbuj ponownie." : {
       "localizations" : {
@@ -109,6 +340,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Błąd sieci. Spróbuj ponownie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network error. Try again."
           }
         }
       }
@@ -120,11 +357,24 @@
             "state" : "translated",
             "value" : "Brak"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
         }
       }
     },
     "Brak historii" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No history"
+          }
+        }
+      }
     },
     "Brak klucza OpenAI. Dodaj go w Ustawieniach." : {
       "localizations" : {
@@ -132,6 +382,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak klucza OpenAI. Dodaj go w Ustawieniach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No OpenAI key. Add it in Settings."
           }
         }
       }
@@ -142,6 +398,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak połączenia z internetem."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No internet connection."
           }
         }
       }
@@ -158,19 +420,54 @@
       }
     },
     "Brak profilu dla języka: %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No profile for language: %@"
+          }
+        }
+      }
     },
     "Brak środków na koncie OpenAI. Doładuj konto na platform.openai.com." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your OpenAI account is out of credit. Top it up at platform.openai.com."
+          }
+        }
+      }
     },
     "Ciemny" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        }
+      }
     },
     "Co to są profile?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What are profiles?"
+          }
+        }
+      }
     },
     "Co z historią tłumaczeń?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What about the translation history?"
+          }
+        }
+      }
     },
     "Coś poszło nie tak. Spróbuj ponownie." : {
       "localizations" : {
@@ -178,6 +475,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Coś poszło nie tak. Spróbuj ponownie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Try again."
           }
         }
       }
@@ -189,6 +492,12 @@
             "state" : "new",
             "value" : "Czy na pewno chcesz się wylogować? Twoje profile (%1$lld) i historia tłumaczeń (%2$lld) zostaną usunięte."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to sign out? Your profiles (%1$lld) and translation history (%2$lld) will be deleted."
+          }
         }
       }
     },
@@ -198,6 +507,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dane logowania zostają w pęku kluczy (Keychain) na tym iPhonie i są wysyłane tylko do AnkiWeb."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your login details stay in the Keychain on this iPhone and are sent only to AnkiWeb."
           }
         }
       }
@@ -209,6 +524,12 @@
             "state" : "translated",
             "value" : "Dodaj do Anki"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Anki"
+          }
         }
       }
     },
@@ -219,6 +540,12 @@
             "state" : "translated",
             "value" : "Dodaj mimo to"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add anyway"
+          }
         }
       }
     },
@@ -228,6 +555,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add profile"
           }
         }
       }
@@ -244,7 +577,14 @@
       }
     },
     "Dodano do Anki" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to Anki"
+          }
+        }
+      }
     },
     "Dodano do talii **%@**. Zsynchronizuj Anki na komputerze, aby zobaczyć nowe karty." : {
       "localizations" : {
@@ -252,6 +592,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodano do talii **%@**. Zsynchronizuj Anki na komputerze, aby zobaczyć nowe karty."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to the **%@** deck. Sync Anki on your computer to see the new cards."
           }
         }
       }
@@ -263,6 +609,12 @@
             "state" : "translated",
             "value" : "Dopasowano automatycznie"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matched automatically"
+          }
         }
       }
     },
@@ -272,6 +624,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "E-mail"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
           }
         }
       }
@@ -288,10 +646,24 @@
       }
     },
     "Edytuj tekst" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit text"
+          }
+        }
+      }
     },
     "Fiszka" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card"
+          }
+        }
+      }
     },
     "Gotowe" : {
       "localizations" : {
@@ -299,6 +671,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gotowe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
           }
         }
       }
@@ -310,17 +688,44 @@
             "state" : "translated",
             "value" : "Hasło"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
         }
       }
     },
     "Historia" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
     },
     "Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The history is stored only on this iPhone and is deleted together with the profiles, so nothing from the previous account remains after you switch. Added cards stay in AnkiWeb."
+          }
+        }
+      }
     },
     "Jasny" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        }
+      }
     },
     "Język" : {
       "localizations" : {
@@ -328,6 +733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Język"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
           }
         }
       }
@@ -339,6 +750,12 @@
             "state" : "translated",
             "value" : "Język bazowy"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base language"
+          }
         }
       }
     },
@@ -349,11 +766,24 @@
             "state" : "translated",
             "value" : "Język obcy"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreign language"
+          }
         }
       }
     },
     "Już masz to w talii **%@**" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have this in the **%@** deck"
+          }
+        }
+      }
     },
     "Już masz to w talii %@" : {
       "localizations" : {
@@ -361,6 +791,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Już masz to w talii %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have this in the %@ deck"
           }
         }
       }
@@ -372,14 +808,34 @@
             "state" : "translated",
             "value" : "Klucz OpenAI"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI key"
+          }
         }
       }
     },
     "Klucz zapisany, ale nie udało się go sprawdzić. Pierwsze tłumaczenie pokaże, czy działa." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key saved, but it could not be checked. Your first translation will show whether it works."
+          }
+        }
+      }
     },
     "Klucz zapisany, ale OpenAI nie przyjęło modelu „%@”. Sprawdź nazwę modelu w Ustawieniach." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key saved, but OpenAI rejected the model “%@”. Check the model name in Settings."
+          }
+        }
+      }
     },
     "Klucz zostaje w pęku kluczy (Keychain) na tym iPhonie i jest wysyłany tylko do OpenAI." : {
       "localizations" : {
@@ -387,6 +843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klucz zostaje w pęku kluczy (Keychain) na tym iPhonie i jest wysyłany tylko do OpenAI."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The key stays in the Keychain on this iPhone and is sent only to OpenAI."
           }
         }
       }
@@ -398,6 +860,12 @@
             "state" : "translated",
             "value" : "Konta"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts"
+          }
         }
       }
     },
@@ -407,6 +875,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konto AnkiWeb"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AnkiWeb account"
           }
         }
       }
@@ -418,6 +892,12 @@
             "state" : "translated",
             "value" : "Kopiuj tłumaczenie"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy translation"
+          }
         }
       }
     },
@@ -427,6 +907,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Krok %lld z 3"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld of 3"
           }
         }
       }
@@ -438,14 +924,34 @@
             "state" : "translated",
             "value" : "Limit zapytań OpenAI wyczerpany. Spróbuj za chwilę."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI rate limit reached. Try again in a moment."
+          }
         }
       }
     },
     "Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luna is the fastest and cheapest (a small fraction of a cent per translation). Terra gives richer answers but costs about 0.3 US cents and takes a few seconds. Sol and Astra are slower and more expensive and need at least low reasoning. Higher reasoning is slower and costs more; “None” is enough for translations. Costs are approximate."
+          }
+        }
+      }
     },
     "Ma profil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has a profile"
+          }
+        }
+      }
     },
     "Model" : {
       "localizations" : {
@@ -455,13 +961,21 @@
             "value" : "Model"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Modern" : {
-
+      "shouldTranslate" : false
     },
     "Motyw" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        }
+      }
     },
     "na" : {
       "localizations" : {
@@ -470,11 +984,24 @@
             "state" : "translated",
             "value" : "na"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "to"
+          }
         }
       }
     },
     "Nazwa talii" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deck name"
+          }
+        }
+      }
     },
     "Nie sprawdzono duplikatów" : {
       "localizations" : {
@@ -483,11 +1010,24 @@
             "state" : "translated",
             "value" : "Nie sprawdzono duplikatów"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicates not checked"
+          }
         }
       }
     },
     "Nie udało się pobrać pełnego opisu." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the full description."
+          }
+        }
+      }
     },
     "Nie udało się przetłumaczyć. Spróbuj ponownie." : {
       "localizations" : {
@@ -496,14 +1036,34 @@
             "state" : "translated",
             "value" : "Nie udało się przetłumaczyć. Spróbuj ponownie."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not translate. Try again."
+          }
         }
       }
     },
     "Nie udało się usunąć profili i historii, więc nie wylogowano. Spróbuj ponownie." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete the profiles and history, so you were not signed out. Try again."
+          }
+        }
+      }
     },
     "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create the deck. Check the deck list in AnkiWeb."
+          }
+        }
+      }
     },
     "Nie udało się zapisać danych w pęku kluczy." : {
       "localizations" : {
@@ -511,6 +1071,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się zapisać danych w pęku kluczy."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the data in the Keychain."
           }
         }
       }
@@ -522,6 +1088,12 @@
             "state" : "translated",
             "value" : "Nie znaleziono notatki w AnkiWeb."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note not found in AnkiWeb."
+          }
         }
       }
     },
@@ -531,6 +1103,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nieprawidłowy e-mail lub hasło AnkiWeb."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong AnkiWeb email or password."
           }
         }
       }
@@ -542,11 +1120,24 @@
             "state" : "translated",
             "value" : "Nieprawidłowy klucz OpenAI. Sprawdź go w Ustawieniach."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid OpenAI key. Check it in Settings."
+          }
         }
       }
     },
     "Nieprawidłowy klucz. Sprawdź, czy został wklejony w całości." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid key. Check that you pasted all of it."
+          }
+        }
+      }
     },
     "Niezalogowano" : {
       "localizations" : {
@@ -555,15 +1146,21 @@
             "state" : "translated",
             "value" : "Niezalogowano"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not signed in"
+          }
         }
       }
     },
-    "Notatka" : {
+    "Notatka · %@" : {
       "localizations" : {
-        "pl" : {
+        "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notatka"
+            "value" : "Note · %@"
           }
         }
       }
@@ -575,14 +1172,34 @@
             "state" : "translated",
             "value" : "Notatka jest pusta — uzupełnij pola."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is empty. Fill in the fields."
+          }
         }
       }
     },
     "Nowa talia" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New deck"
+          }
+        }
+      }
     },
     "Nowa talia…" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New deck…"
+          }
+        }
+      }
     },
     "Nowe — nie ma tego jeszcze w talii **%@**." : {
       "localizations" : {
@@ -590,6 +1207,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowe — nie ma tego jeszcze w talii **%@**."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New: not in the **%@** deck yet."
           }
         }
       }
@@ -601,6 +1224,12 @@
             "state" : "translated",
             "value" : "Nowe tłumaczenie"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New translation"
+          }
         }
       }
     },
@@ -610,6 +1239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nowy klucz (sk-…)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New key (sk-…)"
           }
         }
       }
@@ -621,14 +1256,34 @@
             "state" : "translated",
             "value" : "Obecny klucz"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current key"
+          }
         }
       }
     },
     "Odczytaj" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read aloud"
+          }
+        }
+      }
     },
     "Ostatnie" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        }
+      }
     },
     "Otwórz ustawienia" : {
       "extractionState" : "stale",
@@ -648,11 +1303,24 @@
             "state" : "translated",
             "value" : "Pierwszy profil"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First profile"
+          }
         }
       }
     },
     "Pobieram opis" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading description"
+          }
+        }
+      }
     },
     "Pobieram pola…" : {
       "localizations" : {
@@ -660,6 +1328,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pobieram pola…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading fields…"
           }
         }
       }
@@ -671,6 +1345,12 @@
             "state" : "translated",
             "value" : "Pobieram talie i typy notatek…"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading decks and note types…"
+          }
         }
       }
     },
@@ -680,6 +1360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pola notatki"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note fields"
           }
         }
       }
@@ -691,6 +1377,12 @@
             "state" : "translated",
             "value" : "Połącz z AnkiWeb"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to AnkiWeb"
+          }
         }
       }
     },
@@ -700,6 +1392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pozostałe pola typu notatki zostaną puste. Karty (np. w obu kierunkach) tworzy Anki według szablonu typu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The other fields of the note type stay empty. Anki creates the cards (for example in both directions) from the type’s template."
           }
         }
       }
@@ -711,6 +1409,12 @@
             "state" : "translated",
             "value" : "Profil"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile"
+          }
         }
       }
     },
@@ -721,11 +1425,24 @@
             "state" : "translated",
             "value" : "Profil łączy język z talią Anki i polami Twojego typu notatki."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A profile links a language to an Anki deck and the fields of your note type."
+          }
         }
       }
     },
     "Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A profile is just your setting stored on this iPhone: the language, the chosen deck, the note type and the fields. It holds no cards or other AnkiWeb data, which stay in your account. Decks and note types have numbers tied to one account, so profiles are deleted when you sign out. After signing in (even to the same account) you create the profile again in a few taps."
+          }
+        }
+      }
     },
     "Profile" : {
       "localizations" : {
@@ -733,6 +1450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profile"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiles"
           }
         }
       }
@@ -744,14 +1467,34 @@
             "state" : "translated",
             "value" : "Przetłumacz"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translate"
+          }
         }
       }
     },
     "Przykłady" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examples"
+          }
+        }
+      }
     },
     "Rozumowanie" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reasoning"
+          }
+        }
+      }
     },
     "Sesja AnkiWeb wygasła. Zaloguj się ponownie w Ustawieniach." : {
       "localizations" : {
@@ -759,6 +1502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sesja AnkiWeb wygasła. Zaloguj się ponownie w Ustawieniach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your AnkiWeb session has expired. Sign in again in Settings."
           }
         }
       }
@@ -771,7 +1520,8 @@
             "value" : "sk-…"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "Słyszysz słowo, ale nie wiesz jak się pisze? Wpisz je fonetycznie w swoim języku, a aplikacja odtworzy zapis." : {
       "localizations" : {
@@ -779,6 +1529,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Słyszysz słowo, ale nie wiesz jak się pisze? Wpisz je fonetycznie w swoim języku, a aplikacja odtworzy zapis."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heard a word but don’t know how it’s spelled? Type it phonetically in your own language and the app will restore the spelling."
           }
         }
       }
@@ -790,6 +1546,12 @@
             "state" : "translated",
             "value" : "Sprawdzam, czy jest już w talii **%@**…"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking whether it is already in the **%@** deck…"
+          }
         }
       }
     },
@@ -800,20 +1562,54 @@
             "state" : "translated",
             "value" : "Spróbuj ponownie"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
         }
       }
     },
     "Styl" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style"
+          }
+        }
+      }
     },
     "Systemowy" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        }
+      }
     },
     "Szukaj języka" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search languages"
+          }
+        }
+      }
     },
     "Szukaj w historii" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search history"
+          }
+        }
+      }
     },
     "Talia" : {
       "localizations" : {
@@ -821,6 +1617,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Talia"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deck"
           }
         }
       }
@@ -832,11 +1634,24 @@
             "state" : "translated",
             "value" : "Talia **%@**"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deck **%@**"
+          }
         }
       }
     },
     "Talia %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deck %@"
+          }
+        }
+      }
     },
     "Talia %@ · %@" : {
       "localizations" : {
@@ -845,11 +1660,24 @@
             "state" : "translated",
             "value" : "Talia %@ · %@"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deck %1$@ · %2$@"
+          }
         }
       }
     },
     "Talia powstanie na AnkiWeb. „::” tworzy podtalię, np. Języki::Niemiecki." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The deck is created on AnkiWeb. “::” makes a subdeck, e.g. Languages::German."
+          }
+        }
+      }
     },
     "Tekst obcy" : {
       "localizations" : {
@@ -857,6 +1685,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tekst obcy"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreign text"
           }
         }
       }
@@ -868,6 +1702,12 @@
             "state" : "translated",
             "value" : "Tłumacz"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translator"
+          }
         }
       }
     },
@@ -877,6 +1717,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tłumaczenia wykonuje OpenAI na Twój koszt. Wklej własny klucz API."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translations are done by OpenAI at your expense. Paste your own API key."
           }
         }
       }
@@ -888,14 +1734,34 @@
             "state" : "translated",
             "value" : "Tłumaczenie"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translation"
+          }
         }
       }
     },
     "Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translation works without a profile. To add cards to Anki, create a profile with a deck and note fields."
+          }
+        }
+      }
     },
     "Tu pojawią się Twoje tłumaczenia." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your translations will appear here."
+          }
+        }
+      }
     },
     "Typ notatki" : {
       "localizations" : {
@@ -903,6 +1769,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Typ notatki"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note type"
           }
         }
       }
@@ -914,11 +1786,14 @@
             "state" : "translated",
             "value" : "Typy cloze nie są obsługiwane. Wybierz inny typ notatki."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloze types are not supported. Choose another note type."
+          }
         }
       }
-    },
-    "Udostępniony tekst był dłuższy niż %@ znaków i został skrócony." : {
-
     },
     "Ustawienia" : {
       "localizations" : {
@@ -926,6 +1801,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustawienia"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         }
       }
@@ -937,6 +1818,12 @@
             "state" : "translated",
             "value" : "Usuń klucz"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete key"
+          }
         }
       }
     },
@@ -946,6 +1833,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń profil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete profile"
           }
         }
       }
@@ -957,6 +1850,12 @@
             "state" : "translated",
             "value" : "Usunąć klucz OpenAI?"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the OpenAI key?"
+          }
         }
       }
     },
@@ -967,23 +1866,64 @@
             "state" : "translated",
             "value" : "Usunąć profil?"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the profile?"
+          }
         }
       }
     },
     "Usunie wszystkie wpisy. Karty w Anki zostają." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes all entries. Cards in Anki stay."
+          }
+        }
+      }
     },
     "Utwórz" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        }
+      }
     },
     "Utwórz go w aplikacji" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create it in the app"
+          }
+        }
+      }
     },
     "Utwórz profil" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create profile"
+          }
+        }
+      }
     },
     "Wpisz nazwę talii." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a deck name."
+          }
+        }
+      }
     },
     "Wpisz słowo, zwrot lub zdanie…" : {
       "localizations" : {
@@ -991,6 +1931,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wpisz słowo, zwrot lub zdanie…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a word, phrase or sentence…"
           }
         }
       }
@@ -1002,14 +1948,34 @@
             "state" : "translated",
             "value" : "Wpisz tekst do przetłumaczenia."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter text to translate."
+          }
         }
       }
     },
     "Wszystkie języki" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All languages"
+          }
+        }
+      }
     },
     "Wybierz język: %@" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose language: %@"
+          }
+        }
+      }
     },
     "Wybierz…" : {
       "localizations" : {
@@ -1018,20 +1984,54 @@
             "state" : "translated",
             "value" : "Wybierz…"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose…"
+          }
         }
       }
     },
     "Wyczyść historię" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear history"
+          }
+        }
+      }
     },
     "Wyczyść tekst" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear text"
+          }
+        }
+      }
     },
     "Wyczyścić historię?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the history?"
+          }
+        }
+      }
     },
     "Wygląd" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
     },
     "Wylogować z AnkiWeb?" : {
       "extractionState" : "stale",
@@ -1045,10 +2045,24 @@
       }
     },
     "Wylogować?" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out?"
+          }
+        }
+      }
     },
     "Wylogowanie usuwa dane logowania z pęku kluczy." : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signing out removes your login details from the Keychain."
+          }
+        }
+      }
     },
     "Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają." : {
       "extractionState" : "stale",
@@ -1068,11 +2082,24 @@
             "state" : "translated",
             "value" : "Wyloguj"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
         }
       }
     },
     "Wyloguj i usuń dane" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out and delete data"
+          }
+        }
+      }
     },
     "z" : {
       "localizations" : {
@@ -1080,6 +2107,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "z"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from"
           }
         }
       }
@@ -1091,6 +2124,12 @@
             "state" : "translated",
             "value" : "Zaloguj i przejdź dalej"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in and continue"
+          }
         }
       }
     },
@@ -1100,6 +2139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaloguj się do AnkiWeb w Ustawieniach."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to AnkiWeb in Settings."
           }
         }
       }
@@ -1111,6 +2156,12 @@
             "state" : "translated",
             "value" : "Zaloguj się kontem AnkiWeb, aby aplikacja widziała Twoje talie i mogła dodawać do nich słówka."
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with your AnkiWeb account so the app can see your decks and add words to them."
+          }
         }
       }
     },
@@ -1121,11 +2172,24 @@
             "state" : "translated",
             "value" : "Zamień kierunek tłumaczenia"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap translation direction"
+          }
         }
       }
     },
     "Zamknij" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
     },
     "Zapisz" : {
       "localizations" : {
@@ -1133,6 +2197,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }
@@ -1144,6 +2214,12 @@
             "state" : "translated",
             "value" : "Zapisz i przejdź dalej"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and continue"
+          }
         }
       }
     },
@@ -1153,6 +2229,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisz i zacznij"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and start"
           }
         }
       }
@@ -1164,11 +2246,34 @@
             "state" : "translated",
             "value" : "Zapisz klucz"
           }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save key"
+          }
         }
       }
     },
     "Zatrzymaj" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "Średnie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

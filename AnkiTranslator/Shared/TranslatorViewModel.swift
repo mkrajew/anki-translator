@@ -212,8 +212,8 @@ final class TranslatorViewModel {
     /// With the card fields already shown the result stays: only the description is missing.
     private func reportFailure(_ error: any Error, hasCardFields: Bool) {
         errorMessage = hasCardFields
-            ? String(localized: "Nie udało się pobrać pełnego opisu.")
-            : ErrorMessage.text(for: error)
+            ? services.interfaceLanguage.text("Nie udało się pobrać pełnego opisu.")
+            : ErrorMessage.text(for: error, in: services.interfaceLanguage)
     }
 
     /// Selects an option (0 is the first, then the alternatives in the model's order). The list keeps its order;
@@ -306,6 +306,12 @@ final class TranslatorViewModel {
         errorMessage = nil
     }
 
+    /// Messages on the screen are in the previous language: the error goes, a failed duplicate check runs again.
+    func interfaceLanguageChanged() async {
+        errorMessage = nil
+        if case .unavailable = duplicateStatus { await checkDuplicates() }
+    }
+
     // MARK: Duplicates and adding
 
     func checkDuplicates(keepingStatus: Bool = false) async {
@@ -332,7 +338,7 @@ final class TranslatorViewModel {
         } catch {
             guard generation == checkGeneration else { return }
             isCheckingDuplicates = false
-            duplicateStatus = .unavailable(ErrorMessage.text(for: error))
+            duplicateStatus = .unavailable(ErrorMessage.text(for: error, in: services.interfaceLanguage))
         }
     }
 
@@ -361,7 +367,7 @@ final class TranslatorViewModel {
             if self.result?.historyKey == result.historyKey { self.result?.addedOption = option }
             history?.markAdded(key: result.historyKey, option: option)
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
         }
     }
 

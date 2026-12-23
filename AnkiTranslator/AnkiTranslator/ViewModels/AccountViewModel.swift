@@ -42,7 +42,7 @@ final class AccountViewModel {
             password = ""
             return true
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
             return false
         }
     }
@@ -62,16 +62,16 @@ final class AccountViewModel {
             case .verified:
                 break
             case .notChecked:
-                noticeMessage = String(localized: "Klucz zapisany, ale nie udało się go sprawdzić. Pierwsze tłumaczenie pokaże, czy działa.")
+                noticeMessage = services.interfaceLanguage.text("Klucz zapisany, ale nie udało się go sprawdzić. Pierwsze tłumaczenie pokaże, czy działa.")
             case .modelRejected(let model):
-                noticeMessage = String(localized: "Klucz zapisany, ale OpenAI nie przyjęło modelu „\(model)”. Sprawdź nazwę modelu w Ustawieniach.")
+                noticeMessage = services.interfaceLanguage.text("Klucz zapisany, ale OpenAI nie przyjęło modelu „\(model)”. Sprawdź nazwę modelu w Ustawieniach.")
             }
             return true
         } catch TranslationError.invalidAPIKey {
-            errorMessage = String(localized: "Nieprawidłowy klucz. Sprawdź, czy został wklejony w całości.")
+            errorMessage = services.interfaceLanguage.text("Nieprawidłowy klucz. Sprawdź, czy został wklejony w całości.")
             return false
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
             return false
         }
     }

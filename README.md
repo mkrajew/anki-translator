@@ -26,6 +26,7 @@ Wpisujesz słowo, zwrot lub zdanie (opcjonalnie z kontekstem, np. „zamek w blu
 | Profile pól | Profil = język obcy + talia + typ notatki + mapowanie pól; aplikacja dopasowuje się do istniejących typów notatek (podpowiedź mapowania po nazwach pól) |
 | Historia | Udane tłumaczenia zapisane lokalnie (do 500), wyszukiwanie, otwarcie bez nowego zapytania do OpenAI, znacznik dodanej karty; usuwana przy wylogowaniu |
 | Wymowa | Głośnik przy tekście w języku obcym (opcje, przykłady, termin źródłowy), głos systemowy; ukryty, gdy brak głosu dla języka |
+| Język interfejsu | Polski lub angielski, według wybranego języka bazowego (polski → polski, każdy inny → angielski); zmiana od razu |
 | Wybór modelu | Modele i poziom rozumowania OpenAI z listy w ustawieniach |
 | Sekrety | Hasło AnkiWeb, sesja i klucz OpenAI tylko w Keychain; własny klucz każdego użytkownika, brak serwera, brak analityki |
 
@@ -100,7 +101,7 @@ AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest na
 | v0.6 | Tłumaczenie z okienka „Udostępnij” (Share Extension), wspólne dane aplikacji i rozszerzenia | ✅ |
 | v0.6.1 | Poprawny zapis obcego słowa na karcie źródła i w historii („priwiet” → „привет”) | ✅ |
 | v0.7 | Kolejne warianty jako osobne karty, nowy dolny przycisk (Liquid Glass), pola notatki edytowalne od razu, ✕ w polu wpisywania, wybór motywu (jasny / ciemny) | ✅ |
-| Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight, widget, inne języki interfejsu, inni dostawcy modeli — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
+| Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight, widget, kolejne języki interfejsu, inni dostawcy modeli — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
 
 Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
 

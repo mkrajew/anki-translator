@@ -35,11 +35,12 @@ struct ModernHistoryRow: View {
 
 /// "Polski → Rosyjski · wczoraj" and the text as typed, when it was corrected.
 private struct HistoryCaption: View {
+    @Environment(\.locale) private var locale
     let entry: HistoryEntry
 
     var body: some View {
-        let foreign = Language.with(code: entry.foreignCode).localizedName()
-        let base = Language.with(code: entry.baseCode).localizedName()
+        let foreign = Language.with(code: entry.foreignCode).localizedName(in: locale)
+        let base = Language.with(code: entry.baseCode).localizedName(in: locale)
         HStack(spacing: 5) {
             Text(entry.reversed ? "\(foreign) → \(base)" : "\(base) → \(foreign)")
             Text(verbatim: "·")

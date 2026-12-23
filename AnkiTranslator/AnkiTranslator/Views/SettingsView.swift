@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.locale) private var locale
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
@@ -24,25 +25,25 @@ struct SettingsView: View {
         )
     }
 
-    private static func modelTitle(_ id: String) -> String {
+    private static func modelTitle(_ id: String) -> Text {
         switch id {
-        case "gpt-6-luna": "Luna · najtańszy i najszybszy"
-        case "gpt-6.1-terra": "Terra · bogatsze odpowiedzi"
-        case "gpt-6.2-sol": "Sol · wolniejszy"
-        case "gpt-6.3-astra": "Astra · flagowy, najdroższy"
-        default: id
+        case "gpt-6-luna": Text("Luna · najtańszy i najszybszy")
+        case "gpt-6.1-terra": Text("Terra · bogatsze odpowiedzi")
+        case "gpt-6.2-sol": Text("Sol · wolniejszy")
+        case "gpt-6.3-astra": Text("Astra · flagowy, najdroższy")
+        default: Text(verbatim: id)
         }
     }
 
-    private static func effortTitle(_ effort: String) -> String {
+    private static func effortTitle(_ effort: String) -> Text {
         switch effort {
-        case "none": "Brak (najszybciej)"
-        case "low": "Niskie"
-        case "medium": "Średnie"
-        case "high": "Wysokie"
-        case "xhigh": "Bardzo wysokie"
-        case "max": "Maksymalne"
-        default: effort
+        case "none": Text("Brak (najszybciej)")
+        case "low": Text("Niskie")
+        case "medium": Text("Średnie")
+        case "high": Text("Wysokie")
+        case "xhigh": Text("Bardzo wysokie")
+        case "max": Text("Maksymalne")
+        default: Text(verbatim: effort)
         }
     }
 
@@ -55,7 +56,7 @@ struct SettingsView: View {
                         AnkiAccountView()
                     } label: {
                         LabeledContent {
-                            Text(env.ankiUsername ?? String(localized: "Niezalogowano"))
+                            if let username = env.ankiUsername { Text(username) } else { Text("Niezalogowano") }
                         } label: {
                             Label { Text("AnkiWeb") } icon: { LookIcon(systemImage: "rectangle.stack", color: .accentColor) }
                         }
@@ -64,7 +65,7 @@ struct SettingsView: View {
                         OpenAIKeyView()
                     } label: {
                         LabeledContent {
-                            Text(env.maskedAPIKey ?? String(localized: "Brak"))
+                            if let key = env.maskedAPIKey { Text(key) } else { Text("Brak") }
                         } label: {
                             Label { Text("Klucz OpenAI") } icon: { LookIcon(systemImage: "key", color: Color(.darkGray)) }
                         }
@@ -74,18 +75,18 @@ struct SettingsView: View {
                 }
                 Section {
                     Picker(selection: $settings.baseLanguageCode) {
-                        ForEach(Language.all) { Text($0.localizedName()).tag($0.code) }
+                        ForEach(Language.all) { Text($0.localizedName(in: locale)).tag($0.code) }
                     } label: {
                         Label { Text("Język bazowy") } icon: { LookIcon(systemImage: "globe", color: .teal) }
                     }
                     Picker(selection: $settings.model) {
-                        ForEach(modelIDs, id: \.self) { Text(Self.modelTitle($0)).tag($0) }
+                        ForEach(modelIDs, id: \.self) { Self.modelTitle($0).tag($0) }
                     } label: {
                         Label { Text("Model") } icon: { LookIcon(systemImage: "cpu", color: .purple) }
                     }
                     if let option = OpenAIModels.option(for: settings.model) {
                         Picker(selection: effortSelection(for: option)) {
-                            ForEach(option.efforts, id: \.self) { Text(Self.effortTitle($0)).tag($0) }
+                            ForEach(option.efforts, id: \.self) { Self.effortTitle($0).tag($0) }
                         } label: {
                             Label { Text("Rozumowanie") } icon: { LookIcon(systemImage: "brain", color: .indigo) }
                         }
@@ -150,6 +151,7 @@ struct SettingsView: View {
 }
 
 private struct ProfileRow: View {
+    @Environment(\.locale) private var locale
     let profile: LanguageProfile
     @Environment(\.look) private var look
 
@@ -157,7 +159,7 @@ private struct ProfileRow: View {
         HStack(spacing: 12) {
             badge
             VStack(alignment: .leading, spacing: 2) {
-                Text(profile.language.localizedName())
+                Text(profile.language.localizedName(in: locale))
                 Text("Talia \(profile.deckName) · \(profile.notetypeName)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -284,7 +286,11 @@ private struct OpenAIKeyForm: View {
     var body: some View {
         LookForm {
             Section {
-                LabeledContent("Obecny klucz", value: env.maskedAPIKey ?? String(localized: "Brak"))
+                LabeledContent {
+                    if let key = env.maskedAPIKey { Text(key) } else { Text("Brak") }
+                } label: {
+                    Text("Obecny klucz")
+                }
                 SecureField("Nowy klucz (sk-…)", text: $viewModel.apiKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()

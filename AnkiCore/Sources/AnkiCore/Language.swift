@@ -89,3 +89,16 @@ public struct Language: Sendable, Hashable, Identifiable {
         Array(([code] + recent.filter { $0 != code }).prefix(limit))
     }
 }
+
+/// The language of the app's own texts (buttons, messages, language names). It follows the base language:
+/// Polish for Polish, English for any other.
+public enum InterfaceLanguage: String, Sendable, CaseIterable {
+    case polish = "pl"
+    case english = "en"
+
+    public init(base: Language) {
+        self = base.code == Language.polish.code ? .polish : .english
+    }
+
+    public var locale: Locale { Locale(identifier: rawValue) }
+}

@@ -79,7 +79,7 @@ final class ProfileEditorViewModel {
                 }
             }
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
         }
     }
 
@@ -99,7 +99,7 @@ final class ProfileEditorViewModel {
             selectedDeckID = deck.id
             return true
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
             return false
         }
     }
@@ -120,7 +120,7 @@ final class ProfileEditorViewModel {
             mapping = .suggested(for: fields)
             isAutoMatched = mapping.isComplete
         } catch {
-            errorMessage = ErrorMessage.text(for: error)
+            errorMessage = ErrorMessage.text(for: error, in: services.interfaceLanguage)
         }
     }
 

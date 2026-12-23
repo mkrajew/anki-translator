@@ -5,6 +5,7 @@ import SwiftUI
 
 /// "PL ⇄ [język]": the base language is fixed, the foreign one is chosen from the list of all languages.
 struct DirectionCard: View {
+    @Environment(\.locale) private var locale
     let viewModel: TranslatorViewModel
     let onPickLanguage: () -> Void
 
@@ -36,7 +37,7 @@ struct DirectionCard: View {
         let label = VStack(spacing: 2) {
             Text(caption).font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 4) {
-                Text(language.localizedName()).font(.headline)
+                Text(language.localizedName(in: locale)).font(.headline)
                 if isForeign { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary) }
             }
         }
@@ -44,7 +45,7 @@ struct DirectionCard: View {
             Button(action: onPickLanguage) { label.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .disabled(viewModel.isTranslating)
-                .accessibilityLabel("Wybierz język: \(language.localizedName())")
+                .accessibilityLabel("Wybierz język: \(language.localizedName(in: locale))")
         } else {
             label
         }
@@ -99,6 +100,7 @@ struct DeckPickerMenu<Content: View>: View {
 /// No profile for the chosen language: translating still works; the chip leads to creating one
 /// (`action` is `nil` where profiles cannot be created, e.g. in the Share Extension).
 struct NoProfileChip: View {
+    @Environment(\.locale) private var locale
     let language: Language
     let isDisabled: Bool
     var action: (() -> Void)?
@@ -107,7 +109,7 @@ struct NoProfileChip: View {
         Button { action?() } label: {
             HStack(spacing: 8) {
                 Image(systemName: "rectangle.stack.badge.plus").foregroundStyle(Color.accentColor)
-                Text("Brak profilu dla języka: \(language.localizedName())")
+                Text("Brak profilu dla języka: \(language.localizedName(in: locale))")
                 if action != nil {
                     Text("Utwórz").fontWeight(.semibold).foregroundStyle(Color.accentColor)
                 } else {

@@ -20,6 +20,7 @@ struct RootView: View {
                 TranslatorView(services: env)
             }
         }
+        .interfaceLanguage(env.interfaceLanguage)
         .preferredColorScheme(env.settings.appearance.colorScheme)
         .animation(.default, value: env.isSignedInToAnki)
         .animation(.default, value: env.hasAPIKey)

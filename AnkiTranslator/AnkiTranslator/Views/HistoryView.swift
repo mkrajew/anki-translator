@@ -100,11 +100,12 @@ struct HistoryView: View {
 }
 
 private struct HistoryRow: View {
+    @Environment(\.locale) private var locale
     let entry: HistoryEntry
 
     var body: some View {
-        let foreign = Language.with(code: entry.foreignCode).localizedName()
-        let base = Language.with(code: entry.baseCode).localizedName()
+        let foreign = Language.with(code: entry.foreignCode).localizedName(in: locale)
+        let base = Language.with(code: entry.baseCode).localizedName(in: locale)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(entry.displayedSource).font(.headline).lineLimit(2)

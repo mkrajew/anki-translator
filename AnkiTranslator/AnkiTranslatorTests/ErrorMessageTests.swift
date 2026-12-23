@@ -19,6 +19,6 @@ struct ErrorMessageTests {
         (AppError.notSignedIn as any Error, "Zaloguj się do AnkiWeb w Ustawieniach."),
     ])
     func polishMessages(error: any Error, expected: String) {
-        #expect(ErrorMessage.text(for: error) == expected)
+        #expect(ErrorMessage.text(for: error, in: .polish) == expected)
     }
 }

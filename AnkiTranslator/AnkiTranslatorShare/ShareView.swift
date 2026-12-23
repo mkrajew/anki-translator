@@ -22,12 +22,14 @@ struct ShareRootView: View {
                 }
             }
         }
+        .interfaceLanguage(environment.interfaceLanguage)
         .preferredColorScheme(environment.settings.appearance.colorScheme)
     }
 }
 
 /// The translator in the share sheet: the shared text is translated at once (streaming), the card can be added.
 struct ShareView: View {
+    @Environment(\.locale) private var locale
     let environment: AppEnvironment
     let model: ShareModel
     let loadText: () async -> String?
@@ -162,7 +164,7 @@ struct ShareView: View {
     /// (change the text or direction).
     private var inputContent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardLabel(verbatim: translator.sourceLanguage.localizedName())
+            CardLabel(verbatim: translator.sourceLanguage.localizedName(in: locale))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 TextField("Wpisz słowo, zwrot lub zdanie…", text: Bindable(translator).input, axis: .vertical)
                     .font(.title2)

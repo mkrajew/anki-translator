@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Profile form (Settings: add/edit; onboarding step 3).
 struct ProfileEditorView: View {
+    @Environment(\.locale) private var locale
     enum Mode {
         case new
         case onboarding
@@ -43,7 +44,7 @@ struct ProfileEditorView: View {
             Section("Język") {
                 Picker("Język obcy", selection: $viewModel.language) {
                     ForEach(Language.all.filter { $0.code != env.baseLanguage.code || $0 == viewModel.language }) { language in
-                        Text(language.localizedName()).tag(language)
+                        Text(language.localizedName(in: locale)).tag(language)
                     }
                 }
             }
@@ -102,7 +103,7 @@ struct ProfileEditorView: View {
                 .listRowBackground(Color.clear)
             }
         }
-        .navigationTitle(isOnboarding ? "" : String(localized: "Profil"))
+        .navigationTitle(isOnboarding ? Text(verbatim: "") : Text("Profil"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !isOnboarding {

@@ -128,6 +128,7 @@ struct SourceCard<Input: View>: View {
 
 /// Contents of the source card: direction, the source text (tap: edit it), speaker for foreign input, ✕.
 private struct SourceRow: View {
+    @Environment(\.locale) private var locale
     let viewModel: TranslatorViewModel
     let result: TranslatorViewModel.Result
     var onNewTranslation: () -> Void
@@ -141,7 +142,7 @@ private struct SourceRow: View {
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        CardLabel(verbatim: "\(source.localizedName()) → \(target.localizedName())")
+                        CardLabel(verbatim: "\(source.localizedName(in: locale)) → \(target.localizedName(in: locale))")
                         Text(result.displayedSource)
                             .font(.title3)
                             .foregroundStyle(.primary)

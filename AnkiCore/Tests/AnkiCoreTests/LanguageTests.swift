@@ -43,6 +43,14 @@ struct LanguageTests {
         #expect(Language.picker(query: "zzzz", locale: pl).others.isEmpty)
     }
 
+    @Test func interfaceIsPolishForAPolishBaseAndEnglishForAnyOther() {
+        #expect(InterfaceLanguage(base: .polish) == .polish)
+        for code in ["en", "ru", "de", "ja"] {
+            #expect(InterfaceLanguage(base: .with(code: code)) == .english)
+        }
+        #expect(InterfaceLanguage.english.locale.language.languageCode?.identifier == "en")
+    }
+
     @Test func recordingMovesToFrontAndLimits() {
         #expect(Language.recording("de", in: ["ru", "de", "en"]) == ["de", "ru", "en"])
         #expect(Language.recording("a", in: ["b", "c", "d", "e", "f"], limit: 3) == ["a", "b", "c"])

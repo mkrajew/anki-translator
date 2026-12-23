@@ -6,6 +6,7 @@ import SwiftUI
 /// are hidden; the card fields appear first, the rest fills in while the answer streams. The tiles appear one after
 /// another, and so does whatever streams in later (`ResultMotion`).
 struct ResultSections: View {
+    @Environment(\.locale) private var locale
     @Bindable var viewModel: TranslatorViewModel
     /// "Utwórz profil" in the no-profile banner (the parent opens the profile form for that language).
     var onCreateProfile: (Language) -> Void = { _ in }
@@ -44,7 +45,7 @@ struct ResultSections: View {
         return Card {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    CardLabel(verbatim: target.localizedName(), tint: .accentColor)
+                    CardLabel(verbatim: target.localizedName(in: locale), tint: .accentColor)
                     Spacer()
                     Button("Kopiuj tłumaczenie", systemImage: "doc.on.doc") {
                         UIPasteboard.general.string = result.selected.text
@@ -177,7 +178,7 @@ struct ResultSections: View {
     /// Translation without a profile: nothing to add to, so say so and offer to create one.
     private func noProfileBanner(_ language: Language) -> some View {
         Banner(systemImage: "rectangle.stack.badge.plus", tint: .secondary) {
-            Text("Brak profilu dla języka: \(language.localizedName())").fontWeight(.semibold)
+            Text("Brak profilu dla języka: \(language.localizedName(in: locale))").fontWeight(.semibold)
             Text("Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki.")
                 .foregroundStyle(.secondary)
             Button("Utwórz profil") { onCreateProfile(language) }
@@ -233,7 +234,7 @@ struct ResultSections: View {
         return Card {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    CardLabel(verbatim: String(localized: "Notatka") + " · " + profile.notetypeName)
+                    CardLabel("Notatka · \(profile.notetypeName)")
                     Spacer()
                 }
                 .frame(minHeight: 36)

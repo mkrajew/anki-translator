@@ -5,6 +5,7 @@ import SwiftUI
 /// in the history. The query lies on the ground, the answer is a block, and the card is another block with its deck.
 /// While typing, the whole screen is the text field, with one text size.
 struct ModernTranslator: View {
+    @Environment(\.locale) private var locale
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
     let inputFocused: FocusState<Bool>.Binding
@@ -157,16 +158,16 @@ struct ModernTranslator: View {
         if isForeign {
             Button(action: context.pickLanguage) {
                 HStack(spacing: 5) {
-                    Text(language.localizedName())
+                    Text(language.localizedName(in: locale))
                     Image(systemName: "chevron.down").font(.caption).foregroundStyle(ModernPalette.secondary)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Wybierz język: \(language.localizedName())")
+            .accessibilityLabel("Wybierz język: \(language.localizedName(in: locale))")
         } else {
-            Text(language.localizedName()).foregroundStyle(ModernPalette.secondary)
+            Text(language.localizedName(in: locale)).foregroundStyle(ModernPalette.secondary)
         }
     }
 }
@@ -174,6 +175,7 @@ struct ModernTranslator: View {
 // MARK: - Result
 
 private struct ModernResult: View {
+    @Environment(\.locale) private var locale
     @Bindable var viewModel: TranslatorViewModel
     let context: TranslatorScreenContext
     let exit: ResultExit
@@ -247,7 +249,7 @@ private struct ModernResult: View {
             } label: {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(source.localizedName()) → \(target.localizedName())")
+                        Text("\(source.localizedName(in: locale)) → \(target.localizedName(in: locale))")
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(ModernPalette.secondary)
                         Text(result.displayedSource)
@@ -441,7 +443,7 @@ private struct ModernResult: View {
 
     private func noProfile(_ language: Language) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Brak profilu dla języka: \(language.localizedName())").fontWeight(.semibold)
+            Text("Brak profilu dla języka: \(language.localizedName(in: locale))").fontWeight(.semibold)
             Text("Tłumaczenie działa bez profilu. Aby dodawać fiszki do Anki, utwórz profil z talią i polami notatki.")
                 .foregroundStyle(ModernPalette.secondary)
             Button("Utwórz profil") { context.createProfile(language) }

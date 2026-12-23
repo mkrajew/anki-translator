@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct TranslatorView: View {
+    @Environment(\.locale) private var locale
     @Environment(AppEnvironment.self) private var env
     @Query(sort: \ProfileRecord.createdAt) private var records: [ProfileRecord]
     @State private var viewModel: TranslatorViewModel
@@ -87,6 +88,7 @@ struct TranslatorView: View {
             #endif
         }
         .onChange(of: env.settings.baseLanguageCode) { fixForeignLanguageIfEqualToBase() }
+        .onChange(of: env.interfaceLanguage) { Task { await viewModel.interfaceLanguageChanged() } }
         .onChange(of: profile) { _, new in
             // Opening a history entry switches the language, and with it the profile: the result is already right.
             if let result = viewModel.result, result.profile == new { return }
@@ -205,7 +207,7 @@ struct TranslatorView: View {
     /// Contents of the source card before translating.
     private var inputContent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardLabel(verbatim: viewModel.sourceLanguage.localizedName())
+            CardLabel(verbatim: viewModel.sourceLanguage.localizedName(in: locale))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 TextField("Wpisz słowo, zwrot lub zdanie…", text: $viewModel.input, axis: .vertical)
                     .font(.title2)

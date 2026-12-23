@@ -4,6 +4,7 @@ import SwiftUI
 /// Foreign language chooser: recently used on top, then every language by name; searchable.
 /// Independent of profiles (a language without a profile only translates).
 struct LanguagePickerView: View {
+    @Environment(\.locale) private var locale
     let selected: Language
     let base: Language
     let recent: [String]
@@ -14,7 +15,7 @@ struct LanguagePickerView: View {
     @State private var query = ""
 
     var body: some View {
-        let groups = Language.picker(recent: recent, excluding: base.code, query: query)
+        let groups = Language.picker(recent: recent, excluding: base.code, query: query, locale: locale)
         NavigationStack {
             List {
                 if !groups.recent.isEmpty {
@@ -22,8 +23,10 @@ struct LanguagePickerView: View {
                         ForEach(groups.recent) { row($0) }
                     }
                 }
-                Section(groups.recent.isEmpty ? "" : String(localized: "Wszystkie języki")) {
+                Section {
                     ForEach(groups.others) { row($0) }
+                } header: {
+                    if !groups.recent.isEmpty { Text("Wszystkie języki") }
                 }
                 if groups.recent.isEmpty && groups.others.isEmpty {
                     ContentUnavailableView.search(text: query)
@@ -46,7 +49,7 @@ struct LanguagePickerView: View {
             dismiss()
         } label: {
             HStack {
-                Text(language.localizedName()).foregroundStyle(.primary)
+                Text(language.localizedName(in: locale)).foregroundStyle(.primary)
                 Spacer()
                 if language == selected {
                     Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
