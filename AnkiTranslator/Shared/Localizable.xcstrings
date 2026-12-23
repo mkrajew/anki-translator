@@ -4,16 +4,6 @@
     "" : {
       "shouldTranslate" : false
     },
-    "Czas jednego tłumaczenia" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time of one translation"
-          }
-        }
-      }
-    },
     "·" : {
       "shouldTranslate" : false
     },
@@ -311,26 +301,6 @@
         }
       }
     },
-    "Co to są profile?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What are profiles?"
-          }
-        }
-      }
-    },
-    "Co z historią tłumaczeń?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What about the translation history?"
-          }
-        }
-      }
-    },
     "Coś poszło nie tak. Spróbuj ponownie." : {
       "localizations" : {
         "en" : {
@@ -347,18 +317,12 @@
         }
       }
     },
-    "Czy na pewno chcesz się wylogować? Twoje profile (%lld) i historia tłumaczeń (%lld) zostaną usunięte." : {
+    "Czas jednego tłumaczenia" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Are you sure you want to sign out? Your profiles (%1$lld) and translation history (%2$lld) will be deleted."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Czy na pewno chcesz się wylogować? Twoje profile (%1$lld) i historia tłumaczeń (%2$lld) zostaną usunięte."
+            "value" : "Time of one translation"
           }
         }
       }
@@ -527,6 +491,16 @@
         }
       }
     },
+    "Fiszki w AnkiWeb i klucz OpenAI zostają. Po ponownym zalogowaniu utworzysz profile od nowa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your AnkiWeb cards and OpenAI key stay. After signing in again, you will need to set up your profiles again."
+          }
+        }
+      }
+    },
     "Gotowe" : {
       "localizations" : {
         "en" : {
@@ -569,12 +543,12 @@
         }
       }
     },
-    "Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb." : {
+    "Historia tłumaczeń" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The history is stored only on this iPhone and is deleted together with the profiles, so nothing from the previous account remains after you switch. Added cards stay in AnkiWeb."
+            "value" : "Translation history"
           }
         }
       }
@@ -633,6 +607,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Język obcy"
+          }
+        }
+      }
+    },
+    "Język, talia i pola notatki" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language, deck and note fields"
           }
         }
       }
@@ -957,16 +941,6 @@
         }
       }
     },
-    "Nie udało się usunąć profili i historii, więc nie wylogowano. Spróbuj ponownie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not delete the profiles and history, so you were not signed out. Try again."
-          }
-        }
-      }
-    },
     "Nie udało się utworzyć talii. Sprawdź listę talii w AnkiWeb." : {
       "localizations" : {
         "en" : {
@@ -989,6 +963,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się zapisać danych w pęku kluczy."
+          }
+        }
+      }
+    },
+    "Nie wylogowano, bo nie udało się usunąć profili i historii. Spróbuj ponownie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You were not signed out, because the profiles and history could not be deleted. Try again."
           }
         }
       }
@@ -1464,16 +1448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil łączy język z talią Anki i polami Twojego typu notatki."
-          }
-        }
-      }
-    },
-    "Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A profile is just your setting stored on this iPhone: the language, the chosen deck, the note type and the fields. It holds no cards or other AnkiWeb data, which stay in your account. Decks and note types have numbers tied to one account, so profiles are deleted when you sign out. After signing in (even to the same account) you create the profile again in a few taps."
           }
         }
       }
@@ -2143,27 +2117,6 @@
         }
       }
     },
-    "Wylogowanie usuwa dane logowania z pęku kluczy." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing out removes your login details from the Keychain."
-          }
-        }
-      }
-    },
-    "Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wylogowanie usuwa dane logowania z pęku kluczy. Profile zostają."
-          }
-        }
-      }
-    },
     "Wyloguj" : {
       "localizations" : {
         "en" : {
@@ -2311,6 +2264,16 @@
         }
       }
     },
+    "Zapisana tylko na tym iPhonie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stored only on this iPhone"
+          }
+        }
+      }
+    },
     "Zapisz" : {
       "localizations" : {
         "en" : {
@@ -2403,6 +2366,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select a word, phrase or sentence on the page and choose Share."
+          }
+        }
+      }
+    },
+    "Zostaną usunięte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will be deleted"
           }
         }
       }

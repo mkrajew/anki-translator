@@ -157,11 +157,9 @@ struct AnkiAccountView: View {
             Section {
                 Button("Wyloguj", role: .destructive) { confirmSignOut = true }
                 if signOutError {
-                    Label("Nie udało się usunąć profili i historii, więc nie wylogowano. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
+                    Label("Nie wylogowano, bo nie udało się usunąć profili i historii. Spróbuj ponownie.", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
                 }
-            } footer: {
-                Text("Wylogowanie usuwa dane logowania z pęku kluczy.")
             }
         }
         .navigationTitle("AnkiWeb")
@@ -184,7 +182,7 @@ struct AnkiAccountView: View {
     }
 }
 
-/// "Are you sure?" before signing out: profiles are deleted with the sign-out; an expandable note says what they are.
+/// Before signing out: what will be deleted from this iPhone (profiles, history) and what stays.
 private struct SignOutConfirmation: View {
     let profileCount: Int
     let historyCount: Int
@@ -195,18 +193,12 @@ private struct SignOutConfirmation: View {
         NavigationStack {
             LookForm {
                 Section {
-                    Text("Czy na pewno chcesz się wylogować? Twoje profile (\(profileCount)) i historia tłumaczeń (\(historyCount)) zostaną usunięte.")
-                        .font(.headline)
-                    DisclosureGroup("Co to są profile?") {
-                        Text("Profil to tylko Twoje ustawienie zapisane na tym iPhonie: język, wybrana talia, typ notatki i pola. Nie zawiera fiszek ani innych danych z AnkiWeb — te zostają na koncie. Talie i typy notatek mają numery przypisane do konkretnego konta, dlatego po wylogowaniu profile są usuwane. Po zalogowaniu (też na to samo konto) utworzysz profil od nowa, to kilka dotknięć.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    DisclosureGroup("Co z historią tłumaczeń?") {
-                        Text("Historia jest zapisana tylko na tym iPhonie i usuwana razem z profilami, żeby po zmianie konta nie zostały po poprzednim. Dodane fiszki zostają w AnkiWeb.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    row("Profile", detail: "Język, talia i pola notatki", count: profileCount)
+                    row("Historia tłumaczeń", detail: "Zapisana tylko na tym iPhonie", count: historyCount)
+                } header: {
+                    LookHeader("Zostaną usunięte")
+                } footer: {
+                    Text("Fiszki w AnkiWeb i klucz OpenAI zostają. Po ponownym zalogowaniu utworzysz profile od nowa.")
                 }
                 Section {
                     Button("Wyloguj i usuń dane", role: .destructive) {
@@ -218,6 +210,15 @@ private struct SignOutConfirmation: View {
             }
             .navigationTitle("Wylogować?")
             .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func row(_ title: LocalizedStringKey, detail: LocalizedStringKey, count: Int) -> some View {
+        LabeledContent {
+            Text(count, format: .number)
+        } label: {
+            Text(title)
+            Text(detail)
         }
     }
 }
