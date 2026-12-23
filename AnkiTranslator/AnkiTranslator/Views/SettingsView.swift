@@ -10,43 +10,6 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.look) private var look
 
-    /// The known models, plus a model typed by hand in an older version so it is not silently replaced.
-    private var modelIDs: [String] {
-        let known = OpenAIModels.all.map(\.id)
-        return known.contains(env.settings.model) ? known : known + [env.settings.model]
-    }
-
-    /// Shows the effort the model will actually get (Sol and Astra have no "none"); the stored preference is kept,
-    /// so going back to a model that accepts "none" restores it.
-    private func effortSelection(for option: OpenAIModelOption) -> Binding<String> {
-        Binding(
-            get: { OpenAIModels.effort(preferred: env.settings.reasoningEffort, for: option.id) ?? env.settings.reasoningEffort },
-            set: { env.settings.reasoningEffort = $0 }
-        )
-    }
-
-    private static func modelTitle(_ id: String) -> Text {
-        switch id {
-        case "gpt-6-luna": Text("Luna · najtańszy i najszybszy")
-        case "gpt-6.1-terra": Text("Terra · bogatsze odpowiedzi")
-        case "gpt-6.2-sol": Text("Sol · wolniejszy")
-        case "gpt-6.3-astra": Text("Astra · flagowy, najdroższy")
-        default: Text(verbatim: id)
-        }
-    }
-
-    private static func effortTitle(_ effort: String) -> Text {
-        switch effort {
-        case "none": Text("Brak (najszybciej)")
-        case "low": Text("Niskie")
-        case "medium": Text("Średnie")
-        case "high": Text("Wysokie")
-        case "xhigh": Text("Bardzo wysokie")
-        case "max": Text("Maksymalne")
-        default: Text(verbatim: effort)
-        }
-    }
-
     var body: some View {
         @Bindable var settings = env.settings
         NavigationStack {
@@ -79,22 +42,17 @@ struct SettingsView: View {
                     } label: {
                         Label { Text("Język bazowy") } icon: { LookIcon(systemImage: "globe", color: .teal) }
                     }
-                    Picker(selection: $settings.model) {
-                        ForEach(modelIDs, id: \.self) { Self.modelTitle($0).tag($0) }
+                    NavigationLink {
+                        ModelSettingsView(settings: settings)
                     } label: {
-                        Label { Text("Model") } icon: { LookIcon(systemImage: "cpu", color: .purple) }
-                    }
-                    if let option = OpenAIModels.option(for: settings.model) {
-                        Picker(selection: effortSelection(for: option)) {
-                            ForEach(option.efforts, id: \.self) { Self.effortTitle($0).tag($0) }
+                        LabeledContent {
+                            ModelSummary(settings: settings)
                         } label: {
-                            Label { Text("Rozumowanie") } icon: { LookIcon(systemImage: "brain", color: .indigo) }
+                            Label { Text("Model") } icon: { LookIcon(systemImage: "cpu", color: .purple) }
                         }
                     }
                 } header: {
                     LookHeader("Tłumaczenie")
-                } footer: {
-                    Text("Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne.")
                 }
                 .tint(look.pickerValue)
                 Section {

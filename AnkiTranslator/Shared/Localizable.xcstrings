@@ -151,16 +151,6 @@
         }
       }
     },
-    "Astra · flagowy, najdroższy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Astra · flagship, most expensive"
-          }
-        }
-      }
-    },
     "Bardzo wysokie" : {
       "localizations" : {
         "en" : {
@@ -202,16 +192,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak"
-          }
-        }
-      }
-    },
-    "Brak (najszybciej)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None (fastest)"
           }
         }
       }
@@ -805,26 +785,6 @@
         }
       }
     },
-    "Luna · najtańszy i najszybszy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Luna · cheapest and fastest"
-          }
-        }
-      }
-    },
-    "Luna jest najszybsza i najtańsza (ułamek grosza za tłumaczenie). Terra daje bogatsze odpowiedzi, ale kosztuje ok. 1 gr i trwa kilka sekund. Sol i Astra są wolniejsze i droższe oraz wymagają co najmniej niskiego rozumowania. Wyższe rozumowanie to wolniej i drożej; do tłumaczeń wystarcza „Brak”. Koszty orientacyjne." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Luna is the fastest and cheapest (a small fraction of a cent per translation). Terra gives richer answers but costs about 0.3 US cents and takes a few seconds. Sol and Astra are slower and more expensive and need at least low reasoning. Higher reasoning is slower and costs more; “None” is enough for translations. Costs are approximate."
-          }
-        }
-      }
-    },
     "Ma profil" : {
       "localizations" : {
         "en" : {
@@ -845,6 +805,36 @@
         }
       }
     },
+    "Koszt 100 tłumaczeń" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cost of 100 translations"
+          }
+        }
+      }
+    },
+    "Koszt 100 tłumaczeń i czas jednego. Wartości orientacyjne; opłaty nalicza OpenAI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cost of 100 translations and time of one. Estimates; you are billed by OpenAI."
+          }
+        }
+      }
+    },
+    "Mocniejszy, ale wolniejszy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stronger, but slower"
+          }
+        }
+      }
+    },
     "Model" : {
       "localizations" : {
         "pl" : {
@@ -855,6 +845,26 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "Model zastanawia się przed odpowiedzią. Cena i czas tego modelu powyżej są dla poziomu „Wyłączone”, który wystarcza do tłumaczeń. Każdy wyższy jest wolniejszy i droższy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model thinks before it answers. The cost and time of this model above are for “Off”, which is enough for translations. Every higher level is slower and costs more."
+          }
+        }
+      }
+    },
+    "Model zastanawia się przed odpowiedzią. Cena i czas tego modelu powyżej są dla poziomu „Niskie”, który wystarcza do tłumaczeń. Każdy wyższy jest wolniejszy i droższy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model thinks before it answers. The cost and time of this model above are for “Low”, which is enough for translations. Every higher level is slower and costs more."
+          }
+        }
+      }
     },
     "Modern" : {
       "shouldTranslate" : false
@@ -881,6 +891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "na"
+          }
+        }
+      }
+    },
+    "Najmocniejszy model OpenAI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenAI's strongest model"
           }
         }
       }
@@ -1177,6 +1197,86 @@
         }
       }
     },
+    "ok. 0,5 s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about 0.5 s"
+          }
+        }
+      }
+    },
+    "ok. 1 zł" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about $0.30"
+          }
+        }
+      }
+    },
+    "ok. 1,5 s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about 1.5 s"
+          }
+        }
+      }
+    },
+    "ok. 10 gr" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about $0.03"
+          }
+        }
+      }
+    },
+    "ok. 2 zł" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about $0.60"
+          }
+        }
+      }
+    },
+    "ok. 5 s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about 5 s"
+          }
+        }
+      }
+    },
+    "ok. 8 s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about 8 s"
+          }
+        }
+      }
+    },
+    "ok. 8 zł" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about $2.20"
+          }
+        }
+      }
+    },
     "Ostatnie" : {
       "localizations" : {
         "en" : {
@@ -1306,6 +1406,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Połącz z AnkiWeb"
+          }
+        }
+      }
+    },
+    "Poziom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level"
           }
         }
       }
@@ -1463,16 +1573,6 @@
         }
       }
     },
-    "Sol · wolniejszy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sol · slower"
-          }
-        }
-      }
-    },
     "Sprawdzam, czy jest już w talii **%@**…" : {
       "localizations" : {
         "en" : {
@@ -1551,6 +1651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search history"
+          }
+        }
+      }
+    },
+    "Szybki, na co dzień" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast, for everyday use"
           }
         }
       }
@@ -1635,16 +1745,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tekst obcy"
-          }
-        }
-      }
-    },
-    "Terra · bogatsze odpowiedzi" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terra · richer answers"
           }
         }
       }
@@ -1894,6 +1994,16 @@
         }
       }
     },
+    "Więcej wariantów i przykładów" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More variants and examples"
+          }
+        }
+      }
+    },
     "Wpisz nazwę talii." : {
       "localizations" : {
         "en" : {
@@ -2076,6 +2186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sign out and delete data"
+          }
+        }
+      }
+    },
+    "Wyłączone" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
           }
         }
       }
