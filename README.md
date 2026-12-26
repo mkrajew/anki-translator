@@ -1,123 +1,130 @@
 <p align="center">
-  <img src="docs/assets/icon.png" width="128" alt="Ikona Anki Translator">
+  <img src="docs/assets/icon.png" width="128" alt="Anki Translator icon">
 </p>
 
 <h1 align="center">Anki Translator</h1>
 
 <p align="center">
-  Aplikacja iOS: tłumaczy słowa, zwroty i zdania przez LLM (OpenAI) i dodaje je jako notatki do talii Anki przez AnkiWeb.
+  An iOS app that translates words, phrases and sentences with an LLM (OpenAI) and adds them as notes to your Anki decks through AnkiWeb.
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshot-input.png" width="240" alt="Pole wpisywania: słowo „tłumaczenie”, kierunek z polskiego na angielski, talia English">
+  <img src="docs/assets/screenshot-input.png" width="240" alt="Input: the Polish word “tłumaczenie”, direction Polish to English, deck English">
   &nbsp;
-  <img src="docs/assets/screenshot-result.png" width="240" alt="Wynik: „translation” i inne warianty z opisem, informacja o braku duplikatu, przycisk „Dodaj do Anki”">
+  <img src="docs/assets/screenshot-result.png" width="240" alt="Result: “translation” and other options with descriptions, a no-duplicate message and the “Add to Anki” button">
   &nbsp;
-  <img src="docs/assets/screenshot-history.png" width="240" alt="Historia: tłumaczenia angielskie, francuskie i rosyjskie w obu kierunkach">
+  <img src="docs/assets/screenshot-history.png" width="240" alt="History: English, French and Russian translations in both directions">
 </p>
-<p align="center"><sub>Wpisywanie · wynik · historia</sub></p>
+<p align="center"><sub>Input · result · history (Polish interface; English is also available)</sub></p>
 
-Status: **v1.0.1** (instalacja przez Xcode). Pomysły na później: [Issues](https://github.com/mkrajew/anki-translator/issues).
+Status: **v1.0.1** (installed through Xcode). Ideas for later: [Issues](https://github.com/mkrajew/anki-translator/issues).
 
-## Co robi
+## What it does
 
-Wpisujesz słowo, zwrot lub zdanie (opcjonalnie z kontekstem, np. „zamek w bluzie”). Aplikacja pokazuje tłumaczenie i opis w stylu odpowiedzi z czatu, sprawdza, czy już masz taką kartę, i jednym tapnięciem dodaje notatkę do wybranej talii. Po synchronizacji Anki na komputerze karty są gotowe do nauki.
+You type a word, a phrase or a sentence, optionally with context (e.g. “zamek w bluzie”: *zamek* can mean a castle, a lock or a zip, and *w bluzie*, “in a hoodie”, picks the zip). The app shows the translation with a chat-style description, checks whether you already have such a card, and adds a note to the chosen deck with one tap. Once Anki on your computer syncs, the cards are ready to study.
 
-## Funkcje
+## Features
 
-| Funkcja | Opis |
+| Feature | Description |
 |---|---|
-| Tłumaczenie z kontekstem | Kontekst w wejściu pomaga wybrać znaczenie; nie trafia na kartę |
-| Opcje i przykłady | Lista możliwych tłumaczeń z opisem znaczenia, przykłady użycia, swobodne uwagi modelu. Wybór opcji zmienia tekst na karcie |
-| Rejestr i slang | Tłumaczenie dopasowane do rejestru wejścia (slang → slang); zapis fonetyczny (`priwiet`) rozpoznawany i zamieniany na oryginalny alfabet |
-| Streaming | Pola karty pojawiają się pierwsze, reszta opisu dopisuje się w trakcie odpowiedzi (Responses API, SSE) |
-| Wykrywanie duplikatów | Normalizacja (wielkość liter, HTML, interpunkcja, akcenty) + zapytanie do AnkiWeb przed dodaniem; dodanie duplikatu możliwe po potwierdzeniu |
-| Profile pól | Profil = język obcy + talia + typ notatki + mapowanie pól; aplikacja dopasowuje się do istniejących typów notatek (podpowiedź mapowania po nazwach pól) |
-| Historia | Udane tłumaczenia zapisane lokalnie (do 500), wyszukiwanie, otwarcie bez nowego zapytania do OpenAI, znacznik dodanej karty; usuwana przy wylogowaniu |
-| Wymowa | Głośnik przy tekście w języku obcym (opcje, przykłady, termin źródłowy), głos systemowy; ukryty, gdy brak głosu dla języka |
-| Dwa style | Basic (domyślny) i Modern, przełączane w Ustawieniach → Wygląd; „Udostępnij” zawsze Basic |
-| Język interfejsu | Polski lub angielski, według wybranego języka bazowego (polski → polski, każdy inny → angielski); zmiana od razu. Po instalacji językiem bazowym jest język iPhone’a |
-| Wybór modelu | Osobny ekran w ustawieniach: cztery modele OpenAI z pełną nazwą, orientacyjnym kosztem 100 tłumaczeń i czasem jednego, niżej poziom rozumowania |
-| Sekrety | Hasło AnkiWeb, sesja i klucz OpenAI tylko w Keychain; własny klucz każdego użytkownika, brak serwera, brak analityki |
+| Translation with context | Context in the input helps pick the right meaning; it does not end up on the card |
+| Options and examples | A list of possible translations with their meanings, usage examples and free-form notes from the model. Choosing an option changes the text on the card |
+| Register and slang | The translation matches the register of the input (slang → slang); phonetic spelling (`priwiet`) is recognised and converted to the original alphabet |
+| Streaming | The card fields appear first, the rest of the description fills in as the response arrives (Responses API, SSE) |
+| Duplicate detection | Normalisation (case, HTML, punctuation, accents) + an AnkiWeb query before adding; a duplicate can still be added after confirmation |
+| Field profiles | Profile = foreign language + deck + note type + field mapping; the app adapts to your existing note types (the mapping is suggested from field names) |
+| History | Successful translations are stored locally (up to 500), with search, opening without a new OpenAI request and a mark on added cards; deleted on sign-out |
+| Pronunciation | A speaker button next to foreign-language text (options, examples, source term), using the system voice; hidden when there is no voice for the language |
+| Two styles | Basic (default) and Modern, switched in Settings → Appearance; the share sheet always uses Basic |
+| Interface language | Polish or English, following the chosen base language (Polish → Polish, any other → English); changes at once. After installation the base language is the iPhone’s language |
+| Model choice | A separate settings screen: four OpenAI models with their full names, the approximate cost of 100 translations and the time of one, with the reasoning level below |
+| Secrets | The AnkiWeb password, session and OpenAI key are kept only in the Keychain; every user brings their own key, no server, no analytics |
 
 ## Stack
 
-| Obszar | Wybór |
+| Area | Choice |
 |---|---|
-| Platforma | iOS 27, Xcode 27 (bez wsparcia starszych systemów) |
+| Platform | iOS 27, Xcode 27 (no support for older systems) |
 | UI | SwiftUI, `@Observable`, `NavigationStack` |
-| Język | Swift 6, strict concurrency, async/await |
-| Dane | SwiftData (profile, ustawienia), Keychain (sekrety) |
-| Testy | Swift Testing |
-| Zależności zewnętrzne | brak |
+| Language | Swift 6, strict concurrency, async/await |
+| Data | SwiftData (profiles, history), Keychain (secrets) |
+| Tests | Swift Testing |
+| Third-party dependencies | none |
 
-## Struktura repozytorium
+## Repository structure
 
-| Ścieżka | Zawartość |
+Most documents in `docs/` are in Polish.
+
+| Path | Contents |
 |---|---|
-| `AnkiTranslator/` | Projekt Xcode: aplikacja, testy i testy UI |
-| `AnkiCore/` | Lokalny Swift Package z całą logiką bez UI: klient AnkiWeb, tłumaczenie (OpenAI), duplikaty, Keychain |
-| `docs/PROJECT.md` | Specyfikacja, decyzje, roadmapa |
-| `docs/ANKIWEB.md` | Zweryfikowane zachowanie API AnkiWeb |
-| `docs/INSTALL.md` | Instalacja na iPhonie |
-| `docs/design/` | Makiety i projekt ikony |
-| `tools/ankiweb/` | Skrypt do sprawdzania API AnkiWeb na żywo (narzędzie deweloperskie) |
+| `AnkiTranslator/` | Xcode project: app, share extension, unit tests and UI tests |
+| `AnkiCore/` | Local Swift Package with all non-UI logic: AnkiWeb client, translation (OpenAI), duplicates, Keychain |
+| `docs/PROJECT.md` | Specification, decisions, roadmap |
+| `docs/ANKIWEB.md` | Verified behaviour of the AnkiWeb API |
+| `docs/INSTALL.md` | Installing on an iPhone |
+| `docs/design/` | Icon design |
+| `tools/ankiweb/` | Script for probing the live AnkiWeb API (developer tool) |
 
-## Budowanie i instalacja
+## Building and installing
 
-Wymagane: Mac z Xcode 27, iPhone z iOS 27 i (darmowe) Apple ID. Aplikacja nie jest dystrybuowana jako binarka — instalacja przez Xcode na własnym urządzeniu.
+You need a Mac with Xcode 27, an iPhone with iOS 27 and a (free) Apple ID. The app is not distributed as a binary; you install it on your own device through Xcode.
 
 ```bash
 git clone https://github.com/mkrajew/anki-translator.git
 open anki-translator/AnkiTranslator/AnkiTranslator.xcodeproj
 ```
 
-Dalej: podpisanie projektu własnym Apple ID i uruchomienie na iPhonie — pełna instrukcja w [`docs/INSTALL.md`](docs/INSTALL.md). Przy darmowym Apple ID aplikację trzeba reinstalować co 7 dni.
+1. On the iPhone, turn on Developer Mode (Settings → Privacy & Security).
+2. In Xcode, add your Apple ID (Settings → Accounts) and select your own team under Signing & Capabilities for the `AnkiTranslator` and `AnkiTranslatorShare` targets.
+3. If the identifiers are taken, change the bundle identifiers, the App Group in `Config/*.entitlements` and `SharedData.appGroupIdentifier` in `AnkiCore`.
+4. Select your iPhone and press ⌘R. On first launch, trust your Apple ID on the iPhone (Settings → General → VPN & Device Management).
 
-Do działania potrzebne są: konto AnkiWeb oraz własny klucz API OpenAI.
+Full guide (in Polish): [`docs/INSTALL.md`](docs/INSTALL.md). With a free Apple ID the app has to be reinstalled every 7 days.
 
-## Testy
+To use the app you need an AnkiWeb account and your own OpenAI API key.
 
-Logika (bez symulatora, na macOS):
+## Tests
+
+Logic (no simulator, on macOS):
 
 ```bash
 cd AnkiCore && swift test
 ```
 
-Testy aplikacji (view-modele z atrapami usług) — w Xcode (⌘U) lub:
+App tests (view models with fake services), in Xcode (⌘U) or:
 
 ```bash
 cd AnkiTranslator && xcodebuild test -project AnkiTranslator.xcodeproj -scheme AnkiTranslator \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -only-testing:AnkiTranslatorTests
 ```
 
-Tryb `-FakeServices` (tylko Debug) uruchamia aplikację z atrapami AnkiWeb i OpenAI, bez kont i kluczy.
+The `-FakeServices` launch argument (Debug only) runs the app with fake AnkiWeb and OpenAI services, without accounts or keys.
 
-## Uwaga: nieoficjalne API AnkiWeb
+## Note: unofficial AnkiWeb API
 
-AnkiWeb nie ma publicznego API do dodawania notatek. Klient w `AnkiCore` jest napisany na podstawie reverse engineeringu protokołu strony i **może przestać działać bez ostrzeżenia**. Szczegóły i zweryfikowane ograniczenia (limit 100 wyników wyszukiwania, wielkość liter w wyszukiwaniu znaków nie-ASCII, HTML w polach): [`docs/ANKIWEB.md`](docs/ANKIWEB.md). Używasz na własną odpowiedzialność, na własnym koncie.
+AnkiWeb has no public API for adding notes. The client in `AnkiCore` is based on reverse engineering the website’s protocol and **may stop working without warning**. Details and verified limitations (100 search results at most, case-sensitive search for non-ASCII characters, HTML in fields): [`docs/ANKIWEB.md`](docs/ANKIWEB.md) (in Polish). Use it at your own risk, with your own account.
 
-## Roadmapa
+## Roadmap
 
-| Wersja | Zakres | Stan |
+| Version | Scope | Status |
 |---|---|---|
-| v0.1 | MVP: logowanie, profile, tłumaczenie, duplikaty, dodanie do Anki | ✅ |
-| v0.2 | ✕ „Nowe tłumaczenie”, zapis sesji AnkiWeb, walidacja klucza OpenAI | ✅ |
-| v0.3.x | Odpowiedź jak z czatu (opcje, przykłady, uwagi), streaming, wybór modelu, ikona „Stos” | ✅ |
-| v0.4 | Dowolny język docelowy (lista wszystkich języków, profil dobierany po języku, tłumaczenie bez profilu); automatyczny kierunek odłożony | ✅ |
-| v0.4.1 | Nowa talia z aplikacji (edytor profilu → „Nowa talia…”) | ✅ |
-| v0.4.2 | Wylogowanie usuwa profile (profile są związane z kontem AnkiWeb) | ✅ |
-| v0.5 | Historia tłumaczeń (wyszukiwanie, otwarcie bez zapytania, limit 500; usuwana przy wylogowaniu) i wymowa (głośnik przy tekście obcym, głos systemowy) | ✅ |
-| v0.6 | Tłumaczenie z okienka „Udostępnij” (Share Extension), wspólne dane aplikacji i rozszerzenia | ✅ |
-| v0.6.1 | Poprawny zapis obcego słowa na karcie źródła i w historii („priwiet” → „привет”) | ✅ |
-| v0.7 | Kolejne warianty jako osobne karty, nowy dolny przycisk (Liquid Glass), pola notatki edytowalne od razu, ✕ w polu wpisywania, wybór motywu (jasny / ciemny) | ✅ |
-| v0.8 | Styl Modern, historia pokazuje dodany (albo ostatnio wybrany) wariant, interfejs po angielsku, język bazowy z języka iPhone’a przy nowej instalacji | ✅ |
-| **v1.0** | Pierwsza pełna wersja: nowy ekran wyboru modelu (nazwy, koszt, czas), czytelne okno wylogowania | ✅ |
-| v1.0.1 | Podpowiedzi przy pierwszym uruchomieniu: konto AnkiWeb, klucz OpenAI i koszt, typ notatki | ✅ |
-| Później | Inteligentne duplikaty, tagi, kolejka offline, automatyczny kierunek, TestFlight, widget, kolejne języki interfejsu, inni dostawcy modeli — [Issues](https://github.com/mkrajew/anki-translator/issues) | pomysły |
+| v0.1 | MVP: sign-in, profiles, translation, duplicates, adding to Anki | ✅ |
+| v0.2 | ✕ “New translation”, saved AnkiWeb session, OpenAI key validation | ✅ |
+| v0.3.x | Chat-style answer (options, examples, notes), streaming, model choice, the “Stos” (stack) icon | ✅ |
+| v0.4 | Any target language (list of all languages, profile picked by language, translation without a profile); automatic direction postponed | ✅ |
+| v0.4.1 | Creating a deck in the app (profile editor → “New deck…”) | ✅ |
+| v0.4.2 | Signing out deletes profiles (they are tied to the AnkiWeb account) | ✅ |
+| v0.5 | Translation history (search, opening without a request, limit of 500; deleted on sign-out) and pronunciation (speaker next to foreign text, system voice) | ✅ |
+| v0.6 | Translating from the share sheet (Share Extension), data shared by the app and the extension | ✅ |
+| v0.6.1 | Correct spelling of the foreign word on the source card and in history (“priwiet” → “привет”) | ✅ |
+| v0.7 | Further options as separate cards, new bottom button (Liquid Glass), note fields editable right away, ✕ in the input field, theme choice (light / dark) | ✅ |
+| v0.8 | Modern style, history shows the added (or last chosen) option, English interface, base language taken from the iPhone on a new installation | ✅ |
+| **v1.0** | First full version: new model choice screen (names, cost, time), clear sign-out sheet | ✅ |
+| v1.0.1 | First-launch hints: AnkiWeb account, OpenAI key and cost, note type | ✅ |
+| Later | Smart duplicates, tags, offline queue, automatic direction, TestFlight, widget, more interface languages, other model providers: [Issues](https://github.com/mkrajew/anki-translator/issues) | ideas |
 
-Wydania: [Releases](https://github.com/mkrajew/anki-translator/releases). Pełny plan: [`docs/PROJECT.md`](docs/PROJECT.md) §11.
+Versions: [Releases](https://github.com/mkrajew/anki-translator/releases). Full plan (in Polish): [`docs/PROJECT.md`](docs/PROJECT.md) §11.
 
-## Licencja
+## License
 
-Wszelkie prawa zastrzeżone — bez zgody autora nie wolno używać, kopiować, zmieniać ani rozpowszechniać kodu ([`LICENSE`](LICENSE)). Wyjątek: klient AnkiWeb oparty na [`htlin222/ankiweb-add-card`](https://github.com/htlin222/ankiweb-add-card) (MIT, [`tools/ankiweb/LICENSE-anki.py`](tools/ankiweb/LICENSE-anki.py)).
+See [`LICENSE`](LICENSE).
